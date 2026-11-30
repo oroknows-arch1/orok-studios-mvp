@@ -3,6 +3,7 @@ import {editorialBrief} from '../../vendor/emradar-v3-authoritative/clean/resear
 import {readSource} from './source.mjs';
 import {spending} from './budget.mjs';
 import recipient from '../emradar-v3-recipient.cjs';
+import {mismatchedRoutes} from './nov30-recovery.mjs';
 
 function resultFromResponse(response){
   const output=response.output??[];
@@ -96,6 +97,7 @@ function verifiedDirectoryEntry(record){
 
 function compactOutlet(id,r){
   return {id,name:short(r.name,120),website:short(r.website,180),type:short(r.publication_type,64),
+    editorial_contact_role:short(r.contact?.role,160),
     readership:short(r.readership,200),language:short(r.language,32),
     coverage:short(r.relationship?.reason??r.relationship,300)};
 }
@@ -134,7 +136,7 @@ export async function createOutletMatcher({pool,ask,read=readSource}){
       WHERE record @> '{"active":true}' OR ${optedOut} ORDER BY outlet_id`);
     const blocked=new Set(rows.filter(({record})=>[record,record.contact].some(r=>r?.opted_out===true||r?.do_not_contact===true))
       .map(({record})=>record.contact?.email?.toLowerCase()).filter(Boolean));
-    return {rows:rows.filter(({record})=>verifiedDirectoryEntry(record)&&!blocked.has(record.contact.email.toLowerCase())),
+    return {rows:rows.filter(({outlet_id,record})=>!mismatchedRoutes.has(outlet_id)&&verifiedDirectoryEntry(record)&&!blocked.has(record.contact.email.toLowerCase())),
       known:rows,blocked};
   }
   async function allowed(row){
@@ -147,12 +149,13 @@ export async function createOutletMatcher({pool,ask,read=readSource}){
     return {...row,record_id:f.record_id,readership:short(m.readership,350),fit:short(m.fit,350),
       language:row.language??short(m.language,32),angle:short(m.angle,500)};
   }
-  return async function matchOutlet(f,{claimed}){
+  return async function matchOutlet(f,{claimed,researchOnly=false}){
     directory??=await loadDirectory();
     const available=directory.rows.filter(({record})=>!claimed.has(record.contact.email.toLowerCase()));
     const record=matchingRecord(f),outlets=shortlist(available,f.scanner_record);
-    if(outlets.length){
+    if(outlets.length&&!researchOnly){
       const result=await ask('outlet-assessment',matchBrief+` Treat directory entries as leads and use only supplied IDs.
+Read the saved contact role and reject corporate communications, press relations and contacts for a different title.
 Choose NEEDS_RESEARCH if no directory lead is strong. Return JSON {status:"MATCHED"|"NEEDS_RESEARCH",
 matches:[{directory_id,angle,language,readership,fit}]}. The fit must explain the angle's concrete value for the audience.`,
       {discovery:record,directory:outlets});
@@ -170,7 +173,7 @@ matches:[{directory_id,angle,language,readership,fit}]}. The fit must explain th
 
     const result=await ask('outlet-research',matchBrief+` Search for independent editorial publications with relevant coverage.
 Give an official coverage URL and an official page that explicitly publishes a relevant editorial email for each option.
-Do not guess an email or use an advertising, support, press release distribution or personal contact. If investigated and
+Do not guess an email or use a corporate media relations, advertising, support, press release distribution or personal contact. If investigated and
 none fits, state NO_FIT with a concrete reason. If outlets fit but no official editorial contact was located, state
 NO_VERIFIED_RECIPIENT with a reason. Return only JSON {status:"MATCHED"|"NO_FIT"|"NO_VERIFIED_RECIPIENT",
 reason,matches:[{name,website,coverage_url,contact_url,email,language,readership,angle,fit}]}. No citation markup inside JSON.`,
@@ -236,13 +239,21 @@ export async function correctCopy(state,ask,email,render){
 readership, stage of finance, attribution and original causal reasoning. Correct a mistaken premise in place. Where evidence
 ends, state the uncertainty or frame the question. Do not decide release, grade recipients, add capability claims or invent
 a requirement. For X retain each scanner classification, country and every connected actor with its qualification.
+Correct claims of exclusivity or binding commitments unless supported by the evidence or the fixed offer.
+Each correction's body must be the complete, ready-to-send replacement draft. Put commentary about the edit in reason.
 Return JSON {corrections:[{id,subject,body,reason}],notes:[string]}. Omit already sound drafts.`,{drafts,research:Object.fromEntries([...new Set(drafts.flatMap(d=>d.formation_ids))]
     .map(id=>[id,state.research[id]?.scanner_record]))});
   if(!Array.isArray(result.corrections)||!Array.isArray(result.notes))throw Error('EDITORIAL_RESULT_UNREADABLE');
   for(const item of (Array.isArray(result.corrections)?result.corrections:[])){
     if(!Object.hasOwn(state.assets,item.id)||!item.body?.trim()||!item.reason)continue;
     const entry=state.assets[item.id];let asset={...entry.asset,body:item.body};
-    if(asset.kind==='EMAIL')asset=email({...asset,subject:item.subject?.trim()||asset.subject});
+    if(asset.kind==='EMAIL'){
+      if(/^(?:corrected|clarified|revised|rewritten|reworded|qualified|maintained)\b/i.test(item.body.trim())){
+        warnings.push({destination_id:item.id,reason:'Copy check returned an editing note. The original draft was retained for owner review.'});
+        continue;
+      }
+      asset=email({...asset,subject:item.subject?.trim()||asset.subject});
+    }
     else {
       const rows=asset.formation_ids.map(id=>state.research[id]);
       if(rows.some(r=>![r.location,...r.actors].every(label=>item.body.includes(label)))){
