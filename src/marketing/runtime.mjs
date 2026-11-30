@@ -2,7 +2,7 @@ import pg from 'pg';
 import {timingSafeEqual} from 'node:crypto';
 import {PostgresAdapter} from '../../vendor/emradar-v3-authoritative/clean/postgres.js';
 import {OwnerAccess} from '../../vendor/emradar-v3-authoritative/clean/access.js';
-import {Workspace} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
+import {Workspace,fingerprint} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
 import {createOwnerActions} from '../../vendor/emradar-v3-authoritative/clean/owner.js';
 import {createReviewServer} from '../../vendor/emradar-v3-authoritative/clean/http.js';
 import {prepare} from '../../vendor/emradar-v3-authoritative/clean/prepare.js';
@@ -12,10 +12,11 @@ import releaseModule from '../emradar-v3-release.cjs';
 import recipient from '../emradar-v3-recipient.cjs';
 import xModule from '../emradar-v3-x.cjs';
 import brand from '../email-brand.cjs';
-import {campaignAsk,matchOutlets,correctCopy} from './provider.mjs';
+import {campaignAsk,createOutletMatcher,correctCopy} from './provider.mjs';
 import {renderGraphic} from './graphic.mjs';
 import {readSource} from './source.mjs';
 
+const recoveryCampaign='v3-74ea7b42b562454da28fba92b6eee5d0';
 const code=e=>/^[A-Z0-9_]{3,75}$/.test(e?.message)?e.message:'MARKETING_OPERATION_FAILED';
 export function formatEmail(asset){
   const body=brand.reviewBody(asset.body);
@@ -59,11 +60,37 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         const prior=(await adapter.read(publication.id))?.value;
         if(prior && prior.marketing_generation!=='clean-20261126')return {campaignId:publication.id,status:'EXISTING_CAMPAIGN',phase:prior.phase};
         const ask=askFor(publication.id);
-        const state=await prepare({publication,adapter,workspace,ask,
-          findOutlets:formations=>matchOutlets({pool,formations,ask}),email:formatEmail,graphic:renderGraphic,correct:s=>correctCopy(s,ask,formatEmail,renderGraphic)});
-        if(!Object.keys(state.assets).length)return {campaignId:state.id,phase:state.phase,items:0};
-        const invitation=await access.issue(state.id);
-        return {campaignId:state.id,phase:state.phase,notification:invitation.status,items:Object.keys(state.assets).length};
+        const findOutlet=await createOutletMatcher({pool,ask});
+        const state=await prepare({publication,adapter,workspace,ask,findOutlet,
+          email:formatEmail,graphic:renderGraphic,correct:s=>correctCopy(s,ask,formatEmail,renderGraphic)});
+        const ids=Object.keys(state.assets);
+        const publisherIds=ids.filter(id=>state.assets[id].asset.kind==='EMAIL');
+        const result={campaignId:state.id,phase:state.phase,items:ids.length,publisherProposals:publisherIds.length,
+          preparationPending:state.preparation_pending===true};
+        if(!ids.length)return result;
+        // New publisher drafts warrant one corrected notification. Derive the revision from
+        // preparation receipts so owner edits or retrying a completed run do not trigger mail.
+        const reviewed=publisherIds.filter(id=>state.asset_editorial_checks?.[id]).sort();
+        const options=reviewed.length?{revisionId:'publisher-review-'+fingerprint(reviewed)}:{};
+        const invitation=await access.issue(state.id,options);
+        const response={...result,notification:invitation.status};
+        if(state.id===recoveryCampaign&&options.revisionId){
+          const key='review:'+state.id;
+          const reviewState=(await adapter.read(key))?.value;
+          if(reviewState?.revision_id===options.revisionId&&reviewState.notification_receipt?.provider_id){
+            let proof=reviewState.mailbox_confirmation;
+            if(proof?.status!=='PASS'){
+              try{
+                proof=await integration.inspectOwnerInvitation({provider_id:reviewState.notification_receipt.provider_id,
+                  campaignId:state.id,reviewOrigin:origin,token_hash:reviewState.token_hash});
+              }catch(error){proof={status:'FAIL',reason:code(error)};}
+              if(proof.status==='PASS')await access.update(key,current=>current?.revision_id===options.revisionId
+                ?{...current,mailbox_confirmation:proof}:current);
+            }
+            response.ownerInbox=proof.status;
+          }
+        }
+        return response;
       }finally{try{await client.query('SELECT pg_advisory_unlock(hashtext($1))',[publication.id]);}finally{client.release();}}
     }
     const internal=async(req,res)=>{
@@ -83,8 +110,9 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       finally{
         const {rows}=await pool.query(`SELECT payload->'scan'->>'snapshot_date' AS date
           FROM v3_campaign_state WHERE payload->>'marketing_generation'='clean-20261126'
-          AND (payload->>'phase' IN ('SCAN_VERIFIED','PREPARATION_PENDING') OR payload->>'preparation_pending'='true')
-          AND payload->'scan'->>'snapshot_date'<$1 ORDER BY updated_at LIMIT 1`,[today]);
+          AND (payload->>'phase' IN ('SCAN_VERIFIED','PREPARATION_PENDING') OR payload->>'preparation_pending'='true'
+            OR (campaign_id=$2 AND NOT (payload ? 'publisher_assessments')))
+          AND payload->'scan'->>'snapshot_date'<$1 ORDER BY updated_at LIMIT 1`,[today,recoveryCampaign]);
         if(rows.length)try{await runCampaign(rows[0].date);}catch(error){console.error('MARKETING_RECOVERY',code(error));}
       }
     };

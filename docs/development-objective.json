@@ -887,5 +887,16 @@
     "external_distribution": 0,
     "owner_decisions_changed": 0,
     "campaign_history_changed": 0
+  },
+  "november_30_publisher_matching_recovery": {
+    "status": "REGRESSION_VERIFIED_PRODUCTION_REPLAY_PENDING",
+    "snapshot_date": "2026-11-30",
+    "campaign_id": "v3-74ea7b42b562454da28fba92b6eee5d0",
+    "snapshot_sha256": "cb29e2ff5eebf1ac74189dfe354f18c9716fc5e63a9a19e117ef8f88c06d5b20",
+    "baseline_production_commit": "cc3a61697e350288015a004a53a331ee0cf86dd5",
+    "authoritative_source_commit": "83f37c42c7dcb1b97e91e2a0884d7326baf78881",
+    "root_cause": "A single 48,099-input-token directory request returned an empty match list with no search. The engine recorded all eight records as matched and stopped recovery.",
+    "regression": "Exact signed scan reproduced the original error. Nineteen focused tests passed on bounded matching, qualified no-fit, interrupted work, contacts, X preservation, editorial resumption and release safeguards.",
+    "next_action": "Pass integration CI, deploy the pinned source, and verify the existing campaign's recovered drafts, preserved X asset and Purelymail inbox receipt."
   }
 }
