@@ -16,7 +16,7 @@ import {campaignAsk,createOutletMatcher,correctCopy} from './provider.mjs';
 import {renderGraphic} from './graphic.mjs';
 import {readSource} from './source.mjs';
 
-import {recoveryCampaign,malawiRecord,reconcileNov30Review} from './nov30-recovery.mjs';
+import {recoveryCampaign,researchRecords,reconcileNov30Review} from './nov30-recovery.mjs';
 const code=e=>/^[A-Z0-9_]{3,75}$/.test(e?.message)?e.message:'MARKETING_OPERATION_FAILED';
 export function formatEmail(asset){
   const body=brand.reviewBody(asset.body);
@@ -63,7 +63,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         if(prior?.id===recoveryCampaign)await reconcileNov30Review(workspace,prior,formatEmail);
         const matchOutlet=await createOutletMatcher({pool,ask});
         const findOutlet=(formation,options)=>matchOutlet(formation,{
-          ...options,researchOnly:publication.id===recoveryCampaign&&formation.record_id===malawiRecord
+          ...options,researchOnly:publication.id===recoveryCampaign&&researchRecords.has(formation.record_id)
         });
         const state=await prepare({publication,adapter,workspace,ask,findOutlet,
           email:formatEmail,graphic:renderGraphic,correct:s=>correctCopy(s,ask,formatEmail,renderGraphic)});
@@ -85,13 +85,16 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
             let proof=reviewState.mailbox_confirmation;
             if(proof?.status!=='PASS'){
               try{
-                proof=await integration.inspectOwnerInvitation({provider_id:reviewState.notification_receipt.provider_id,
-                  campaignId:state.id,reviewOrigin:origin,token_hash:reviewState.token_hash});
+                const input={provider_id:reviewState.notification_receipt.provider_id,
+                  campaignId:state.id,reviewOrigin:origin,token_hash:reviewState.token_hash};
+                proof=await integration.inspectOwnerInvitation(input);
+                if(proof.status!=='PASS')proof=await integration.inspectOwnerMailbox(input);
               }catch(error){proof={status:'FAIL',reason:code(error)};}
               if(proof.status==='PASS')await access.update(key,current=>current?.revision_id===options.revisionId
                 ?{...current,mailbox_confirmation:proof}:current);
             }
-            response.ownerInbox=proof.status;
+            response.ownerMailbox=proof.status;
+            if(proof.status!=='PASS')response.mailboxReason=proof.reason;
           }
         }
         return response;

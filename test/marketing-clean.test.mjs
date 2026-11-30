@@ -150,7 +150,8 @@ test('a definitively rejected JSON-mode call can recover once using an explicit 
 });
 
 test('live contact reconciliation archives only the unapproved exact versions and reopens the affected discovery',async()=>{
- const {recoveryCampaign,malawiRecord,mismatchedRoutes,reconcileNov30Review}=await import('../src/marketing/nov30-recovery.mjs');
+ const {recoveryCampaign,researchRecords,mismatchedRoutes,reconcileNov30Review}=await import('../src/marketing/nov30-recovery.mjs');
+ const [malawiRecord]=researchRecords;
  const suspect=[...mismatchedRoutes.keys()].slice(1,3);
  const original=Object.fromEntries(suspect.map(id=>[id,{asset:{kind:'EMAIL',body:'Original'},fingerprint:mismatchedRoutes.get(id).fingerprint}]));
  const reviewed='web-273168d7fd89b74709fa';

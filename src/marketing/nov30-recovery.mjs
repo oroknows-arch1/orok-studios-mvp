@@ -1,7 +1,10 @@
 import {fingerprint} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
 
 export const recoveryCampaign='v3-74ea7b42b562454da28fba92b6eee5d0';
-export const malawiRecord='malawi-south-weather-radar-infrastructure-2026';
+export const researchRecords=new Set([
+  'malawi-south-weather-radar-infrastructure-2026',
+  'togo-local-climate-indicators-directory-2026'
+]);
 export const mismatchedRoutes=new Map([
   ['web-9e5fe4376ffbfe47cd1c',{
     fingerprint:'be720aa965d68bede5571e9b4c82d8aaa4fcd9d1b9328718b934369409ea8d8f',
@@ -18,6 +21,14 @@ export const mismatchedRoutes=new Map([
   ['web-f04bc17ae77480f7f049',{
     fingerprint:'2acefe7bfff3ab904e0f923e64cb26efbd1024fa4eea757a115f5e951ee321c9',
     reason:'The saved source is a financial advisory firm’s general contact page. It does not establish an editorial outlet or recipient.'
+  }],
+  ['web-4d314a0ef05cf11401b3',{
+    fingerprint:'679c67db5dde380dc9cdee53fe44c7552e0c5b7aac144c5dcc0f3ccd2f8175d4',
+    reason:'The saved contact belongs to MESMER-EAST LLC, an engineering contractor. It does not verify the proposed trade publication.'
+  }],
+  ['web-a0e032af490e432d96f2',{
+    fingerprint:'c1d9dae2614086c7bc4a70810307e75d3e970e48c5dda23356d1f7f79d353a2b',
+    reason:'The saved contact is for an event’s media partnerships. It does not verify a publisher receiving article proposals.'
   }],
 ]);
 
