@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {fingerprint,Workspace} from '../vendor/emradar-v3-authoritative/clean/workspace.js';
 import {formatEmail} from '../src/marketing/runtime.mjs';
-import {campaignAsk,createOutletMatcher} from '../src/marketing/provider.mjs';
+import {campaignAsk,createOutletMatcher,correctCopy} from '../src/marketing/provider.mjs';
 import {renderGraphic} from '../src/marketing/graphic.mjs';
 import x from '../src/emradar-v3-x.cjs';
 import brand from '../src/email-brand.cjs';
@@ -147,4 +147,47 @@ test('a definitively rejected JSON-mode call can recover once using an explicit 
    assert.match(args.input,/JSON/);return {output_text:'{"facts":[]}',id:'mock'};
   }}}});
  assert.deepEqual(await ask(kind,instructions,data),{facts:[]});assert.equal(state.research_calls[key].prior_attempts[0].status,'REJECTED');
+});
+
+test('live contact reconciliation archives only the unapproved exact versions and reopens the affected discovery',async()=>{
+ const {recoveryCampaign,malawiRecord,mismatchedRoutes,reconcileNov30Review}=await import('../src/marketing/nov30-recovery.mjs');
+ const suspect=[...mismatchedRoutes.keys()].slice(1,3);
+ const original=Object.fromEntries(suspect.map(id=>[id,{asset:{kind:'EMAIL',body:'Original'},fingerprint:mismatchedRoutes.get(id).fingerprint}]));
+ const reviewed='web-273168d7fd89b74709fa';
+ original[reviewed]={asset:{kind:'EMAIL',subject:'Original subject',body:'Corrected to clarify meaning.'},
+   fingerprint:'38fce71253cb024da20e4a3b73ca6794a7a2ba1de7181c5bef3394bce7818217'};
+ const prior={id:recoveryCampaign,publisher_assessments:{[malawiRecord]:{status:'MATCHED',method:'directory'}},
+   destinations:suspect.map(id=>({id,record_id:malawiRecord})),assets:{...original,x:{fingerprint:'original-x'}},
+   decisions:{},deliveries:{},asset_editorial_checks:{}};
+ const workspace={mutate:async(id,fn)=>{assert.equal(id,recoveryCampaign);fn(prior);}};
+ await reconcileNov30Review(workspace,prior,asset=>asset);
+ assert.deepEqual(prior.nov30_contact_review.archive[suspect[0]].entry,original[suspect[0]]);
+ assert.equal(prior.assets[suspect[0]],undefined);
+ assert.equal(prior.publisher_assessments[malawiRecord].status,'INCOMPLETE');
+ assert.equal(prior.nov30_contact_review.priorAssessments[malawiRecord].status,'MATCHED');
+ assert.equal(prior.preparation_pending,true);
+ assert.equal(prior.assets.x.fingerprint,'original-x');
+ assert.match(prior.assets[reviewed].asset.body,/^Dear Renewable Watch/);
+ assert.equal(prior.editorial_versions[reviewed][0].asset.body,'Corrected to clarify meaning.');
+ const settled=structuredClone(prior);
+ await reconcileNov30Review(workspace,prior,()=>assert.fail('manual check repeated'));
+ assert.deepEqual(prior,settled);
+
+ const protectedState={...structuredClone(settled),nov30_contact_review:null,
+   assets:{...original},destinations:suspect.map(id=>({id,record_id:malawiRecord})),
+   decisions:{[suspect[0]]:{decision:'APPROVE'}},deliveries:{[suspect[1]]:{status:'ACCEPTED'}}};
+ const protectedWorkspace={mutate:async(_id,fn)=>fn(protectedState)};
+ await reconcileNov30Review(protectedWorkspace,protectedState,asset=>asset);
+ assert.deepEqual(protectedState.assets[suspect[0]],original[suspect[0]]);
+ assert.deepEqual(protectedState.assets[suspect[1]],original[suspect[1]]);
+ assert.equal(protectedState.decisions[suspect[0]].decision,'APPROVE');
+ assert.equal(protectedState.deliveries[suspect[1]].status,'ACCEPTED');
+ assert.deepEqual(protectedState.nov30_contact_review.preserved,suspect);
+});
+test('an editing note cannot become an owner-facing email body',async()=>{
+ const asset={kind:'EMAIL',subject:'Article proposal',body:'Dear editor, here is a proposal.',formation_ids:['record']};
+ const review=await correctCopy({assets:{outlet:{asset,fingerprint:'before'}},destinations:[],research:{record:{}}},async()=>({
+   notes:[],corrections:[{id:'outlet',reason:'Preserve the open timing.',body:'Corrected to clarify the timing.'}]
+ }),()=>assert.fail('an internal note was formatted for sending'));
+ assert.deepEqual(review.changes,[]);assert.match(review.warnings[0].reason,/editing note/);
 });

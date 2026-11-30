@@ -16,7 +16,7 @@ import {campaignAsk,createOutletMatcher,correctCopy} from './provider.mjs';
 import {renderGraphic} from './graphic.mjs';
 import {readSource} from './source.mjs';
 
-const recoveryCampaign='v3-74ea7b42b562454da28fba92b6eee5d0';
+import {recoveryCampaign,malawiRecord,reconcileNov30Review} from './nov30-recovery.mjs';
 const code=e=>/^[A-Z0-9_]{3,75}$/.test(e?.message)?e.message:'MARKETING_OPERATION_FAILED';
 export function formatEmail(asset){
   const body=brand.reviewBody(asset.body);
@@ -60,7 +60,11 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         const prior=(await adapter.read(publication.id))?.value;
         if(prior && prior.marketing_generation!=='clean-20261126')return {campaignId:publication.id,status:'EXISTING_CAMPAIGN',phase:prior.phase};
         const ask=askFor(publication.id);
-        const findOutlet=await createOutletMatcher({pool,ask});
+        if(prior?.id===recoveryCampaign)await reconcileNov30Review(workspace,prior,formatEmail);
+        const matchOutlet=await createOutletMatcher({pool,ask});
+        const findOutlet=(formation,options)=>matchOutlet(formation,{
+          ...options,researchOnly:publication.id===recoveryCampaign&&formation.record_id===malawiRecord
+        });
         const state=await prepare({publication,adapter,workspace,ask,findOutlet,
           email:formatEmail,graphic:renderGraphic,correct:s=>correctCopy(s,ask,formatEmail,renderGraphic)});
         const ids=Object.keys(state.assets);
