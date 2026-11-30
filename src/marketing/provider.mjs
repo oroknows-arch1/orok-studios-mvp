@@ -26,9 +26,11 @@ function resultFromResponse(response){
 // consumes its slot. An identical completed call reuses its original response.
 export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending(adapter)}) {
   return async function ask(kind,instructions,data) {
-    const limits={pitch:30,editorial:1,'owner-revision':8,outlets:8};
+    const limits={pitch:30,'editorial-batch':10,'owner-revision':8,'outlet-assessment':30,'outlet-research':8};
+    const search=kind==='outlet-research';
+    const matching=search||kind==='outlet-assessment';
     if(!Object.hasOwn(limits,kind)) throw Error('UNKNOWN_RESEARCH_OPERATION');
-    const requestKey=fingerprint([kind,instructions,data]);
+    const requestKey=fingerprint([kind,instructions,matching?data.discovery.id:data]);
     const current=(await adapter.read(campaignId))?.value;
     const old=current?.research_calls?.[requestKey];
     if(old?.status==='COMPLETE') return old.result;
@@ -45,18 +47,29 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
     });
     let reservation;
     try {
-      reservation=await budget.reserve(campaignId,requestKey,instructions+JSON.stringify(data),0,kind,current?.scan?.snapshot_date);
+      reservation=await budget.reserve(campaignId,requestKey,instructions+JSON.stringify(data),Number(search),kind,current?.scan?.snapshot_date);
     } catch(error){
       await workspace.mutate(campaignId,s=>{delete s.research_calls[requestKey];});
       throw error;
     }
     try {
       const response=await openai.responses.create({model:'gpt-4.1-mini',instructions,input:'Return a JSON object.\n'+JSON.stringify(data),
-        text:{format:{type:'json_object'}},max_output_tokens:4000,store:false},{maxRetries:0,timeout:90000});
-      await budget.settle(reservation,response.usage,0);
-      const result=resultFromResponse(response);
-      await workspace.mutate(campaignId,s=>{Object.assign(s.research_calls[requestKey],{status:'COMPLETE',response_id:response.id,
-        usage:response.usage,search_calls:0,result});});
+        ...(search?{tools:[{type:'web_search'}],tool_choice:{type:'web_search'},max_tool_calls:1,
+          include:['web_search_call.action.sources']}:{text:{format:{type:'json_object'}}}),
+        max_output_tokens:4000,store:false},{maxRetries:0,timeout:90000});
+      const searches=(response.output??[]).filter(item=>item.type==='web_search_call');
+      await budget.settle(reservation,response.usage,searches.length);
+      let result;
+      try {
+        if(response.status&&response.status!=='completed')throw Error('RESEARCH_RESPONSE_UNREADABLE');
+        result=resultFromResponse(response);
+      }finally{
+        await workspace.mutate(campaignId,s=>Object.assign(s.research_calls[requestKey],{
+          response_id:response.id,usage:response.usage,search_calls:searches.length
+        }));
+      }
+      if(search)result.search_completed=searches.some(item=>item.status==='completed');
+      await workspace.mutate(campaignId,s=>Object.assign(s.research_calls[requestKey],{status:'COMPLETE',result}));
       return result;
     } catch(error){
       const definite=[400,401,403,404,422,429].includes(error.status);
@@ -69,54 +82,163 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
   };
 }
 
-export async function matchOutlets({pool,formations,ask,read=readSource}){
-  if(!formations.length)return [];
-  const {rows}=await pool.query('SELECT outlet_id,record FROM v3_outlet_directory WHERE record @> $1::jsonb ORDER BY outlet_id',['{"active":true}']);
-  const records=rows.filter(r=>recipient.validRecipient(r.record.contact?.email));
-  const directory=records.map(({outlet_id:id,record:r})=>({id,name:r.name,relationship:r.relationship,
-    readership:r.readership,language:r.language,website:r.website}));
-  const result=await ask('outlets',editorialBrief+` Consider every discovery and first develop a distinctive, feasible
-article angle from its causal intelligence. Then match the angle to outlets based on subject, geography, language,
-readership and any recorded editorial relationship. Return zero matches where the fit is weak.
-Use existing outlets by id when appropriate. Never infer editorial interest from a name alone or treat project
-institutions as publications. For a new outlet cite its official editorial contact page for address verification.
-Return JSON {matches:[{record_id,angle,directory_id,name,website,contact_url,email,language,readership,fit}]}.`,
-    {discoveries:formations.map(f=>f.scanner_record),directory});
-  const destinations=[];
-  for(const m of (Array.isArray(result.matches)?result.matches:[]).slice(0,30)){
-    if(!formations.some(f=>f.record_id===m.record_id)||!m.fit||!m.readership)continue;
-    const old=records.find(r=>r.outlet_id===m.directory_id);
-    let row;
-    if(old) row={...old.record,id:old.outlet_id};
-    else {
-      if(!recipient.validRecipient(m.email)||!m.name)continue;
-      try{
-        if(new URL(m.website).hostname.replace(/^www\./,'')!==new URL(m.contact_url).hostname.replace(/^www\./,''))continue;
-        const page=await read(m.contact_url);
-        if(!page.toLowerCase().includes(m.email.toLowerCase()))continue;
-        row={id:'web-'+fingerprint([m.website,m.email.toLowerCase()]).slice(0,20),name:m.name,website:m.website,
-          contact:{email:m.email,source_url:m.contact_url,page_sha256:fingerprint(page)},active:true};
-      } catch{continue;}
-    }
-    try{recipient.assertRecipientAllowed({to:row.contact.email},row);}catch{continue;}
-    const opted=await pool.query("SELECT 1 FROM v3_outlet_directory WHERE lower(record->'contact'->>'email')=lower($1) AND (record @> '{\"opted_out\":true}' OR record @> '{\"do_not_contact\":true}' OR record->'contact' @> '{\"opted_out\":true}' OR record->'contact' @> '{\"do_not_contact\":true}') LIMIT 1",[row.contact.email]);
-    if(opted.rows.length)continue;
-    if(!old)await pool.query('INSERT INTO v3_outlet_directory(outlet_id,record) VALUES($1,$2::jsonb) ON CONFLICT DO NOTHING',[row.id,JSON.stringify(row)]);
-    destinations.push({...row,record_id:m.record_id,readership:m.readership,fit:m.fit,
-      language:row.language??m.language,angle:m.angle});
+const short=(value,max)=>typeof value==='string'?value.trim().slice(0,max):'';
+const words=value=>new Set((JSON.stringify(value??'').toLowerCase().match(/[\p{L}\p{N}]+/gu)??[])
+  .filter(word=>word.length>3).map(word=>word.replace(/s$/,'')));
+const sameHost=(a,b)=>a.hostname.replace(/^www\./i,'')===b.hostname.replace(/^www\./i,'');
+const overlap=(a,b)=>[...a].filter(word=>b.has(word)).length;
+function verifiedDirectoryEntry(record){
+  const contact=record.contact;
+  return record.active===true&&record.destination_class==='EDITORIAL_PUBLICATION'&&record.publication_verified===true&&
+    record.contact_verified===true&&contact?.eligible!==false&&recipient.validRecipient(contact?.email)&&
+    /^https:\/\//i.test(contact.source_url??'')&&/^[a-f0-9]{64}$/i.test(contact.page_sha256??'');
+}
+
+function compactOutlet(id,r){
+  return {id,name:short(r.name,120),website:short(r.website,180),type:short(r.publication_type,64),
+    readership:short(r.readership,200),language:short(r.language,32),
+    coverage:short(r.relationship?.reason??r.relationship,300)};
+}
+function shortlist(rows,record){
+  const location=words(record.location);
+  const topics=words([record.theme,record.causal_chain?.industries,record.causal_chain?.bottleneck_or_scarcity]);
+  return rows.map(({outlet_id:id,record:r})=>{
+    const outlet=compactOutlet(id,r);
+    const coverage=words([outlet.name,outlet.website,outlet.readership,outlet.coverage]);
+    const score=6*overlap(location,coverage)+3*overlap(topics,coverage)+
+      Math.min(2,overlap(topics,words(r.relationship?.industries)));
+    return {outlet,score};
+  }).filter(entry=>entry.score>0).sort((a,b)=>b.score-a.score).slice(0,12).map(entry=>entry.outlet);
+}
+function matchingRecord(f){
+  const r=f.scanner_record,c=r.causal_chain??{};
+  return {id:f.record_id,theme:short(r.theme,300),location:short(r.location,120),status:r.status,
+    change:short(c.world_change,300),pressure:short(c.pressure,280),constraint:short(c.bottleneck_or_scarcity,280),
+    formation:short(c.formation,350),industries:(c.industries??[]).slice(0,8).map(x=>short(x,65)),
+    consequences:short(Array.isArray(c.consequences)?c.consequences.join(' '):c.consequences,300),
+    evidence:f.facts.slice(0,3).map(fact=>short(fact.statement,280)),next:short(f.next,280)};
+}
+const matchBrief=editorialBrief+` Develop an angle for this one discovery. Match only genuine publications with a concrete
+readership and subject/geographic fit. A general interest in infrastructure or business alone is insufficient. Prefer a
+specialist with demonstrable coverage or a relevant geographic editorial desk. Never treat a project participant as a
+publisher. Offer up to three strong options if warranted, without filling a quota.`;
+const usable=m=>m&&short(m.angle,500)&&short(m.readership,350)&&short(m.fit,350);
+const assessment=(status,reason,method,destinations=[])=>({status,reason,method,destinations});
+
+export async function createOutletMatcher({pool,ask,read=readSource}){
+  const optedOut=`(record @> '{"opted_out":true}' OR record @> '{"do_not_contact":true}'
+    OR record->'contact' @> '{"opted_out":true}' OR record->'contact' @> '{"do_not_contact":true}')`;
+  let directory;
+  async function loadDirectory(){
+    const {rows}=await pool.query(`SELECT outlet_id,record FROM v3_outlet_directory
+      WHERE record @> '{"active":true}' OR ${optedOut} ORDER BY outlet_id`);
+    const blocked=new Set(rows.filter(({record})=>[record,record.contact].some(r=>r?.opted_out===true||r?.do_not_contact===true))
+      .map(({record})=>record.contact?.email?.toLowerCase()).filter(Boolean));
+    return {rows:rows.filter(({record})=>verifiedDirectoryEntry(record)&&!blocked.has(record.contact.email.toLowerCase())),
+      known:rows,blocked};
   }
-  return destinations;
+  async function allowed(row){
+    try{recipient.assertRecipientAllowed({to:row.contact.email},row);}catch{return false;}
+    const {rows}=await pool.query(`SELECT 1 FROM v3_outlet_directory WHERE
+      (outlet_id=$2 OR lower(record->'contact'->>'email')=lower($1)) AND ${optedOut} LIMIT 1`,[row.contact.email,row.id]);
+    return !rows.length;
+  }
+  function destination(row,m,f){
+    return {...row,record_id:f.record_id,readership:short(m.readership,350),fit:short(m.fit,350),
+      language:row.language??short(m.language,32),angle:short(m.angle,500)};
+  }
+  return async function matchOutlet(f,{claimed}){
+    directory??=await loadDirectory();
+    const available=directory.rows.filter(({record})=>!claimed.has(record.contact.email.toLowerCase()));
+    const record=matchingRecord(f),outlets=shortlist(available,f.scanner_record);
+    if(outlets.length){
+      const result=await ask('outlet-assessment',matchBrief+` Treat directory entries as leads and use only supplied IDs.
+Choose NEEDS_RESEARCH if no directory lead is strong. Return JSON {status:"MATCHED"|"NEEDS_RESEARCH",
+matches:[{directory_id,angle,language,readership,fit}]}. The fit must explain the angle's concrete value for the audience.`,
+      {discovery:record,directory:outlets});
+      const destinations=[];
+      if(result.status==='MATCHED'&&Array.isArray(result.matches)){
+        for(const m of result.matches.slice(0,3)){
+          if(!usable(m)||!outlets.some(o=>o.id===m.directory_id))continue;
+          const saved=available.find(r=>r.outlet_id===m.directory_id);
+          const row={...saved.record,id:saved.outlet_id};
+          if(await allowed(row))destinations.push(destination(row,m,f));
+        }
+      }
+      if(destinations.length)return assessment('MATCHED','VERIFIED_DIRECTORY_MATCH','directory',destinations);
+    }
+
+    const result=await ask('outlet-research',matchBrief+` Search for independent editorial publications with relevant coverage.
+Give an official coverage URL and an official page that explicitly publishes a relevant editorial email for each option.
+Do not guess an email or use an advertising, support, press release distribution or personal contact. If investigated and
+none fits, state NO_FIT with a concrete reason. If outlets fit but no official editorial contact was located, state
+NO_VERIFIED_RECIPIENT with a reason. Return only JSON {status:"MATCHED"|"NO_FIT"|"NO_VERIFIED_RECIPIENT",
+reason,matches:[{name,website,coverage_url,contact_url,email,language,readership,angle,fit}]}. No citation markup inside JSON.`,
+    {discovery:record,unmatched_directory_leads:outlets.map(({name,website})=>({name,website}))});
+    if(!result.search_completed)return assessment('INCOMPLETE','PUBLISHER_SEARCH_NOT_COMPLETED','web');
+    if(!Array.isArray(result.matches))return assessment('INCOMPLETE','PUBLISHER_SEARCH_RESULT_INVALID','web');
+    if(['NO_FIT','NO_VERIFIED_RECIPIENT'].includes(result.status)&&!result.matches.length&&short(result.reason,400))
+      return assessment(result.status,short(result.reason,400),'web');
+    if(result.status!=='MATCHED'||!result.matches.length)
+      return assessment('INCOMPLETE','PUBLISHER_SEARCH_RESULT_INVALID','web');
+
+    const destinations=[];
+    let inaccessible=false;
+    for(const m of result.matches.slice(0,3)){
+      if(!usable(m)||!short(m.name,120)||!recipient.validRecipient(m.email))continue;
+      const address=m.email.toLowerCase();
+      if(claimed.has(address)||directory.blocked.has(address))continue;
+      const saved=available.find(({record:r})=>r.contact.email.toLowerCase()===address);
+      let website,contact,coverage;
+      try{
+        website=new URL(m.website);contact=new URL(m.contact_url);coverage=new URL(m.coverage_url);
+        if([website,contact,coverage].some(url=>url.protocol!=='https:'||url.username||url.password||url.port)||
+          !sameHost(website,contact)||!sameHost(website,coverage))continue;
+        if(saved){
+          if(!sameHost(website,new URL(saved.record.website)))continue;
+          const row={...saved.record,id:saved.outlet_id};
+          if(await allowed(row))destinations.push(destination(row,m,f));
+          continue;
+        }
+      }catch{continue;}
+      // An existing directory address must retain its original identity and eligibility.
+      if(directory.known.some(({record:r})=>r.contact?.email?.toLowerCase()===address))continue;
+      let page;
+      try{
+        const pages=await Promise.all([read(contact.href,{samePublisher:true}),read(coverage.href,{samePublisher:true})]);
+        page=pages[0];
+        if(!pages[1]?.trim())continue;
+      }catch{inaccessible=true;continue;}
+      const emailPattern=/[a-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi;
+      const found=[...page.matchAll(emailPattern)].find(entry=>entry[0].toLowerCase()===address&&
+        /editor|newsroom|pitch|submission|reporter|rédaction|редакц|редактор/i.test(page.slice(Math.max(0,entry.index-140),entry.index+140)));
+      if(!found)continue;
+      const row={id:'web-'+fingerprint([website.origin.replace('://www.','://'),address]).slice(0,20),
+        name:short(m.name,120),website:website.href,readership:short(m.readership,350),language:short(m.language,32),
+        relationship:{reason:short(m.fit,350)},destination_class:'EDITORIAL_PUBLICATION',publication_verified:true,
+        contact_verified:true,editorial_fit_verified:true,publication_type:'editorial',active:true,
+        coverage_url:coverage.href,contact:{email:m.email,eligible:true,source_url:contact.href,page_sha256:fingerprint(page)}};
+      if(!await allowed(row))continue;
+      await pool.query('INSERT INTO v3_outlet_directory(outlet_id,record) VALUES($1,$2::jsonb) ON CONFLICT DO NOTHING',[row.id,JSON.stringify(row)]);
+      if(await allowed(row))destinations.push(destination(row,m,f));
+    }
+    if(destinations.length)return assessment('MATCHED','VERIFIED_PUBLISHER_RESEARCH','web',destinations);
+    return inaccessible?assessment('INCOMPLETE','PUBLISHER_SOURCE_UNAVAILABLE','web'):
+      assessment('NO_VERIFIED_RECIPIENT','NO_ELIGIBLE_PUBLISHER_CONTACT_VERIFIED','web');
+  };
 }
 
 export async function correctCopy(state,ask,email,render){
   const entries=Object.entries(state.assets),changes=[],warnings=[];
   const drafts=entries.map(([id,{asset}])=>({id,kind:asset.kind,subject:asset.subject,body:asset.body,
     readership:state.destinations.find(d=>d.id===id)?.readership,formation_ids:asset.formation_ids}));
-  const result=await ask('editorial',editorialBrief+` Perform one internal copy edit. Check the final wording,
+  const result=await ask('editorial-batch',editorialBrief+` Perform one internal copy edit. Check the final wording,
 readership, stage of finance, attribution and original causal reasoning. Correct a mistaken premise in place. Where evidence
 ends, state the uncertainty or frame the question. Do not decide release, grade recipients, add capability claims or invent
 a requirement. For X retain each scanner classification, country and every connected actor with its qualification.
-Return JSON {corrections:[{id,subject,body,reason}],notes:[string]}. Omit already sound drafts.`,{drafts,research:state.research});
+Return JSON {corrections:[{id,subject,body,reason}],notes:[string]}. Omit already sound drafts.`,{drafts,research:Object.fromEntries([...new Set(drafts.flatMap(d=>d.formation_ids))]
+    .map(id=>[id,state.research[id]?.scanner_record]))});
+  if(!Array.isArray(result.corrections)||!Array.isArray(result.notes))throw Error('EDITORIAL_RESULT_UNREADABLE');
   for(const item of (Array.isArray(result.corrections)?result.corrections:[])){
     if(!Object.hasOwn(state.assets,item.id)||!item.body?.trim()||!item.reason)continue;
     const entry=state.assets[item.id];let asset={...entry.asset,body:item.body};

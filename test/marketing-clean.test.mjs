@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {fingerprint,Workspace} from '../vendor/emradar-v3-authoritative/clean/workspace.js';
 import {formatEmail} from '../src/marketing/runtime.mjs';
-import {campaignAsk,matchOutlets} from '../src/marketing/provider.mjs';
+import {campaignAsk,createOutletMatcher} from '../src/marketing/provider.mjs';
 import {renderGraphic} from '../src/marketing/graphic.mjs';
 import x from '../src/emradar-v3-x.cjs';
 import brand from '../src/email-brand.cjs';
@@ -28,16 +28,73 @@ test('editorial requests reuse a completed response and reserve a concurrent att
  await Promise.allSettled([ask('pitch','test',{}),ask('pitch','test',{})]);await ask('pitch','test',{});
  assert.equal(calls,1);assert.equal(Object.values(campaign.research_calls)[0].usage.total_tokens,10);
 });
-test('outlet discovery uses actual contact text, honours opt-outs, and keeps saved directory identity',async()=>{
- const pool={query:async sql=>({rows:sql.startsWith('SELECT 1')?[]:[{outlet_id:'saved',record:{name:'Existing publication',contact:{email:'editor@example.org'}}}]})};
- const match={record_id:'f',fit:'Trade readership',readership:'Industrial operators'};
- const record={id:'f',status:'INVESTIGATE',causal_chain:{pressure:'An unresolved supply constraint'}};
- const result=await matchOutlets({pool,formations:[{record_id:'f',facts:[],scanner_record:record}],
- ask:async(kind,brief,input)=>{
-   assert.equal(kind,'outlets');assert.deepEqual(input.discoveries,[record]);
-   return {matches:[{...match,directory_id:'saved'},{...match,name:'Unknown',email:'invented@example.org',website:'https://example.org',contact_url:'https://example.org/contact'}]};
- },read:async()=>'No address here'});
- assert.deepEqual(result.map(d=>d.id),['saved']);
+test('30 November publisher matching bounds each discovery and searches only when needed',async()=>{
+ const {scannerFormation}=await import('../vendor/emradar-v3-authoritative/clean/research.js');
+ const doc=JSON.parse(readFileSync(new URL('../vendor/emradar-v3-authoritative/clean/tests/fixtures/discovery-2026-11-30.json',import.meta.url)));
+ const entries=Array.from({length:372},(_,i)=>({outlet_id:'power-'+i,record:{
+   name:'India power and storage desk '+i,website:'https://example.org',active:true,
+   destination_class:'EDITORIAL_PUBLICATION',publication_verified:true,contact_verified:true,
+   contact:{email:'editor'+i+'@example.org',source_url:'https://example.org/contact',page_sha256:'a'.repeat(64)},
+   relationship:{reason:'India power and storage readership.',industries:['power','storage'],formation_ids:Array(40).fill('irrelevant historical record')}
+ }}));
+ const calls=[],pool={query:async sql=>({rows:sql.startsWith('SELECT outlet_id')?entries:[]})};
+ const asks=async(kind,brief,data)=>{
+   calls.push({kind,id:data.discovery.id});
+   assert.ok(Buffer.byteLength(JSON.stringify(data))<9000);
+   if(kind==='outlet-assessment'){
+     assert.ok(data.directory.length<=12);
+     assert.ok(!JSON.stringify(data).includes('irrelevant historical record'));
+     if(data.discovery.id===doc.records[0].id)return {status:'MATCHED',matches:[{directory_id:'power-0',
+       angle:'State transmission planning',readership:'Electricity producers in India',fit:'Planning and grid capacity'}]};
+     return {matches:[]};
+   }
+   assert.equal(kind,'outlet-research');
+   return {status:'NO_FIT',reason:'No publication fit this reporting angle.',matches:[],search_completed:data.discovery.id!==doc.records.at(-1).id};
+ };
+ const match=await createOutletMatcher({pool,ask:asks,read:async()=>assert.fail('directory contacts already have proof')});
+ const outcomes=[];
+ for(const raw of doc.records)outcomes.push(await match(scannerFormation(raw),{claimed:new Set()}));
+ assert.equal(outcomes[0].destinations[0].id,'power-0');
+ assert.equal(outcomes[0].method,'directory');
+ assert.deepEqual(outcomes.slice(1,-1).map(o=>o.status),Array(6).fill('NO_FIT'));
+ assert.equal(outcomes.at(-1).status,'INCOMPLETE');
+ assert.deepEqual(calls.filter(c=>c.kind==='outlet-research').map(c=>c.id),doc.records.slice(1).map(r=>r.id));
+});
+test('publisher research requires official coverage and a published editorial address, honouring opt-outs',async()=>{
+ const row={name:'Water Review',website:'https://water.example.org',coverage_url:'https://water.example.org/water',
+   contact_url:'https://water.example.org/contact',email:'editor@water.example.org',language:'English',
+   readership:'Water utility operators',angle:'Municipal pump reliability',fit:'Water services engineering'};
+ const candidates=[row,{...row,email:'blocked@water.example.org'},{...row,email:'guessed@water.example.org'}];
+ let saved=0,reads=0;
+ const pool={query:async(sql,params)=>{
+   if(sql.startsWith('SELECT outlet_id'))return {rows:[{outlet_id:'blocked',record:{opted_out:true,contact:{email:candidates[1].email}}}]};
+   if(sql.startsWith('INSERT')){saved++;assert.equal(JSON.parse(params[1]).contact_verified,true);}
+   return {rows:[]};
+ }};
+ const match=await createOutletMatcher({pool,ask:async kind=>{
+   assert.equal(kind,'outlet-research');return {status:'MATCHED',matches:candidates,search_completed:true};
+ },read:async(url,options)=>{reads++;assert.equal(options.samePublisher,true);
+   return url.endsWith('/contact')?'Editorial desk: editor@water.example.org and blocked@water.example.org':'Water utility coverage';
+ }});
+ const result=await match({record_id:'f',facts:[],scanner_record:{theme:'Water pumping'}},{claimed:new Set()});
+ assert.equal(result.status,'MATCHED');assert.equal(result.destinations.length,1);
+ assert.equal(result.destinations[0].contact.email,row.email);assert.equal(saved,1);assert.equal(reads,4);
+});
+test('publisher search reserves and records the actual tool usage',async()=>{
+ const calls={},campaign={research_calls:calls};
+ const budget={reserve:async(_id,_key,_input,searches)=>{assert.equal(searches,1);return {}},
+   settle:async(_r,_usage,searches)=>assert.equal(searches,1)};
+ const openai={responses:{create:async request=>{
+   assert.equal(request.max_tool_calls,1);assert.deepEqual(request.tools,[{type:'web_search'}]);
+   return {status:'completed',id:'test',output:[{type:'web_search_call',status:'completed'}],
+     output_text:'{"status":"NO_FIT","matches":[]}',usage:{input_tokens:120,output_tokens:12}};
+ }}};
+ const ask=campaignAsk({adapter:{read:async()=>({value:structuredClone(campaign)})},
+   workspace:{mutate:async(_id,fn)=>fn(campaign)},campaignId:'test',budget,openai});
+ const input={discovery:{id:'f'}};
+ assert.equal((await ask('outlet-research','Research publisher',input)).search_completed,true);
+ await ask('outlet-research','Research publisher',input);
+ assert.equal(Object.values(calls)[0].search_calls,1);
 });
 test('real release claim and stored receipt survive per-recipient transport failures',async()=>{
  const id='campaign',a=key=>({kind:'EMAIL',campaign_id:id,destination_id:key,subject:'Subject',body:'Pitch',to:key+'@example.org'});
