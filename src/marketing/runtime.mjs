@@ -110,9 +110,12 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         return response;
       }finally{try{await client.query('SELECT pg_advisory_unlock(hashtext($1))',[publication.id]);}finally{client.release();}}
     }
-    const internal=async(req,res)=>{
+    const isInternal=req=>{
       const a=Buffer.from(req.headers.authorization||''),b=Buffer.from('Bearer '+token);
-      if(a.length!==b.length||!timingSafeEqual(a,b))return res.status(403).json({reason:'V3_API_AUTH_REQUIRED'});
+      return a.length===b.length&&timingSafeEqual(a,b);
+    };
+    const internal=async(req,res)=>{
+      if(!isInternal(req))return res.status(403).json({reason:'V3_API_AUTH_REQUIRED'});
       try{return res.json(await runCampaign(req.body?.snapshotDate))}
       catch(e){return res.status(409).json({reason:code(e)})}
     };
@@ -133,7 +136,12 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         if(rows.length)try{await runCampaign(rows[0].date);}catch(error){console.error('MARKETING_RECOVERY',code(error));}
       }
     };
-    const stopMail=provided?()=>{}:startCorrespondence(pool,env);
-    return {runCampaign:scheduledIntake,close:async()=>{await stopMail();await pool.end();}};
+    const mail=startCorrespondence(pool,provided?{}:env);
+    app.post('/emradar/v3/correspondence/retrieve',async(req,res)=>{
+      if(!isInternal(req))return res.status(403).json({reason:'V3_API_AUTH_REQUIRED'});
+      const result=await mail.retrieve();
+      return res.status({COMPLETE:200,BUSY:409,DISABLED:503,INCOMPLETE:503}[result.status]).json(result);
+    });
+    return {runCampaign:scheduledIntake,close:async()=>{await mail.close();await pool.end();}};
   }catch(e){if(!provided)await pool.end();throw e;}
 }

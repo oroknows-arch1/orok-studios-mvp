@@ -44,20 +44,36 @@ async function capture(db, client, folder, uid, validity, known) {
   const refs=[parsed.inReplyTo,...[parsed.references||[]].flat()].filter(Boolean);
   const linked=refs.length && (await db.query('SELECT 1 FROM public.v3_editorial_mail WHERE message_id=ANY($1::text[]) LIMIT 1',[refs])).rowCount;
   if (!linked && !(editorial.test(subject+' '+body.slice(0,2200)) && (known.has(peer) || /\bEMRADAR\b/i.test(body+' '+subject)))) return;
-  const id=parsed.messageId?digest(parsed.messageId):digest(msg.source);
-  await db.query(`INSERT INTO public.v3_editorial_mail VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT DO NOTHING`,
-    [id,parsed.messageId||null,peer,outgoing?'OUT':'IN',parsed.date||env.date||null,subject,body,outgoing?'OUTBOUND':signal(body),refs,folder,uid,validity]);
-  for (const [index,a] of parsed.attachments.entries()) {
-    if (a.contentDisposition==='inline' || a.related) continue;
-    await db.query('INSERT INTO public.v3_editorial_attachment VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING',
-      [id,index,a.filename||null,a.contentType,digest(a.content),a.content]);
+  const id=digest(parsed.messageId||msg.source);
+  const attachments=parsed.attachments.flatMap((a,index)=>a.contentDisposition==='inline'||a.related ? [] :
+    [{index,filename:a.filename||null,mediaType:a.contentType,sha256:digest(a.content),content:a.content}]);
+  const previous=(await db.query('SELECT subject,body,signal FROM public.v3_editorial_mail WHERE id=$1',[id])).rows[0];
+  const sameText=previous?.subject===subject&&previous.body===body;
+  const savedSignal=outgoing?'OUTBOUND':sameText?previous.signal:signal(body);
+  const saved=await db.query(`INSERT INTO public.v3_editorial_mail VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+    ON CONFLICT(id) DO UPDATE SET subject=excluded.subject,body=excluded.body,signal=excluded.signal,refs=excluded.refs
+    WHERE (v3_editorial_mail.subject,v3_editorial_mail.body,v3_editorial_mail.refs)
+      IS DISTINCT FROM (excluded.subject,excluded.body,excluded.refs) RETURNING id`,
+    [id,parsed.messageId||null,peer,outgoing?'OUT':'IN',parsed.date||env.date||null,subject,body,savedSignal,refs,folder,uid,validity]);
+  let changed=saved.rowCount>0;
+  for (const a of attachments) {
+    const result=await db.query(`INSERT INTO public.v3_editorial_attachment VALUES ($1,$2,$3,$4,$5,$6)
+      ON CONFLICT(mail_id,part_number) DO UPDATE SET filename=excluded.filename,media_type=excluded.media_type,
+        sha256=excluded.sha256,content=excluded.content
+      WHERE (v3_editorial_attachment.filename,v3_editorial_attachment.media_type,v3_editorial_attachment.sha256)
+        IS DISTINCT FROM (excluded.filename,excluded.media_type,excluded.sha256)`,
+      [id,a.index,a.filename,a.mediaType,a.sha256,a.content]);
+    changed ||= result.rowCount>0;
   }
+  return changed;
 }
 async function sync(pool,env) {
   const db=await pool.connect();
   let client;
   try {
-    if (!(await db.query("SELECT pg_try_advisory_lock(hashtext('v3_editorial_mail_sync')) AS ok")).rows[0].ok) return;
+    if (!(await db.query("SELECT pg_try_advisory_lock(hashtext('v3_editorial_mail_sync')) AS ok")).rows[0].ok)
+      return {status:'BUSY',model_api_calls:0};
+    const result={status:'COMPLETE',uids_checked:0,correspondence_changed:0,model_api_calls:0};
     await schema(db);
     const known=new Set((await db.query("SELECT lower(record->'contact'->>'email') AS email FROM public.v3_outlet_directory")).rows.map(r=>r.email));
     client=new ImapFlow({host:'imap.purelymail.com',port:993,secure:true,logger:false,disableAutoIdle:true,
@@ -79,7 +95,9 @@ async function sync(pool,env) {
         for (const uid of uids.sort((a,b)=>a-b)) {
           await db.query('BEGIN');
           try {
-            await capture(db,client,folder.path,uid,validity,known);
+            const changed=await capture(db,client,folder.path,uid,validity,known);
+            result.uids_checked++;
+            if(changed)result.correspondence_changed++;
             await db.query(`INSERT INTO public.v3_editorial_cursor VALUES ($1,$2,$3) ON CONFLICT(folder)
               DO UPDATE SET validity=excluded.validity,last_uid=excluded.last_uid`,[folder.path,validity,uid]);
             await db.query('COMMIT');
@@ -87,19 +105,56 @@ async function sync(pool,env) {
         }
       } finally {lock.release();}
     }
-    console.info('V3_EDITORIAL_MAIL_SYNC_COMPLETE');
+    console.info('V3_EDITORIAL_MAIL_SYNC_COMPLETE',JSON.stringify(result));
+    return result;
   } finally {
     if(client)try{await client.logout();}catch{}
     try{await db.query("SELECT pg_advisory_unlock(hashtext('v3_editorial_mail_sync'))");}finally{db.release();}
   }
 }
-export function startCorrespondence(pool,env) {
-  if(env.RENDER_SERVICE_ID!=='srv-d79k9os50q8c73fkeqig'||env.EDITORIAL_SMTP_USER!==sender||env.EDITORIAL_IMAP_HOST!=='imap.purelymail.com')return ()=>{};
-  let running;
-  function tick(){ if(!running)running=sync(pool,env).catch(()=>console.warn('V3_EDITORIAL_MAIL_SYNC_INCOMPLETE')).finally(()=>{running=null;}); }
-  tick();
-  const timer=setInterval(tick,3600000);timer.unref();
-  return async()=>{clearInterval(timer);await running;};
+const sydneyClock=new Intl.DateTimeFormat('en-AU',{
+  timeZone:'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',
+  minute:'2-digit',second:'2-digit',hourCycle:'h23'
+});
+function sydneyTimeAsUTC(time) {
+  const parts=Object.fromEntries(sydneyClock.formatToParts(time).map(part=>[part.type,Number(part.value)]));
+  return Date.UTC(parts.year,parts.month-1,parts.day,parts.hour,parts.minute,parts.second);
+}
+export function nextCorrespondenceCheck(now=Date.now()) {
+  const day=86_400_000;
+  const local=sydneyTimeAsUTC(now);
+  let target=Math.floor(local/day)*day+8*3_600_000;
+  if(target<=local)target+=day;
+  // Convert the target wall time using the offset at the target, which can differ from today's offset.
+  const guess=target-(local-Math.floor(now/1000)*1000);
+  return guess+target-sydneyTimeAsUTC(guess);
+}
+export function startCorrespondence(pool,env,{now=Date.now,schedule=setTimeout,cancel=clearTimeout,run=sync}={}) {
+  if(env.RENDER_SERVICE_ID!=='srv-d79k9os50q8c73fkeqig'||env.EDITORIAL_SMTP_USER!==sender||env.EDITORIAL_IMAP_HOST!=='imap.purelymail.com')
+    return {retrieve:async()=>({status:'DISABLED',model_api_calls:0}),close:async()=>{}};
+  let running,timer,closed=false;
+  function retrieve() {
+    if(closed)return Promise.resolve({status:'DISABLED',model_api_calls:0});
+    if(!running)running=run(pool,env).catch(()=>{
+      console.warn('V3_EDITORIAL_MAIL_SYNC_INCOMPLETE');
+      return {status:'INCOMPLETE',model_api_calls:0};
+    }).finally(()=>{running=null;});
+    return running;
+  }
+  function arm() {
+    const time=now();
+    timer=schedule(()=>{
+      if(closed)return;
+      arm();
+      void retrieve();
+    },nextCorrespondenceCheck(time)-time);
+    timer.unref?.();
+  }
+  arm();
+  console.info('V3_EDITORIAL_MAIL_SCHEDULE',JSON.stringify({
+    time_zone:'Australia/Sydney',local_time:'08:00',next_check:new Date(nextCorrespondenceCheck(now())).toISOString()
+  }));
+  return {retrieve,close:async()=>{closed=true;cancel(timer);await running;}};
 }
 export async function withPublisherHistory(pool,outlets) {
   if(!outlets?.length)return outlets;
