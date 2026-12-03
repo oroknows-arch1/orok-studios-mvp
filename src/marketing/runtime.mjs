@@ -123,6 +123,55 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         if(rows.length)try{await runCampaign(rows[0].date);}catch(error){console.error('MARKETING_RECOVERY',code(error));}
       }
     };
+    if (!provided && env.RENDER_SERVICE_ID === 'srv-d79k9os50q8c73fkeqig') {
+      void checkEditorialMailbox(env).catch(()=>console.warn('EDITORIAL_MAILBOX_CHECK','UNAVAILABLE'));
+    }
     return {runCampaign:scheduledIntake,close:()=>pool.end()};
   }catch(e){if(!provided)await pool.end();throw e;}
+}
+
+async function checkEditorialMailbox(env) {
+  const {ImapFlow} = await import('imapflow');
+  if (env.EDITORIAL_SMTP_USER !== 'sean@emradar.net' || env.EDITORIAL_IMAP_HOST !== 'imap.purelymail.com') {
+    console.info('EDITORIAL_MAILBOX_CHECK', JSON.stringify({status:'CONFIGURATION_MISMATCH'}));
+    return;
+  }
+  const client = new ImapFlow({
+    host:env.EDITORIAL_IMAP_HOST, port:993, secure:true,
+    auth:{user:env.EDITORIAL_SMTP_USER,pass:env.EDITORIAL_SMTP_PASSWORD},
+    logger:false, disableAutoIdle:true, connectionTimeout:15000, socketTimeout:45000
+  });
+  const result = {authenticated:false, folders:{}, attachmentReadable:false};
+  try {
+    await client.connect();
+    result.authenticated = true;
+    const folders = await client.list();
+    for (const name of ['Inbox','Sent','Archive']) {
+      const folder = folders.find(item => item.specialUse === '\\\\'+name || item.path.toLowerCase() === name.toLowerCase());
+      if (!folder) { result.folders[name] = 'MISSING'; continue; }
+      const lock = await client.getMailboxLock(folder.path,{readOnly:true});
+      try {
+        result.folders[name] = {messages:client.mailbox.exists, readOnly:client.mailbox.readOnly};
+        if (result.attachmentReadable || !client.mailbox.exists) continue;
+        const start = Math.max(1,client.mailbox.exists-149);
+        let sample;
+        function attachment(part) {
+          if (part.disposition?.toLowerCase() === 'attachment' && part.part && part.size > 0) return part.part;
+          for (const child of part.childNodes || []) { const found = attachment(child); if (found) return found; }
+        }
+        for await (const msg of client.fetch(start+':*',{uid:true,bodyStructure:true})) {
+          const part = msg.bodyStructure && attachment(msg.bodyStructure);
+          if (part && !sample) sample = {uid:msg.uid,part};
+        }
+        if (sample) {
+          const download = await client.download(sample.uid,sample.part,{uid:true,maxBytes:1024});
+          for await (const chunk of download.content) if (chunk.length) result.attachmentReadable = true;
+        }
+      } finally { lock.release(); }
+    }
+  } catch { result.status = 'CHECK_INCOMPLETE'; }
+  finally {
+    try { await client.logout(); } catch {}
+    console.info('EDITORIAL_MAILBOX_CHECK',JSON.stringify(result));
+  }
 }
