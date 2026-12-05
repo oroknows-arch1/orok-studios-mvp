@@ -134,6 +134,16 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
             OR (campaign_id=$2 AND NOT (payload ? 'publisher_assessments')))
           AND payload->'scan'->>'snapshot_date'<$1 ORDER BY updated_at LIMIT 1`,[today,recoveryCampaign]);
         if(rows.length)try{await runCampaign(rows[0].date);}catch(error){console.error('MARKETING_RECOVERY',code(error));}
+        // Fill a recently missed signed publication even when its first intake never
+        // created a campaign. runCampaign verifies the release and derives its fixed ID.
+        for(let offset=1;offset<=2;offset++){
+          const date=new Date(Date.parse(today+'T00:00:00Z')-offset*86400000).toISOString().slice(0,10);
+          const existing=await pool.query("SELECT 1 FROM v3_campaign_state WHERE payload->'scan'->>'snapshot_date'=$1 LIMIT 1",[date]);
+          if(existing.rows.length)continue;
+          try{await runCampaign(date);}catch(error){
+            if(code(error)!=='SCAN_HTTP_404')console.error('MARKETING_MISSED_PUBLICATION',date,code(error));
+          }
+        }
       }
     };
     const mail=startCorrespondence(pool,provided?{}:env);
