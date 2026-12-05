@@ -243,7 +243,7 @@ Correct claims of exclusivity or binding commitments unless supported by the evi
 Each correction's body must be the complete, ready-to-send replacement draft. Put commentary about the edit in reason.
 Return JSON {corrections:[{id,subject,body,reason}],notes:[string]}. Omit already sound drafts.`,{drafts,research:Object.fromEntries([...new Set(drafts.flatMap(d=>d.formation_ids))]
     .map(id=>[id,state.research[id]?.scanner_record]))});
-  if(!Array.isArray(result.corrections)||!Array.isArray(result.notes))throw Error('EDITORIAL_RESULT_UNREADABLE');
+  if(!Array.isArray(result?.corrections)||result.notes!==undefined&&!Array.isArray(result.notes))throw Error('EDITORIAL_RESULT_UNREADABLE');
   for(const item of (Array.isArray(result.corrections)?result.corrections:[])){
     if(!Object.hasOwn(state.assets,item.id)||!item.body?.trim()||!item.reason)continue;
     const entry=state.assets[item.id];let asset={...entry.asset,body:item.body};
@@ -263,6 +263,6 @@ Return JSON {corrections:[{id,subject,body,reason}],notes:[string]}. Omit alread
     }
     changes.push({id:item.id,asset,before:entry.fingerprint,reason:item.reason});
   }
-  for(const note of (Array.isArray(result.notes)?result.notes:[]))if(typeof note==='string')warnings.push({stage:'internal copy review',reason:note});
+  for(const note of (result.notes??[]))if(typeof note==='string')warnings.push({stage:'internal copy review',reason:note});
   return {changes,warnings};
 }
