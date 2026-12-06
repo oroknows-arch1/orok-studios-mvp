@@ -27,7 +27,7 @@ function resultFromResponse(response){
 // consumes its slot. An identical completed call reuses its original response.
 export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending(adapter)}) {
   return async function ask(kind,instructions,data) {
-    const limits={pitch:30,'editorial-batch':10,'owner-revision':8,'outlet-assessment':30,'outlet-research':8};
+    const limits={pitch:30,'editorial-batch':10,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':1};
     const search=kind==='outlet-research';
     const matching=search||kind==='outlet-assessment';
     if(!Object.hasOwn(limits,kind)) throw Error('UNKNOWN_RESEARCH_OPERATION');
@@ -231,36 +231,29 @@ reason,matches:[{name,website,coverage_url,contact_url,email,language,readership
   };
 }
 
-export async function correctCopy(state,ask,email,render){
-  const entries=Object.entries(state.assets),changes=[],warnings=[];
+export async function correctCopy(state,ask,email){
+  const entries=Object.entries(state.assets).filter(([,entry])=>entry.asset.kind==='EMAIL'),changes=[],warnings=[];
+  if(!entries.length)return {changes,warnings};
+  const emailIds=new Set(entries.map(([id])=>id));
   const drafts=entries.map(([id,{asset}])=>({id,kind:asset.kind,subject:asset.subject,body:asset.body,
     readership:state.destinations.find(d=>d.id===id)?.readership,formation_ids:asset.formation_ids}));
   const result=await ask('editorial-batch',editorialBrief+` Perform one internal copy edit. Check the final wording,
 readership, stage of finance, attribution and original causal reasoning. Correct a mistaken premise in place. Where evidence
 ends, state the uncertainty or frame the question. Do not decide release, grade recipients, add capability claims or invent
-a requirement. For X retain each scanner classification, country and every connected actor with its qualification.
+a requirement.
 Correct claims of exclusivity or binding commitments unless supported by the evidence or the fixed offer.
 Each correction's body must be the complete, ready-to-send replacement draft. Put commentary about the edit in reason.
 Return JSON {corrections:[{id,subject,body,reason}],notes:[string]}. Omit already sound drafts.`,{drafts,research:Object.fromEntries([...new Set(drafts.flatMap(d=>d.formation_ids))]
     .map(id=>[id,state.research[id]?.scanner_record]))});
   if(!Array.isArray(result?.corrections)||result.notes!==undefined&&!Array.isArray(result.notes))throw Error('EDITORIAL_RESULT_UNREADABLE');
   for(const item of (Array.isArray(result.corrections)?result.corrections:[])){
-    if(!Object.hasOwn(state.assets,item.id)||!item.body?.trim()||!item.reason)continue;
+    if(!emailIds.has(item.id)||!item.body?.trim()||!item.reason)continue;
     const entry=state.assets[item.id];let asset={...entry.asset,body:item.body};
-    if(asset.kind==='EMAIL'){
-      if(/^(?:corrected|clarified|revised|rewritten|reworded|qualified|maintained)\b/i.test(item.body.trim())){
-        warnings.push({destination_id:item.id,reason:'Copy check returned an editing note. The original draft was retained for owner review.'});
-        continue;
-      }
-      asset=email({...asset,subject:item.subject?.trim()||asset.subject});
+    if(/^(?:corrected|clarified|revised|rewritten|reworded|qualified|maintained)\b/i.test(item.body.trim())){
+      warnings.push({destination_id:item.id,reason:'Copy check returned an editing note. The original draft was retained for owner review.'});
+      continue;
     }
-    else {
-      const rows=asset.formation_ids.map(id=>state.research[id]);
-      if(rows.some(r=>![r.location,...r.actors].every(label=>item.body.includes(label)))){
-        warnings.push({destination_id:item.id,reason:'Copy suggestion omitted a scan attribution; original retained.'});continue;
-      }
-      Object.assign(asset,await render([{location:state.scan.snapshot_date,actors:[],facts:[{statement:item.body}]}],state.scan));
-    }
+    asset=email({...asset,subject:item.subject?.trim()||asset.subject});
     changes.push({id:item.id,asset,before:entry.fingerprint,reason:item.reason});
   }
   for(const note of (result.notes??[]))if(typeof note==='string')warnings.push({stage:'internal copy review',reason:note});
