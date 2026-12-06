@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {fingerprint,Workspace} from '../vendor/emradar-v3-authoritative/clean/workspace.js';
-import {formatEmail} from '../src/marketing/runtime.mjs';
+import {editorialTransferPermitted,formatEmail} from '../src/marketing/runtime.mjs';
 import {campaignAsk,createOutletMatcher,correctCopy} from '../src/marketing/provider.mjs';
 import {renderGraphic} from '../src/marketing/graphic.mjs';
 import x from '../src/emradar-v3-x.cjs';
@@ -18,6 +18,14 @@ test('real PNG bytes and brand envelope match the saved rendered versions',async
  const asset=formatEmail({kind:'EMAIL',to:'editor@example.org',subject:'A financing question',body:'Who supplies the fourth facility?'});
  assert.equal(brand.envelope(asset).text,asset.body);
  assert.equal(brand.envelope(formatEmail({...asset,body:'Edited text'})).html.includes('Edited text'),true);
+});
+test('deployment grant authorizes only the exact editorial payload until expiry',()=>{
+ const payload={campaignId:'v3-test',batchId:'batch',items:[{id:'a',action:'HOLD'}],nonce:'a'.repeat(64)};
+ const signed=(Date.now()+60000)+'.'+fingerprint(payload);
+ assert.equal(editorialTransferPermitted(signed,payload),true);
+ assert.equal(editorialTransferPermitted(signed,{...payload,campaignId:'v3-other'}),false);
+ assert.equal(editorialTransferPermitted(signed,{...payload,items:[{id:'a',action:'PRESERVE'}]}),false);
+ assert.equal(editorialTransferPermitted((Date.now()-60000)+'.'+fingerprint(payload),payload),false);
 });
 test('editorial requests reuse a completed response and reserve a concurrent attempt only once',async()=>{
  let campaign={research_calls:{}},calls=0;
@@ -116,6 +124,7 @@ test('public entry loads the replacement and the review document contains valid 
  assert.match(server,/import\('\.\/src\/marketing\/runtime.mjs'\)/);assert.doesNotMatch(server,/emradar-v3-runtime|createHarnessRelay|runEditorialRecovery/);
  const page=readFileSync(new URL('../vendor/emradar-v3-authoritative/clean/review.html',import.meta.url),'utf8');
  new vm.Script(page.match(/<script>([\s\S]*?)<\/script>/)[1]);
+ assert.match(page,/Approve & Send All Ready Proposals/);
 });
 test('build authority is scoped to one sealed campaign and ordinary campaign budgets span Sydney months',async()=>{
  const {spending}=await import('../src/marketing/budget.mjs');
