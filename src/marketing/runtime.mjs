@@ -40,7 +40,31 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
   const access=new OwnerAccess({adapter,baseUrl:origin,notify});
   const release=releaseModule.createV3Release({pool,env,integration,service:{workflow:access,store:workspace}});
   const askFor=campaignId=>campaignAsk({adapter,workspace,openai,campaignId});
-  const ownerAction=createOwnerActions({workspace,access,read:readSource,askFor,release});
+  async function transferEditorial(campaignId,{batchId,items}={}){
+    if(typeof campaignId!=='string'||!/^v3-[a-f0-9]{32}$/.test(campaignId)||!Array.isArray(items)||items.length>31)
+      throw Error('INVALID_EDITORIAL_BATCH');
+    const prior=(await adapter.read(campaignId))?.value;
+    if(prior?.phase!=='PUBLICATION_REVIEW')throw Error('REVIEW_NOT_OPEN');
+    const graphics=Object.create(null);
+    if(!prior.editorial_batches?.[batchId])for(const item of items){
+      if(item?.visual===undefined)continue;
+      if(!Object.hasOwn(prior.assets,item.id)||item.action!=='REVISE'||prior.assets[item.id].asset.kind!=='EMAIL')
+        throw Error('INVALID_EDITORIAL_GRAPHIC');
+      const {title,points}=item.visual??{};
+      if(typeof title!=='string'||!title.trim()||title.length>75||!Array.isArray(points)||!points.length||points.length>4||
+        !Array.isArray(item.sources)||!item.sources.length||points.some(point=>typeof point!=='string'||!point.trim()||point.length>190))
+        throw Error('INVALID_EDITORIAL_GRAPHIC');
+      graphics[item.id]=await renderGraphic([{location:title,actors:[],facts:[{statement:points.join(' · ')}]}],prior.scan);
+    }
+    const state=await workspace.transferEditorial(campaignId,{batchId,items},graphics);
+    const results=items.map(({id})=>{
+      const entry=state.editorial_history[id].find(review=>review.batchId===batchId);
+      return {id,status:entry.status,fingerprint:entry.after};
+    });
+    return {campaignId,batchId,ready:workspace.readyEmailBatch(state).items.length,
+      distributionEnabled:!releaseModule.distributionPaused(env),results};
+  }
+  const ownerAction=createOwnerActions({workspace,access,read:readSource,askFor,release,transferEditorial});
   const review=createReviewServer({workflow:access,ownerAction,xAuth:integration.xAuth,
     publishing:{email:{enabled:!releaseModule.distributionPaused(env)},x:{enabled:!releaseModule.distributionPaused(env)&&env.EMRADAR_V3_X_PUBLISH_ENABLED==='true'}}});
   try{
@@ -124,6 +148,11 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     });
     app.post('/emradar/v3/prepare',internal);
     app.post('/emradar/v3/discover',internal);
+    app.post('/emradar/v3/editorial-transfer',async(req,res)=>{
+      if(!isInternal(req))return res.status(403).json({reason:'V3_API_AUTH_REQUIRED'});
+      try{return res.json(await transferEditorial(req.body?.campaignId,req.body));}
+      catch(error){return res.status(409).json({reason:code(error)});}
+    });
     const scheduledIntake=async()=>{
       const today=scheduledDate();
       try{return await runCampaign(today);}

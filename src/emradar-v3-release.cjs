@@ -2,7 +2,7 @@
 // One owner-authenticated release path, shared by EMAIL and X.
 const distributionPaused=(env=process.env)=>env.EMRADAR_V3_DISTRIBUTION_PAUSED!=='false';
 function createV3Release({service,integration,pool,env=process.env}){
- return async({campaignId,destinationId,fingerprint,sessionId,sessionSecret}={})=>{
+ return async({campaignId,destinationId,fingerprint,sessionId,sessionSecret,readyOnly=false}={})=>{
   // Owner emergency hold: all EMAIL and X distribution stays disabled until explicitly re-enabled.
   if(distributionPaused(env))throw Error('V3_DISTRIBUTION_PAUSED');
   if([campaignId,destinationId,sessionId,sessionSecret].some(v=>typeof v!=='string'||!v))throw Error('V3_RELEASE_REQUEST_INVALID');
@@ -31,7 +31,7 @@ function createV3Release({service,integration,pool,env=process.env}){
    });
    throw error;
   }
-  const claimed=await service.store.claimDelivery(campaignId,destinationId,entry.fingerprint);
+  const claimed=await service.store.claimDelivery(campaignId,destinationId,entry.fingerprint,{readyOnly});
   payload.idempotency_key=claimed.deliveries[destinationId].idempotency_key;
   let receipt;
   try{

@@ -116,6 +116,8 @@ test('public entry loads the replacement and the review document contains valid 
  assert.match(server,/import\('\.\/src\/marketing\/runtime.mjs'\)/);assert.doesNotMatch(server,/emradar-v3-runtime|createHarnessRelay|runEditorialRecovery/);
  const page=readFileSync(new URL('../vendor/emradar-v3-authoritative/clean/review.html',import.meta.url),'utf8');
  new vm.Script(page.match(/<script>([\s\S]*?)<\/script>/)[1]);
+ assert.match(page,/Approve & Send All Ready Proposals/);
+ assert.match(page,/Import editorial batch/);
 });
 test('build authority is scoped to one sealed campaign and ordinary campaign budgets span Sydney months',async()=>{
  const {spending}=await import('../src/marketing/budget.mjs');
