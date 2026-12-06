@@ -15,6 +15,8 @@ import xModule from '../emradar-v3-x.cjs';
 import brand from '../email-brand.cjs';
 import {campaignAsk,createOutletMatcher,correctCopy} from './provider.mjs';
 import {renderGraphic} from './graphic.mjs';
+import {renderXGraphic} from './x-graphic.mjs';
+import {repairDec06X} from './dec06-x-repair.mjs';
 import {readSource} from './source.mjs';
 
 import {recoveryCampaign,researchRecords,reconcileNov30Review} from './nov30-recovery.mjs';
@@ -32,8 +34,10 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
   const pool=provided??new pg.Pool({connectionString:url});
   const adapter=new PostgresAdapter(pool);
   const integration=wiring.createV3IsolatedWiring({pool,token,reviewOrigin:origin,env,fetcher});
-  const workspace=new Workspace({adapter,formatEmail,checkRecipient:recipient.assertRecipientAllowed,checkGraphic:xModule.graphic,updateGraphic:async(body,state)=>{
-    return renderGraphic([{location:state.scan.snapshot_date,actors:[],facts:[{statement:body}]}],state.scan);
+  const workspace=new Workspace({adapter,formatEmail,checkRecipient:recipient.assertRecipientAllowed,checkGraphic:xModule.graphic,updateGraphic:async(_body,_state,asset)=>{
+    if(asset.visual_brief)return renderXGraphic(asset.visual_brief);
+    const {visual_base64,visual_sha256,visual_mime}=asset;
+    return {visual_base64,visual_sha256,visual_mime};
   }});
   const notify=async({campaignId,link,recipient:to})=>integration.handle({operation:'owner-notification',payload:{
     version:'EMRADAR_V3',kind:'OWNER_REVIEW',campaign_id:campaignId,to,private_review_url:link}});
@@ -69,6 +73,8 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     publishing:{email:{enabled:!releaseModule.distributionPaused(env)},x:{enabled:!releaseModule.distributionPaused(env)&&env.EMRADAR_V3_X_PUBLISH_ENABLED==='true'}}});
   try{
     await adapter.initialize();await integration.initialize();
+    if(!provided)try{console.info('MARKETING_DEC06_X_REPAIR',await repairDec06X(workspace));}
+    catch(error){console.error('MARKETING_DEC06_X_REPAIR_FAILED',code(error));}
     setReviewHandler((req,res,next)=>{
       const path=req.url.split('?')[0];
       if(path==='/review/access'||path.startsWith('/api/review/'))return review.emit('request',req,res);
@@ -100,7 +106,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
           ...options,researchOnly:publication.id===recoveryCampaign&&researchRecords.has(formation.record_id)
         });
         const state=await prepare({publication,adapter,workspace,ask,findOutlet,
-          email:formatEmail,graphic:renderGraphic,correct:s=>correctCopy(s,ask,formatEmail,renderGraphic)});
+          email:formatEmail,graphic:renderXGraphic,correct:s=>correctCopy(s,ask,formatEmail)});
         const ids=Object.keys(state.assets);
         const publisherIds=ids.filter(id=>state.assets[id].asset.kind==='EMAIL');
         const result={campaignId:state.id,phase:state.phase,items:ids.length,publisherProposals:publisherIds.length,
