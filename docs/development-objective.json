@@ -891,7 +891,7 @@
   "december_6_batch_editorial_review": {
     "campaign_id": "v3-4eaebbabfec01ef29142da12d771f932",
     "scope": "Transfer the audited original campaign in one authenticated operation, then let the owner approve and send the exact ready set.",
-    "authoritative_source_commit": "42e808a1b6009e7d01001517dd739f63de065313",
+    "authoritative_source_commit": "6e5fce536c01ff2446f72cf116be94d8ad0691a2",
     "verification": "Authoritative regression and simulated delivery only. Live owner distribution is reserved for the owner."
   },
   "november_30_publisher_matching_recovery": {
