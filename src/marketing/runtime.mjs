@@ -1,6 +1,6 @@
 import pg from 'pg';
 import {campaignCorrespondence,startCorrespondence,withPublisherHistory} from './correspondence.mjs';
-import {timingSafeEqual} from 'node:crypto';
+import {createHash,timingSafeEqual} from 'node:crypto';
 import {PostgresAdapter} from '../../vendor/emradar-v3-authoritative/clean/postgres.js';
 import {OwnerAccess} from '../../vendor/emradar-v3-authoritative/clean/access.js';
 import {Workspace,fingerprint} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
@@ -36,7 +36,7 @@ function productionCampaignSnapshot(state,{version,observedAt=new Date().toISOSt
   }).sort((a,b)=>a.id.localeCompare(b.id));
   const snapshot={schema:'emradar.production-campaign-snapshot.v1',campaign_id:state.id,production_version:version,observed_at:observedAt,
     scan:clone(state.scan),assets,records:clone(state.preparation_input?.document?.records??[])};
-  return {...snapshot,snapshot_sha256:fingerprint(snapshot)};
+  return {...snapshot,snapshot_sha256:createHash('sha256').update(JSON.stringify(snapshot)).digest('hex')};
 }
 export function formatEmail(asset){
   const body=brand.reviewBody(asset.body);
