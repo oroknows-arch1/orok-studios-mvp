@@ -23,11 +23,21 @@ import {geminiClient} from '../../vendor/emradar-v3-authoritative/testing-room/g
 import {december07,december07Audits} from '../../vendor/emradar-v3-authoritative/testing-room/recover-december-07.mjs';
 import {closeDecember07Review,december07FollowupBatch} from '../../vendor/emradar-v3-authoritative/testing-room/close-december-07-review.mjs';
 import {editorialLessons} from '../../vendor/emradar-v3-authoritative/clean/editorial-lessons.js';
-import {productionCampaignSnapshot} from '../../vendor/emradar-v3-authoritative/testing-room/campaign-audit.mjs';
 import {createSandboxVerifier} from './sandbox-auth.mjs';
 
 import {recoveryCampaign,researchRecords,reconcileNov30Review} from './nov30-recovery.mjs';
 const code=e=>/^[A-Z0-9_]{3,75}$/.test(e?.message)?e.message:'MARKETING_OPERATION_FAILED';
+const clone=value=>structuredClone(value);
+function productionCampaignSnapshot(state,{version,observedAt=new Date().toISOString()}={}){
+  if(!state?.id||state.phase!=='PUBLICATION_REVIEW'||!state.scan?.source_key)throw Error('CAMPAIGN_NOT_REVIEW_READY');
+  const assets=Object.entries(state.assets??{}).map(([id,entry])=>{
+    if(entry?.asset?.destination_id!==id||fingerprint(entry.asset)!==entry.fingerprint)throw Error('CAMPAIGN_FINGERPRINT_MISMATCH');
+    return {id,fingerprint:entry.fingerprint,asset:clone(entry.asset),owner_decision:clone(state.decisions?.[id]??null),delivered:Boolean(state.deliveries?.[id])};
+  }).sort((a,b)=>a.id.localeCompare(b.id));
+  const snapshot={schema:'emradar.production-campaign-snapshot.v1',campaign_id:state.id,production_version:version,observed_at:observedAt,
+    scan:clone(state.scan),assets,records:clone(state.preparation_input?.document?.records??[])};
+  return {...snapshot,snapshot_sha256:fingerprint(snapshot)};
+}
 export function formatEmail(asset){
   const body=brand.reviewBody(asset.body);
   return {...asset,body,from:{name:brand.identity.name,address:brand.identity.address},reply_to:brand.identity.reply_to,
