@@ -1,3 +1,4 @@
+import {specialistInstructions,specialistBaselineVersion,specialistRoles} from '../../vendor/emradar-v3-authoritative/clean/specialist-capabilities.js';
 import {fingerprint} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
 import {editorialBrief} from '../../vendor/emradar-v3-authoritative/clean/research.js';
 import {readSource} from './source.mjs';
@@ -41,11 +42,13 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
       (old.reason==='RESEARCH_PROVIDER_HTTP_429'&&Date.now()-Date.parse(old.at)>3600000) ||
       (old.reason==='RESEARCH_PROVIDER_HTTP_400'&&!old.wire_version));
     if(old && !retryRejected)throw Error(old.reason||'RESEARCH_REQUEST_ALREADY_RESERVED');
+    const specialist_baseline_requested={version:specialistBaselineVersion,roles:specialistRoles(kind,instructions,data)};
+    instructions=specialistInstructions(kind,instructions,data);
     await workspace.mutate(campaignId,s=>{
       const calls=s.research_calls??={};
       if(Object.hasOwn(calls,requestKey)&&!(old?.status==='REJECTED'&&calls[requestKey].status==='REJECTED'&&calls[requestKey].at===old.at)) throw Error('RESEARCH_REQUEST_ALREADY_RESERVED');
       if(Object.values(calls).filter(c=>c.kind===kind&&c.status!=='REJECTED').length>=limits[kind]) throw Error('RESEARCH_BUDGET_USED');
-      calls[requestKey]={kind,status:'RESERVED',wire_version:'json-input-v2',at:new Date().toISOString(),
+      calls[requestKey]={kind,status:'RESERVED',wire_version:'json-input-v2',at:new Date().toISOString(),specialist_baseline_requested,
         ...(old?{prior_attempts:[...(old.prior_attempts??[]),{status:old.status,reason:old.reason,at:old.at}]}:{})};
     });
     let reservation;
