@@ -104,6 +104,21 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         try{return await campaignCorrespondence(pool,state,input.proposals);}
         catch(error){console.error('MARKETING_CAMPAIGN_CORRESPONDENCE_UNAVAILABLE',code(error));return [{status:'UNAVAILABLE'}];}
       }});
+    if(!row?.value?.result){
+      for(const item of result.items){
+        if(item.action==='HOLD')continue;
+        const current=state.assets[item.id].asset;
+        const candidate={...current,...item.changes,...(item.changes?.body?{review_status:'READY'}:{})};
+        try{workspace.check(state,item.id,candidate);}
+        catch(error){
+          item.action='HOLD';item.reason='Existing destination or asset checks need attention: '+code(error);
+          delete item.changes;delete item.claims;
+        }
+      }
+      const corrected=new Set(result.items.filter(item=>item.action==='REVISE').map(item=>item.id));
+      for(const lesson of result.lessons)lesson.supporting_assets=lesson.supporting_assets.filter(asset=>corrected.has(asset.id));
+      result.lessons=result.lessons.filter(lesson=>lesson.supporting_assets.length);
+    }
     // The stored candidate and exact asset fingerprints make retries safe. A concurrent owner action wins.
     const summary={batchId,input_sha256:digest,google:result.google,google_reason:result.google_reason??null,
       revised:result.items.filter(item=>item.action==='REVISE').length,
