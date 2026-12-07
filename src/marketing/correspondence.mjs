@@ -166,3 +166,17 @@ export async function withPublisherHistory(pool,outlets) {
     return signals.length?{...o,observed_editorial_replies:Object.fromEntries(signals.map(r=>[r.signal,r.total]))}:o;
   });
 }
+
+export async function campaignCorrespondence(pool, state, proposals) {
+  const targets=proposals.flatMap(({id})=>{
+    const address=state.assets[id]?.asset.to;
+    return typeof address==='string'?[{id,peer:address.toLowerCase()}]:[];
+  });
+  if(!targets.length)return [];
+  const {rows}=await pool.query(`SELECT target.id, mail.direction, mail.signal, mail.sent_at, left(mail.subject,200) subject,
+    EXISTS(SELECT 1 FROM public.v3_editorial_attachment a WHERE a.mail_id=mail.id) AS has_attachment
+    FROM jsonb_to_recordset($1::jsonb) AS target(id text, peer text)
+    CROSS JOIN LATERAL (SELECT * FROM public.v3_editorial_mail WHERE peer=target.peer
+      ORDER BY sent_at DESC NULLS LAST,id LIMIT 6) mail`,[JSON.stringify(targets)]);
+  return rows;
+}
