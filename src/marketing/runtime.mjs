@@ -22,6 +22,7 @@ import {editorialReviewInput,runDailyEditorialReview} from '../../vendor/emradar
 import {geminiClient} from '../../vendor/emradar-v3-authoritative/testing-room/gemini.mjs';
 import {december07,december07Audits} from '../../vendor/emradar-v3-authoritative/testing-room/recover-december-07.mjs';
 import {closeDecember07Review,december07FollowupBatch} from '../../vendor/emradar-v3-authoritative/testing-room/close-december-07-review.mjs';
+import {editorialLessons} from '../../vendor/emradar-v3-authoritative/clean/editorial-lessons.js';
 
 import {recoveryCampaign,researchRecords,reconcileNov30Review} from './nov30-recovery.mjs';
 const code=e=>/^[A-Z0-9_]{3,75}$/.test(e?.message)?e.message:'MARKETING_OPERATION_FAILED';
@@ -51,6 +52,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
   // Use the existing production Constitution Bot connection. Campaign review does not enable grounded/paid search.
   const google=geminiClient({key:env.GEMINI_API_KEY,freeTierVerified:env.EMRADAR_V3_GOOGLE_PAID_SEARCH==='false'});
   const libraryKey='editorial-intelligence-library';
+  const runtimeStartedAt=new Date().toISOString();
   async function retainLessons(input){
     if(!input||typeof input.campaign_id!=='string'||typeof input.snapshot_sha256!=='string'||!Array.isArray(input.lessons)||input.lessons.length>25)
       throw Error('INVALID_EDITORIAL_LESSONS');
@@ -75,6 +77,19 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       if(await adapter.compareAndSwap(libraryKey,row?.version??null,next))return {retained:accepted.length,total:next.lessons.length};
     }
     throw Error('CONCURRENT_UPDATE');
+  }
+  async function retainLessonApplications(state, passId){
+    const row=await adapter.read(libraryKey),library=row?.value;
+    if(!library?.lessons?.length||library.applications?.some(receipt=>receipt.campaign_id===state.id&&receipt.pass_id===passId))return;
+    const records=state.preparation_input?.document?.records??[];
+    const selected=records.flatMap(record=>['intelligence','writing'].flatMap(stage=>
+      editorialLessons(stage,{record,catalog:library.lessons,excludeCases:[]}).map(lesson=>({lesson_id:lesson.id,stage,record_id:record.id}))));
+    const applications=[...new Map(selected.map(item=>[item.lesson_id+':'+item.stage+':'+item.record_id,item])).values()];
+    if(!applications.length)return;
+    const next={...library,applications:[...(library.applications??[]),{campaign_id:state.id,pass_id:passId,
+      runtime_started_at:runtimeStartedAt,applied_at:new Date().toISOString(),campaign_version:(await adapter.read(state.id))?.version,
+      applications}]};
+    if(!await adapter.compareAndSwap(libraryKey,row.version,next))throw Error('CONCURRENT_UPDATE');
   }
   async function reviewPreparedCampaign(state, audits, retained=false){
     const input=editorialReviewInput(state);
@@ -102,6 +117,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         const saved=(await adapter.read('testing-room:daily-review:'+state.id+':'+digest))?.value;
         await retain(digest,saved?.result?.lessons);
       }
+      await retainLessonApplications(state,'post-restart-editorial-readiness-v1');
       return state;
     }
     const digest=fingerprint(input);
