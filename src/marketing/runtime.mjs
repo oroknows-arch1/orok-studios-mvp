@@ -322,6 +322,17 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         return res.json(await retainLessons(input));
       }catch(error){return res.status(409).json({reason:code(error)});}
     });
+    app.post('/emradar/v3/sandbox-campaign-assess',async(req,res)=>{
+      try{const {raw,input}=await sandboxBody(req);if(!await isSandbox(req,raw))return res.status(403).json({reason:'SANDBOX_AUTH_REQUIRED'});
+        if(!/^v3-[a-f0-9]{32}$/.test(input.campaignId??''))return res.status(400).json({reason:'INVALID_CAMPAIGN'});
+        const row=await adapter.read(input.campaignId);if(!row)return res.status(404).json({reason:'CAMPAIGN_NOT_FOUND'});
+        const full=productionCampaignSnapshot(row.value,{version:row.version});const snapshot={campaign_id:full.campaign_id,observed_at:full.observed_at,
+          assets:full.assets.map(item=>({id:item.id,fingerprint:item.fingerprint,owner_decision:item.owner_decision,delivered:item.delivered,asset:{kind:item.asset.kind,destination_id:item.asset.destination_id,subject:item.asset.subject,body:String(item.asset.body??'').slice(0,2500),formation_ids:item.asset.formation_ids,evidence_ids:item.asset.evidence_ids}})),
+          records:full.records.map(record=>({id:record.id,status:record.status,theme:record.theme,evidence:(record.evidence??[]).map(({id,url,date,source,fact})=>({id,url,date,source,fact})),contradictions:record.contradictions,missing_evidence:record.missing_evidence}))};let receipt;
+        const output=await google.assess('Independently audit this exact campaign against its supplied evidence. Identify material factual, temporal, status, qualification, originality and exclusivity problems. Findings are advisory and cannot approve, reject or distribute assets.',snapshot,value=>{receipt=value;});
+        return res.json({output,receipt});
+      }catch(error){return res.status(409).json({reason:code(error)});}
+    });
     app.post('/emradar/v3/editorial-recovery',async(req,res)=>{
       if(!isInternal(req))return res.status(403).json({reason:'V3_API_AUTH_REQUIRED'});
       try{return res.json(await runCampaign(undefined,req.body));}
