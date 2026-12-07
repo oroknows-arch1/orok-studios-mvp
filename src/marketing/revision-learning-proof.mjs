@@ -1,5 +1,6 @@
 import {applyFindings} from '../../vendor/emradar-v3-authoritative/clean/research.js';
-import {fingerprint} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
+import {fingerprint,Workspace} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
+import {prepare} from '../../vendor/emradar-v3-authoritative/clean/prepare.js';
 
 export async function verifyRevisionLearning({workspace, lessonOptions}) {
   const lessonId = 'benpro-financing-scope';
@@ -46,4 +47,45 @@ export async function verifyRevisionLearning({workspace, lessonOptions}) {
     console.info('MARKETING_REVISION_LEARNING_PROOF',JSON.stringify({campaignId,version:saved.version,
       lesson_id:lessonId,applied:endorsed,before:revision.before,after:revision.after,provider_calls:0}));
   }
+}
+
+export async function verifyXPreparationLearning({workspace,lessonOptions,graphic}) {
+  const id='testing-room:learning:production:x-graphic-proof-v1';
+  const lessonId='benpro-financing-scope';
+  const adapter={
+    async read(key){
+      const row=await workspace.adapter.read(key);
+      return row?{version:row.version,value:row.value.outcome}:null;
+    },
+    compareAndSwap:(key,version,outcome)=>workspace.adapter.compareAndSwap(key,version,{kind:'controlled_x_preparation_proof',outcome})
+  };
+  const isolated=new Workspace({...workspace,adapter});
+  const headline='Benguela finance comes in layers';
+  const commentary='Watch how AfDB and Mattei Plan financing fits within a larger programme with separate OPEC Fund co-financing.';
+  const record={id:'benguela-proof',theme:'BENPRO electricity',location:'Benguela, Angola',status:'APPROVED',
+    evidence:[{id:'proof-source',fact:'US$116 million forms part of a US$206 million programme.',
+      url:'https://www.afdb.org/en/news-and-events/press-releases/afdb-approves-us116-million-loan-bring-electricity-99099'}],
+    causal_chain:{connected_companies_and_tickers:['AfDB','OPEC Fund']}};
+  const unrelated={...record,id:'unrelated-proof',theme:'Commercial olive oil packaging',location:'Portugal'};
+  const scan={snapshot_date:'2026-12-07',source_key:'controlled-x-learning-proof'};
+  await prepare({publication:{id,scan,document:{records:[record,unrelated]}},adapter,workspace:isolated,
+    email:asset=>asset,graphic,lessonOptions,
+    findOutlet:async()=>({status:'NO_FIT',reason:'Isolated X proof',destinations:[]}),
+    ask:async (kind,_instruction,inputs)=>{
+      if(kind!=='x-editorial'||!inputs[0].editorial_lessons?.writing.some(item=>item.id===lessonId)||
+        inputs[1].editorial_lessons?.writing.some(item=>item.id===lessonId))throw Error('X_PROOF_RETRIEVAL_MISMATCH');
+      return {lead:'Financing packages can cover different parts of a programme.',follow:'Follow EMRADAR for implementation updates.',
+        stories:[{id:record.id,headline,commentary,sources:['proof-source']}],
+        lesson_applications:[{record_id:record.id,lesson_id:lessonId,field:'headline',text:headline},
+          {record_id:record.id,lesson_id:lessonId,field:'commentary',text:commentary}]};
+    }});
+  const {version,value}=await adapter.read(id);
+  const {asset,fingerprint:savedFingerprint}=value.assets.x??{};
+  const learning=value.asset_editorial_checks?.x?.editorial_learning;
+  if(!asset||savedFingerprint!==fingerprint(asset)||learning?.saved_fingerprint!==savedFingerprint||
+    !learning.applications.some(item=>item.lesson_id===lessonId&&item.verification==='EXACT_SAVED_TEXT')||
+    !learning.applications.some(item=>item.lesson_id===lessonId&&item.graphic_sha256===asset.visual_sha256)||
+    Object.keys(value.decisions).length||Object.keys(value.deliveries).length)throw Error('X_PROOF_READBACK_MISMATCH');
+  console.info('MARKETING_X_LEARNING_PROOF',JSON.stringify({id,version,lessonId,savedFingerprint,
+    graphicSha256:asset.visual_sha256,provider_calls:0}));
 }

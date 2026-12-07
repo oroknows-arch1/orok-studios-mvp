@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import brand from '../src/email-brand.cjs';
-import {verifyRevisionLearning} from '../src/marketing/revision-learning-proof.mjs';
+import {verifyRevisionLearning,verifyXPreparationLearning} from '../src/marketing/revision-learning-proof.mjs';
 import {Workspace} from '../vendor/emradar-v3-authoritative/clean/workspace.js';
 
 test('revision proof checks the saved version, filters unrelated guidance and resumes idempotently', async () => {
@@ -25,4 +26,14 @@ test('revision proof checks the saved version, filters unrelated guidance and re
     assert.equal(row.value.owner_revisions.fixture.length,1);
     assert.deepEqual(row.value.deliveries,{});
   }
+  const graphic=async brief=>{
+    const bytes=Buffer.from(JSON.stringify(brief));
+    return {visual_base64:bytes.toString('base64'),visual_sha256:createHash('sha256').update(bytes).digest('hex')};
+  };
+  await verifyXPreparationLearning({workspace:{...workspace,checkGraphic:()=>{}},lessonOptions,graphic});
+  const key='testing-room:learning:production:x-graphic-proof-v1';
+  const saved=rows.get(key);
+  await verifyXPreparationLearning({workspace:{...workspace,checkGraphic:()=>{}},lessonOptions,
+    graphic:()=>assert.fail('Repeated graphic rendering')});
+  assert.equal(rows.get(key),saved);
 });

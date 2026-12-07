@@ -24,7 +24,7 @@ import {december07,december07Audits} from '../../vendor/emradar-v3-authoritative
 import {closeDecember07Review,december07FollowupBatch} from '../../vendor/emradar-v3-authoritative/testing-room/close-december-07-review.mjs';
 import {createSandboxVerifier} from './sandbox-auth.mjs';
 import {reconcileLearningEvidence} from './learning-reconciliation.mjs';
-import {verifyRevisionLearning} from './revision-learning-proof.mjs';
+import {verifyRevisionLearning,verifyXPreparationLearning} from './revision-learning-proof.mjs';
 
 import {recoveryCampaign,researchRecords,reconcileNov30Review} from './nov30-recovery.mjs';
 const code=e=>/^[A-Z0-9_]{3,75}$/.test(e?.message)?e.message:'MARKETING_OPERATION_FAILED';
@@ -373,6 +373,8 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       void reconcileLearning();
       void loadLessonOptions().then(lessonOptions=>verifyRevisionLearning({workspace,lessonOptions}))
         .catch(error=>console.error('MARKETING_REVISION_LEARNING_PROOF_PENDING',code(error)));
+      void loadLessonOptions().then(lessonOptions=>verifyXPreparationLearning({workspace,lessonOptions,graphic:renderXGraphic}))
+        .catch(error=>console.error('MARKETING_X_LEARNING_PROOF_PENDING',code(error)));
     }
     app.post('/emradar/v3/correspondence/retrieve',async(req,res)=>{
       if(!isInternal(req))return res.status(403).json({reason:'V3_API_AUTH_REQUIRED'});
