@@ -301,6 +301,12 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     });
     app.post('/emradar/v3/sandbox-state/read',async(req,res)=>{
       try{const {raw,input}=await sandboxBody(req);if(!await isSandbox(req,raw))return res.status(403).json({reason:'SANDBOX_AUTH_REQUIRED'});
+        if(input.key===libraryKey){
+          const row=await adapter.read(libraryKey);
+          const lessons=(row?.value?.lessons??[]).map(({id,kind,stages,subjects,guidance,publisher,case_id,observed_at})=>
+            ({id,kind,stages,subjects,guidance,publisher,case_id,observed_at}));
+          return res.json({row:row?{version:row.version,value:{lessons}}:null});
+        }
         if(!sandboxKey(input.key))return res.status(400).json({reason:'INVALID_SANDBOX_KEY'});return res.json({row:await adapter.read(input.key)});
       }catch(error){return res.status(400).json({reason:code(error)});}
     });
