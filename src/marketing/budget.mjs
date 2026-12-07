@@ -25,10 +25,10 @@ export function spending(adapter,{exchange=usdPerAud,now=()=>new Date()}={}){
     throw Error('BUDGET_CONCURRENT_UPDATE');
   }
   return {
-    async reserve(campaignId,requestKey,input,searchCalls,kind,scanDate){
+    async reserve(campaignId,requestKey,input,searchCalls,kind,scanDate,outputLimit=4000){
       const date=now(),month=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit'}).format(date);
       const rate=await exchange();
-      const bound=modelCostUsd(Buffer.byteLength(input,'utf8')+4096,4000,searchCalls)/rate;
+      const bound=modelCostUsd(Buffer.byteLength(input,'utf8')+4096,outputLimit,searchCalls)/rate;
       const key='clean-marketing-spend', id=campaignId+':'+requestKey;
       await change(key,ledger=>{
         if(ledger.reservations[id]&&ledger.reservations[id].status!=='REJECTED')throw Error('COST_ALREADY_RESERVED');

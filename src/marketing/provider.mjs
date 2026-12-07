@@ -27,7 +27,9 @@ function resultFromResponse(response){
 // consumes its slot. An identical completed call reuses its original response.
 export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending(adapter)}) {
   return async function ask(kind,instructions,data) {
-    const limits={pitch:30,'editorial-batch':10,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':1};
+    const limits={pitch:30,'editorial-batch':10,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':1,
+      'editorial-inspection':3,'editorial-reconciliation':3,'editorial-verification':3};
+    const outputLimit=['editorial-reconciliation','editorial-verification'].includes(kind)?8000:4000;
     const search=kind==='outlet-research';
     const matching=search||kind==='outlet-assessment';
     if(!Object.hasOwn(limits,kind)) throw Error('UNKNOWN_RESEARCH_OPERATION');
@@ -48,7 +50,7 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
     });
     let reservation;
     try {
-      reservation=await budget.reserve(campaignId,requestKey,instructions+JSON.stringify(data),Number(search),kind,current?.scan?.snapshot_date);
+      reservation=await budget.reserve(campaignId,requestKey,instructions+JSON.stringify(data),Number(search),kind,current?.scan?.snapshot_date,outputLimit);
     } catch(error){
       await workspace.mutate(campaignId,s=>{delete s.research_calls[requestKey];});
       throw error;
@@ -57,7 +59,7 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
       const response=await openai.responses.create({model:'gpt-4.1-mini',instructions,input:'Return a JSON object.\n'+JSON.stringify(data),
         ...(search?{tools:[{type:'web_search'}],tool_choice:{type:'web_search'},max_tool_calls:1,
           include:['web_search_call.action.sources']}:{text:{format:{type:'json_object'}}}),
-        max_output_tokens:4000,store:false},{maxRetries:0,timeout:90000});
+        max_output_tokens:outputLimit,store:false},{maxRetries:0,timeout:90000});
       const searches=(response.output??[]).filter(item=>item.type==='web_search_call');
       await budget.settle(reservation,response.usage,searches.length);
       let result;
