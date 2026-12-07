@@ -24,6 +24,7 @@ import {december07,december07Audits} from '../../vendor/emradar-v3-authoritative
 import {closeDecember07Review,december07FollowupBatch} from '../../vendor/emradar-v3-authoritative/testing-room/close-december-07-review.mjs';
 import {editorialLessons} from '../../vendor/emradar-v3-authoritative/clean/editorial-lessons.js';
 import {createSandboxVerifier} from './sandbox-auth.mjs';
+import {reconcileLearningEvidence} from './learning-reconciliation.mjs';
 
 import {recoveryCampaign,researchRecords,reconcileNov30Review} from './nov30-recovery.mjs';
 const code=e=>/^[A-Z0-9_]{3,75}$/.test(e?.message)?e.message:'MARKETING_OPERATION_FAILED';
@@ -372,11 +373,22 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       }
     };
     const mail=startCorrespondence(pool,provided?{}:env);
+    let learningRun;
+    function reconcileLearning() {
+      if(!learningRun)learningRun=reconcileLearningEvidence(pool).then(changed=>{
+        if(changed.length)console.info('MARKETING_LEARNING_EVIDENCE_RECONCILED',JSON.stringify(changed));
+      }).catch(error=>console.error('MARKETING_LEARNING_EVIDENCE_PENDING',code(error)))
+        .finally(()=>{learningRun=null;});
+      return learningRun;
+    }
+    const learningTimer=provided?null:setInterval(()=>void reconcileLearning(),300_000);
+    learningTimer?.unref();
+    if(!provided)void reconcileLearning();
     app.post('/emradar/v3/correspondence/retrieve',async(req,res)=>{
       if(!isInternal(req))return res.status(403).json({reason:'V3_API_AUTH_REQUIRED'});
       const result=await mail.retrieve();
       return res.status({COMPLETE:200,BUSY:409,DISABLED:503,INCOMPLETE:503}[result.status]).json(result);
     });
-    return {runCampaign:scheduledIntake,close:async()=>{await mail.close();await pool.end();}};
+    return {runCampaign:scheduledIntake,close:async()=>{clearInterval(learningTimer);await mail.close();await learningRun;await pool.end();}};
   }catch(e){if(!provided)await pool.end();throw e;}
 }
