@@ -4,7 +4,8 @@
   "december_07_daily_editorial_review": {
     "recovery": "Process the exact existing campaign identified by the private source checkpoint, verify supported revisions, and issue the corrected private review through the existing Purelymail path.",
     "acceptance": "Durable campaign review, explicit per-proposal ready or hold, immutable original and owner decisions, receipted independent scrutiny or disclosed provider unavailability, verified lessons available on subsequent preparation, and private review notification proof.",
-    "status": "IMPLEMENTED_PENDING_LIVE_VERIFICATION"
+    "status": "FIRST_CAMPAIGN_RECOVERY_AND_PRIVATE_NOTICE_VERIFIED",
+    "remaining_verification": "Observe ordinary scheduled operation on a subsequent campaign. The pinned source includes a tested relevance rule for retained lessons."
   },
   "editorial_preparation_issue_56": {
     "campaign_id": "v3-ee0ca7e9f07c03189d961df231589882",
