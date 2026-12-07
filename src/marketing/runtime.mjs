@@ -21,6 +21,7 @@ import {readSource} from './source.mjs';
 import {editorialReviewInput,runDailyEditorialReview} from '../../vendor/emradar-v3-authoritative/testing-room/daily-editorial-review.mjs';
 import {geminiClient} from '../../vendor/emradar-v3-authoritative/testing-room/gemini.mjs';
 import {december07,december07Audits} from '../../vendor/emradar-v3-authoritative/testing-room/recover-december-07.mjs';
+import {closeDecember07Review,december07FollowupBatch} from '../../vendor/emradar-v3-authoritative/testing-room/close-december-07-review.mjs';
 
 import {recoveryCampaign,researchRecords,reconcileNov30Review} from './nov30-recovery.mjs';
 const code=e=>/^[A-Z0-9_]{3,75}$/.test(e?.message)?e.message:'MARKETING_OPERATION_FAILED';
@@ -82,6 +83,19 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       try{await retainLessons({campaign_id:state.id,snapshot_sha256:digest,lessons,retained_at:new Date().toISOString()});}
       catch(error){console.error('MARKETING_LESSON_RETENTION_FAILED',code(error));}
     };
+    const followup=retained?closeDecember07Review(state):null;
+    if(followup){
+      const ready=new Set(Object.keys(state.assets).filter(id=>state.editorial_review?.[id]?.status==='READY'));
+      for(const item of followup.items){
+        if(item.action==='HOLD')ready.delete(item.id);
+        else ready.add(item.id);
+      }
+      const summary={...state.campaign_editorial,batchId:december07FollowupBatch,verified:ready.size,
+        held:Object.keys(state.assets).length-ready.size,revised:followup.items.filter(item=>item.action==='REVISE').length};
+      state=await workspace.transferEditorial(state.id,{batchId:december07FollowupBatch,items:followup.items},{},{verified:true,summary});
+      await retain(fingerprint([state.id,december07FollowupBatch]),followup.lessons);
+      return state;
+    }
     if(!input.proposals.length){
       const digest=state.campaign_editorial?.input_sha256;
       if(digest){
@@ -263,7 +277,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       const today=scheduledDate();
       if(!provided&&today!==december07.date){
         const recovered=(await adapter.read(december07.campaignId))?.value;
-        if(recovered&&!recovered.campaign_editorial)try{await runCampaign(december07.date);}
+        if(recovered&&(!recovered.campaign_editorial||closeDecember07Review(recovered)))try{await runCampaign(december07.date);}
         catch(error){console.error('MARKETING_DEC07_EDITORIAL_RECOVERY',code(error));}
       }
       try{return await runCampaign(today);}
