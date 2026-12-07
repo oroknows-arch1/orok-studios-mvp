@@ -23,6 +23,8 @@ import {geminiClient} from '../../vendor/emradar-v3-authoritative/testing-room/g
 import {december07,december07Audits} from '../../vendor/emradar-v3-authoritative/testing-room/recover-december-07.mjs';
 import {closeDecember07Review,december07FollowupBatch} from '../../vendor/emradar-v3-authoritative/testing-room/close-december-07-review.mjs';
 import {editorialLessons} from '../../vendor/emradar-v3-authoritative/clean/editorial-lessons.js';
+import {productionCampaignSnapshot} from '../../vendor/emradar-v3-authoritative/testing-room/campaign-audit.mjs';
+import {createSandboxVerifier} from './sandbox-auth.mjs';
 
 import {recoveryCampaign,researchRecords,reconcileNov30Review} from './nov30-recovery.mjs';
 const code=e=>/^[A-Z0-9_]{3,75}$/.test(e?.message)?e.message:'MARKETING_OPERATION_FAILED';
@@ -269,6 +271,9 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       const a=Buffer.from(req.headers.authorization||''),b=Buffer.from('Bearer '+token);
       return a.length===b.length&&timingSafeEqual(a,b);
     };
+    const isSandbox=createSandboxVerifier({publicKey:env.EMRADAR_V3_SANDBOX_PUBLIC_KEY,adapter});
+    const sandboxBody=async req=>{const raw=JSON.stringify(req.body??{});if(Buffer.byteLength(raw)>2_000_000)throw Error('SANDBOX_REQUEST_TOO_LARGE');return {raw,input:req.body??{}};};
+    const sandboxKey=key=>typeof key==='string'&&key.startsWith('testing-room:')&&key.length<=240;
     const internal=async(req,res)=>{
       if(!isInternal(req))return res.status(403).json({reason:'V3_API_AUTH_REQUIRED'});
       try{return res.json(await runCampaign(req.body?.snapshotDate))}
@@ -280,9 +285,32 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     app.post('/emradar/v3/prepare',internal);
     app.post('/emradar/v3/discover',internal);
     app.post('/emradar/v3/editorial-transfer',async(req,res)=>{
-      if(!isInternal(req))return res.status(403).json({reason:'V3_API_AUTH_REQUIRED'});
+      if(!isInternal(req)&&!await isSandbox(req,JSON.stringify(req.body??{})))return res.status(403).json({reason:'V3_API_AUTH_REQUIRED'});
       try{return res.json(await transferEditorial(req.body?.campaignId,req.body));}
       catch(error){return res.status(409).json({reason:code(error)});}
+    });
+    app.post('/emradar/v3/sandbox-state/read',async(req,res)=>{
+      try{const {raw,input}=await sandboxBody(req);if(!await isSandbox(req,raw))return res.status(403).json({reason:'SANDBOX_AUTH_REQUIRED'});
+        if(!sandboxKey(input.key))return res.status(400).json({reason:'INVALID_SANDBOX_KEY'});return res.json({row:await adapter.read(input.key)});
+      }catch(error){return res.status(400).json({reason:code(error)});}
+    });
+    app.post('/emradar/v3/sandbox-state/cas',async(req,res)=>{
+      try{const {raw,input}=await sandboxBody(req);if(!await isSandbox(req,raw))return res.status(403).json({reason:'SANDBOX_AUTH_REQUIRED'});
+        if(!sandboxKey(input.key)||!(input.version===null||Number.isInteger(input.version)))return res.status(400).json({reason:'INVALID_SANDBOX_WRITE'});
+        return res.json({updated:await adapter.compareAndSwap(input.key,input.version,input.value)});
+      }catch(error){return res.status(400).json({reason:code(error)});}
+    });
+    app.post('/emradar/v3/sandbox-campaign-snapshot',async(req,res)=>{
+      try{const {raw,input}=await sandboxBody(req);if(!await isSandbox(req,raw))return res.status(403).json({reason:'SANDBOX_AUTH_REQUIRED'});
+        if(!/^v3-[a-f0-9]{32}$/.test(input.campaignId??''))return res.status(400).json({reason:'INVALID_CAMPAIGN'});
+        const row=await adapter.read(input.campaignId);if(!row)return res.status(404).json({reason:'CAMPAIGN_NOT_FOUND'});
+        return res.json(productionCampaignSnapshot(row.value,{version:row.version}));
+      }catch(error){return res.status(409).json({reason:code(error)});}
+    });
+    app.post('/emradar/v3/editorial-lessons',async(req,res)=>{
+      try{const {raw,input}=await sandboxBody(req);if(!await isSandbox(req,raw))return res.status(403).json({reason:'SANDBOX_AUTH_REQUIRED'});
+        return res.json(await retainLessons(input));
+      }catch(error){return res.status(409).json({reason:code(error)});}
     });
     app.post('/emradar/v3/editorial-recovery',async(req,res)=>{
       if(!isInternal(req))return res.status(403).json({reason:'V3_API_AUTH_REQUIRED'});
