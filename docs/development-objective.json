@@ -1,6 +1,13 @@
 {
   "schema_version": 1,
   "objective_id": "emradar-v3-final-marketing-signoff",
+  "december_08_autonomous_proposal_recovery": {
+    "campaign_id": "v3-114a5dcf464eefaf947f3068b08dec57",
+    "baseline": "24 EMAIL assets: 9 READY and 15 terminal HOLD after independent verification; owner decisions and deliveries both zero.",
+    "correction": "A bounded proposal-level recovery pass rewrites only held exact fingerprints from retained passages, converts missing evidence into explicit open questions, validates exact cited excerpts, persists READY, DISCARDED or RECOVERY_PENDING disposition, and never repeats an ambiguous provider request.",
+    "safety": "Existing READY assets, owner decisions, deliveries, scanner state, provider budgets, signed review boundary and distribution stop remain unchanged.",
+    "status": "IMPLEMENTED_LOCALLY_AWAITING_DEPLOYMENT_AND_PERSISTED_OUTCOME_VERIFICATION"
+  },
   "december_07_daily_editorial_review": {
     "recovery": "Process the exact existing campaign identified by the private source checkpoint, verify supported revisions, and issue the corrected private review through the existing Purelymail path.",
     "acceptance": "Durable campaign review, explicit per-proposal ready or hold, immutable original and owner decisions, receipted independent scrutiny or disclosed provider unavailability, verified lessons available on subsequent preparation, and private review notification proof.",
