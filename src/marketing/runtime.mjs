@@ -13,15 +13,12 @@ import releaseModule from '../emradar-v3-release.cjs';
 import recipient from '../emradar-v3-recipient.cjs';
 import xModule from '../emradar-v3-x.cjs';
 import brand from '../email-brand.cjs';
-import {campaignAsk,createOutletMatcher,correctCopy} from './provider.mjs';
+import {campaignAsk,createOutletMatcher} from './provider.mjs';
 import {renderGraphic} from './graphic.mjs';
 import {renderXGraphic} from './x-graphic.mjs';
 import {repairDec06X} from './dec06-x-repair.mjs';
 import {readSource} from './source.mjs';
-import {editorialReviewInput,runDailyEditorialReview} from '../../vendor/emradar-v3-authoritative/testing-room/daily-editorial-review.mjs';
-import {geminiClient} from '../../vendor/emradar-v3-authoritative/testing-room/gemini.mjs';
-import {december07,december07Audits} from '../../vendor/emradar-v3-authoritative/testing-room/recover-december-07.mjs';
-import {closeDecember07Review,december07FollowupBatch} from '../../vendor/emradar-v3-authoritative/testing-room/close-december-07-review.mjs';
+import {reviewProposals,retainedCampaign} from './proposal-review.mjs';
 import {createSandboxVerifier} from './sandbox-auth.mjs';
 import {reconcileLearningEvidence} from './learning-reconciliation.mjs';
 import {verifyRevisionLearning,verifyXPreparationLearning} from './revision-learning-proof.mjs';
@@ -62,8 +59,6 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
   const access=new OwnerAccess({adapter,baseUrl:origin,notify});
   const release=releaseModule.createV3Release({pool,env,integration,service:{workflow:access,store:workspace}});
   const askFor=campaignId=>campaignAsk({adapter,workspace,openai,campaignId});
-  // Use the existing production Constitution Bot connection. Campaign review does not enable grounded/paid search.
-  const google=geminiClient({key:env.GEMINI_API_KEY,freeTierVerified:env.EMRADAR_V3_GOOGLE_PAID_SEARCH==='false'});
   const libraryKey='editorial-intelligence-library';
   async function retainLessons(input){
     if(!input||typeof input.campaign_id!=='string'||typeof input.snapshot_sha256!=='string'||!Array.isArray(input.lessons)||input.lessons.length>25)
@@ -89,73 +84,6 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       if(await adapter.compareAndSwap(libraryKey,row?.version??null,next))return {retained:accepted.length,total:next.lessons.length};
     }
     throw Error('CONCURRENT_UPDATE');
-  }
-  async function reviewPreparedCampaign(state, audits, retained=false){
-    const input=editorialReviewInput(state);
-    const retain=async(digest,lessons)=>{
-      if(!lessons?.length)return;
-      try{await retainLessons({campaign_id:state.id,snapshot_sha256:digest,lessons,retained_at:new Date().toISOString()});}
-      catch(error){console.error('MARKETING_LESSON_RETENTION_FAILED',code(error));}
-    };
-    const followup=retained?closeDecember07Review(state):null;
-    if(followup){
-      const ready=new Set(Object.keys(state.assets).filter(id=>state.editorial_review?.[id]?.status==='READY'));
-      for(const item of followup.items){
-        if(item.action==='HOLD')ready.delete(item.id);
-        else ready.add(item.id);
-      }
-      const summary={...state.campaign_editorial,batchId:december07FollowupBatch,verified:ready.size,
-        held:Object.keys(state.assets).length-ready.size,revised:followup.items.filter(item=>item.action==='REVISE').length};
-      state=await workspace.transferEditorial(state.id,{batchId:december07FollowupBatch,items:followup.items},{},{verified:true,summary});
-      await retain(fingerprint([state.id,december07FollowupBatch]),followup.lessons);
-      return state;
-    }
-    if(!input.proposals.length){
-      const digest=state.campaign_editorial?.input_sha256;
-      if(digest){
-        const saved=(await adapter.read('testing-room:daily-review:'+state.id+':'+digest))?.value;
-        await retain(digest,saved?.result?.lessons);
-      }
-      return state;
-    }
-    const digest=fingerprint(input);
-    if(retained&&!audits)audits=december07Audits(input);
-    const batchId='daily-review-'+digest.slice(0,24);
-    const key='testing-room:daily-review:'+state.id+':'+digest;
-    let row=await adapter.read(key);
-    const save=async value=>{
-      if(!await adapter.compareAndSwap(key,row?.version??null,value))throw Error('CAMPAIGN_REVIEW_CONCURRENT');
-      row=await adapter.read(key);
-    };
-    const result=row?.value?.result??await runDailyEditorialReview({input,prior:row?.value,save,inspect:askFor(state.id),
-      assess:google.assess,readSource,audits,loadCorrespondence:async()=>{
-        try{return await campaignCorrespondence(pool,state,input.proposals);}
-        catch(error){console.error('MARKETING_CAMPAIGN_CORRESPONDENCE_UNAVAILABLE',code(error));return [{status:'UNAVAILABLE'}];}
-      }});
-    if(!row?.value?.result){
-      for(const item of result.items){
-        if(item.action==='HOLD')continue;
-        const current=state.assets[item.id].asset;
-        const candidate={...current,...item.changes,...(item.changes?.body?{review_status:'READY'}:{})};
-        try{workspace.check(state,item.id,candidate);}
-        catch(error){
-          item.action='HOLD';item.reason='Existing destination or asset checks need attention: '+code(error);
-          delete item.changes;delete item.claims;
-        }
-      }
-      const corrected=new Set(result.items.filter(item=>item.action==='REVISE').map(item=>item.id));
-      for(const lesson of result.lessons)lesson.supporting_assets=lesson.supporting_assets.filter(asset=>corrected.has(asset.id));
-      result.lessons=result.lessons.filter(lesson=>lesson.supporting_assets.length);
-    }
-    // The stored candidate and exact asset fingerprints make retries safe. A concurrent owner action wins.
-    const summary={batchId,input_sha256:digest,google:result.google,google_reason:result.google_reason??null,
-      revised:result.items.filter(item=>item.action==='REVISE').length,
-      held:result.items.filter(item=>item.action==='HOLD').length,verified:result.items.filter(item=>item.action!=='HOLD').length};
-    if(!row?.value?.result)await save({...row.value,status:'VERIFIED',result});
-    state=await workspace.transferEditorial(state.id,{batchId,items:result.items},{},{verified:true,summary});
-    await save({...row.value,status:'COMPLETE',...summary});
-    await retain(digest,result.lessons);
-    return state;
   }
   async function transferEditorial(campaignId,{batchId,items}={}){
     if(typeof campaignId!=='string'||!/^v3-[a-f0-9]{32}$/.test(campaignId)||!Array.isArray(items)||items.length>31)
@@ -197,9 +125,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     app.post('/emradar/v3/owner-notification',(req,res)=>{req.params.operation='owner-notification';return integration.route(req,res)});
     const scheduledDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
     async function runCampaign(date=scheduledDate(), recovery){
-      if(!recovery&&date===december07.date)recovery={campaignId:december07.campaignId,retained:true};
-      if(recovery&&(!/^v3-[a-f0-9]{32}$/.test(recovery.campaignId)||!recovery.audits&&
-        !(recovery.retained===true&&recovery.campaignId===december07.campaignId)))throw Error('INVALID_EDITORIAL_RECOVERY');
+      if(recovery&&recovery.campaignId!==retainedCampaign)throw Error('INVALID_EDITORIAL_RECOVERY');
       const publication=recovery?{id:recovery.campaignId}:await fetchPublication(date,fetcher);
       const client=await pool.connect();
       try{
@@ -220,32 +146,29 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
           return ask(kind,instructions,data);
         };
         let state=prior;
-        if(!recovery){
+        if(!recovery&&publication.id!==retainedCampaign){
           const matchOutlet=await createOutletMatcher({pool,ask:editorialAsk});
           const findOutlet=(formation,options)=>matchOutlet(formation,{
             ...options,researchOnly:publication.id===recoveryCampaign&&researchRecords.has(formation.record_id)
           });
           const library=(await adapter.read(libraryKey))?.value;
           state=await prepare({publication,adapter,workspace,ask,findOutlet,
-            email:formatEmail,graphic:renderXGraphic,correct:s=>correctCopy(s,ask,formatEmail),lessonOptions:{catalog:library?.lessons??[]}});
+            email:formatEmail,graphic:renderXGraphic,lessonOptions:{catalog:library?.lessons??[]}});
         }
         const ids=Object.keys(state.assets);
         const publisherIds=ids.filter(id=>state.assets[id].asset.kind==='EMAIL');
-        if(state.phase==='PUBLICATION_REVIEW'&&ids.length)state=await reviewPreparedCampaign(state,recovery?.audits,recovery?.retained);
+        const invite=()=>access.issue(state.id);
+        if(state.phase==='PUBLICATION_REVIEW'&&ids.length)state=await reviewProposals({state,workspace,ask,invite,
+          correspondence:proposals=>campaignCorrespondence(pool,state,proposals)});
         const result={campaignId:state.id,phase:state.phase,items:ids.length,publisherProposals:publisherIds.length,audit:state.campaign_editorial,
           preparationPending:state.preparation_pending===true};
         if(!ids.length)return result;
-        // New publisher drafts warrant one corrected notification. Derive the revision from
-        // preparation receipts so owner edits or retrying a completed run do not trigger mail.
-        const reviewed=publisherIds.filter(id=>state.asset_editorial_checks?.[id]).sort();
-        const options=state.campaign_editorial?.batchId?{revisionId:state.campaign_editorial.batchId}:
-          reviewed.length?{revisionId:'publisher-review-'+fingerprint(reviewed)}:{};
-        const invitation=await access.issue(state.id,options);
+        const invitation=await invite();
         const response={...result,notification:invitation.status};
-        if((state.id===recoveryCampaign||state.id===december07.campaignId)&&options.revisionId){
+        if(state.id===retainedCampaign||state.id===recoveryCampaign){
           const key='review:'+state.id;
           const reviewState=(await adapter.read(key))?.value;
-          if(reviewState?.revision_id===options.revisionId&&reviewState.notification_receipt?.provider_id){
+          if(reviewState?.notification_receipt?.provider_id){
             let proof=reviewState.mailbox_confirmation;
             if(proof?.status!=='PASS'){
               try{
@@ -254,7 +177,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
                 proof=await integration.inspectOwnerInvitation(input);
                 if(proof.status!=='PASS')proof=await integration.inspectOwnerMailbox(input);
               }catch(error){proof={status:'FAIL',reason:code(error)};}
-              if(proof.status==='PASS')await access.update(key,current=>current?.revision_id===options.revisionId
+              if(proof.status==='PASS')await access.update(key,current=>current?.notification_id===reviewState.notification_id
                 ?{...current,mailbox_confirmation:proof}:current);
             }
             response.ownerMailbox=proof.status;
@@ -315,17 +238,6 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         return res.json(await retainLessons(input));
       }catch(error){return res.status(409).json({reason:code(error)});}
     });
-    app.post('/emradar/v3/sandbox-campaign-assess',async(req,res)=>{
-      try{const {raw,input}=await sandboxBody(req);if(!await isSandbox(req,raw))return res.status(403).json({reason:'SANDBOX_AUTH_REQUIRED'});
-        if(!/^v3-[a-f0-9]{32}$/.test(input.campaignId??''))return res.status(400).json({reason:'INVALID_CAMPAIGN'});
-        const row=await adapter.read(input.campaignId);if(!row)return res.status(404).json({reason:'CAMPAIGN_NOT_FOUND'});
-        const full=productionCampaignSnapshot(row.value,{version:row.version});const snapshot={campaign_id:full.campaign_id,observed_at:full.observed_at,
-          assets:full.assets.map(item=>({id:item.id,fingerprint:item.fingerprint,owner_decision:item.owner_decision,delivered:item.delivered,asset:{kind:item.asset.kind,destination_id:item.asset.destination_id,subject:item.asset.subject,body:String(item.asset.body??'').slice(0,2500),formation_ids:item.asset.formation_ids,evidence_ids:item.asset.evidence_ids}})),
-          records:full.records.map(record=>({id:record.id,status:record.status,theme:record.theme,evidence:(record.evidence??[]).map(({id,url,date,source,fact})=>({id,url,date,source,fact})),contradictions:record.contradictions,missing_evidence:record.missing_evidence}))};let receipt;
-        const output=await google.assess('Independently audit this exact campaign against its supplied evidence. Identify material factual, temporal, status, qualification, originality and exclusivity problems. Findings are advisory and cannot approve, reject or distribute assets.',snapshot,value=>{receipt=value;});
-        return res.json({output,receipt});
-      }catch(error){return res.status(409).json({reason:code(error)});}
-    });
     app.post('/emradar/v3/editorial-recovery',async(req,res)=>{
       if(!isInternal(req))return res.status(403).json({reason:'V3_API_AUTH_REQUIRED'});
       try{return res.json(await runCampaign(undefined,req.body));}
@@ -333,18 +245,13 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     });
     const scheduledIntake=async()=>{
       const today=scheduledDate();
-      if(!provided&&today!==december07.date){
-        const recovered=(await adapter.read(december07.campaignId))?.value;
-        if(recovered&&(!recovered.campaign_editorial||closeDecember07Review(recovered)))try{await runCampaign(december07.date);}
-        catch(error){console.error('MARKETING_DEC07_EDITORIAL_RECOVERY',code(error));}
-      }
-      try{return await runCampaign(today);}
+      try{return today==='2026-12-08'&&!provided?await runCampaign(today,{campaignId:retainedCampaign}):await runCampaign(today);}
       finally{
         const {rows}=await pool.query(`SELECT payload->'scan'->>'snapshot_date' AS date
           FROM v3_campaign_state WHERE payload->>'marketing_generation'='clean-20261126'
           AND (payload->>'phase' IN ('SCAN_VERIFIED','PREPARATION_PENDING') OR payload->>'preparation_pending'='true'
             OR (campaign_id=$2 AND NOT (payload ? 'publisher_assessments')))
-          AND payload->'scan'->>'snapshot_date'<$1 ORDER BY updated_at LIMIT 1`,[today,recoveryCampaign]);
+          AND campaign_id<>'v3-114a5dcf464eefaf947f3068b08dec57' AND payload->'scan'->>'snapshot_date'<$1 ORDER BY updated_at LIMIT 1`,[today,recoveryCampaign]);
         if(rows.length)try{await runCampaign(rows[0].date);}catch(error){console.error('MARKETING_RECOVERY',code(error));}
         // Fill a recently missed signed publication even when its first intake never
         // created a campaign. runCampaign verifies the release and derives its fixed ID.
