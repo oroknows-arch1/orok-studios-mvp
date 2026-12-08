@@ -27,13 +27,12 @@ function resultFromResponse(response){
 // consumes its slot. An identical completed call reuses its original response.
 export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending(adapter)}) {
   return async function ask(kind,instructions,data) {
-    const limits={pitch:30,'editorial-batch':10,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':1,
-      'editorial-inspection':3,'editorial-reconciliation':3,'editorial-verification':3};
-    const outputLimit=['editorial-reconciliation','editorial-verification'].includes(kind)?8000:4000;
+    const limits={pitch:30,'proposal-verification':31,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':1};
+    const outputLimit=kind==='proposal-verification'?1800:4000;
     const search=kind==='outlet-research';
     const matching=search||kind==='outlet-assessment';
     if(!Object.hasOwn(limits,kind)) throw Error('UNKNOWN_RESEARCH_OPERATION');
-    const requestKey=fingerprint([kind,instructions,matching?data.discovery.id:data]);
+    const requestKey=fingerprint([kind,instructions,matching?data.discovery.id:kind==='proposal-verification'?[data.id,data.fingerprint]:data]);
     const current=(await adapter.read(campaignId))?.value;
     const old=current?.research_calls?.[requestKey];
     if(old?.status==='COMPLETE') return old.result;

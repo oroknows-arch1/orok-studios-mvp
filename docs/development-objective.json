@@ -910,5 +910,11 @@
     "root_cause": "A single 48,099-input-token directory request returned an empty match list with no search. The engine recorded all eight records as matched and stopped recovery.",
     "regression": "Exact signed scan reproduced the original error. Nineteen focused tests passed on bounded matching, qualified no-fit, interrupted work, contacts, X preservation, editorial resumption and release safeguards.",
     "next_action": "Pass integration CI, deploy the pinned source, and verify the existing campaign's recovered drafts, preserved X asset and Purelymail inbox receipt."
+  },
+  "december_8_production_review": {
+    "campaign_id": "v3-114a5dcf464eefaf947f3068b08dec57",
+    "baseline": "24 saved proposals, 38 completed operations, two ambiguous reconciliations, no invitation",
+    "scope": "One OpenAI evidence check per version. Preserve owner control. Verify the private invitation in Purelymail.",
+    "workflow": "docs/production-review.md"
   }
 }
