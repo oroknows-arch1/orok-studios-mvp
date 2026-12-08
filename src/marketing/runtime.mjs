@@ -18,6 +18,7 @@ import {renderGraphic} from './graphic.mjs';
 import {renderXGraphic} from './x-graphic.mjs';
 import {repairDec06X} from './dec06-x-repair.mjs';
 import {readSource} from './source.mjs';
+import {recoverCitations} from './dec08-corrections.mjs';
 import {reviewProposals,retainedCampaign} from './proposal-review.mjs';
 import {createSandboxVerifier} from './sandbox-auth.mjs';
 import {reconcileLearningEvidence} from './learning-reconciliation.mjs';
@@ -158,6 +159,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         const ids=Object.keys(state.assets);
         const publisherIds=ids.filter(id=>state.assets[id].asset.kind==='EMAIL');
         const invite=()=>access.issue(state.id);
+        if(state.id===retainedCampaign)state=await recoverCitations(state,workspace,invite);
         if(state.phase==='PUBLICATION_REVIEW'&&ids.length)state=await reviewProposals({state,workspace,ask,invite,
           correspondence:proposals=>campaignCorrespondence(pool,state,proposals)});
         const result={campaignId:state.id,phase:state.phase,items:ids.length,publisherProposals:publisherIds.length,audit:state.campaign_editorial,

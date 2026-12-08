@@ -68,6 +68,6 @@ export async function reviewProposals({state,workspace,ask,correspondence,invite
   return workspace.mutate(state.id,s=>{
     const statuses=Object.keys(s.assets).map(id=>editorialStatus(s,id));
     s.campaign_editorial={provider:'OpenAI',verified:statuses.filter(v=>v==='READY').length,
-      held:statuses.filter(v=>v==='HOLD').length,revised:0};
+      held:statuses.filter(v=>v==='HOLD').length,revised:Object.values(s.editorial_review).filter(r=>r.action==='REVISE').length};
   });
 }
