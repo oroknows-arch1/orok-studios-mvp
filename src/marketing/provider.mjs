@@ -5,6 +5,17 @@ import {spending} from './budget.mjs';
 import recipient from '../emradar-v3-recipient.cjs';
 import {mismatchedRoutes} from './nov30-recovery.mjs';
 
+function verificationFormat(data){
+  const string={type:'string'};
+  const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
+  const claim=object({id:{type:'string',enum:data.evidence.map(e=>e.id)},
+    quote:{type:'string',description:'Copy exact text from the cited evidence passages, never the draft. No quotation marks or ellipses.'},
+    claim:{type:'string',description:'The factual assertion in the draft supported by this passage.'}});
+  return {type:'json_schema',name:'proposal_verification',strict:true,schema:object({
+    id:{type:'string',enum:[data.id]},status:{type:'string',enum:['VERIFIED','HOLD']},
+    reason:string,claims:{type:'array',items:claim}})};
+}
+
 function resultFromResponse(response){
   const output=response.output??[];
   const content=response.output_text||output.flatMap(x=>x.content??[]).map(x=>x.text??'').join('\n');
@@ -57,7 +68,7 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
     try {
       const response=await openai.responses.create({model:'gpt-4.1-mini',instructions,input:'Return a JSON object.\n'+JSON.stringify(data),
         ...(search?{tools:[{type:'web_search'}],tool_choice:{type:'web_search'},max_tool_calls:1,
-          include:['web_search_call.action.sources']}:{text:{format:{type:'json_object'}}}),
+          include:['web_search_call.action.sources']}:{text:{format:kind==='proposal-verification'?verificationFormat(data):{type:'json_object'}}}),
         max_output_tokens:outputLimit,store:false},{maxRetries:0,timeout:90000});
       const searches=(response.output??[]).filter(item=>item.type==='web_search_call');
       await budget.settle(reservation,response.usage,searches.length);

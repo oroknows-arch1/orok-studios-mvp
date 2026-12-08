@@ -245,7 +245,16 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     });
     const scheduledIntake=async()=>{
       const today=scheduledDate();
-      try{return today==='2026-12-08'&&!provided?await runCampaign(today,{campaignId:retainedCampaign}):await runCampaign(today);}
+      try{
+        const recovery=today==='2026-12-08'&&!provided?{campaignId:retainedCampaign}:undefined;
+        let result=await runCampaign(today,recovery);
+        // During a rolling deployment the retiring instance may still own the campaign lock.
+        for(let attempt=0;!provided&&result.status==='IN_PROGRESS'&&attempt<3;attempt++){
+          await new Promise(resolve=>setTimeout(resolve,20000));
+          result=await runCampaign(today,recovery);
+        }
+        return result;
+      }
       finally{
         const {rows}=await pool.query(`SELECT payload->'scan'->>'snapshot_date' AS date
           FROM v3_campaign_state WHERE payload->>'marketing_generation'='clean-20261126'
