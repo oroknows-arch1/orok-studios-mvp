@@ -32,3 +32,19 @@ test('production cannot call the campaign auditor or the former copy pass',()=>{
  const runtime=readFileSync(new URL('../src/marketing/runtime.mjs',import.meta.url),'utf8');
  assert.doesNotMatch(runtime,/gemini|google\.assess|runDailyEditorialReview|correctCopy|sandbox-campaign-assess/i);
 });
+
+test('provider constrains citations to this proposal and reuses the reservation on restart',async()=>{
+ const {campaignAsk}=await import('../src/marketing/provider.mjs');
+ const value={research_calls:{}},requests=[];
+ const ask=campaignAsk({campaignId:'c',adapter:{read:async()=>({value})},workspace:{mutate:async(_,fn)=>fn(value)},
+   budget:{reserve:async()=>({}),settle:async()=>{}},openai:{responses:{create:async request=>{
+     requests.push(request);return {output_text:'{"id":"a","status":"HOLD","reason":"missing","claims":[]}'};
+   }}}});
+ const data={id:'a',fingerprint:'version1',evidence:[{id:'record:0'}]};
+ await ask('proposal-verification','check',data);
+ await ask('proposal-verification','check',{...data,correspondence:[]});
+ assert.equal(requests.length,1);
+ const format=requests[0].text.format;
+ assert.equal(format.strict,true);
+ assert.deepEqual(format.schema.properties.claims.items.properties.id.enum,['record:0']);
+});
