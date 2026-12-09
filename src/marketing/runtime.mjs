@@ -158,6 +158,99 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         }
         const ids=Object.keys(state.assets);
         const publisherIds=ids.filter(id=>state.assets[id].asset.kind==='EMAIL');
+        if(state.id==="v3-3fd5915476be5c72a67b8ed1dc8a2e08"){
+          // Reassess the three pre-doctrine holds against their retained primary sources.
+          const corrections=[
+  {
+    "id": "web-0e6c0ed7885eef824b25",
+    "fp": "3faa9ab70d5741dcff0b97485d62594386453857f124c63064801468d2b53f97",
+    "review": "proposal-abaf67f9d766a023fd5454c55bd9e7d5917dd39f5d856bfdc616465edfb3800f",
+    "story": "brazil-rural-connectivity-reverse-auction-2026",
+    "claims": [
+      {
+        "id": "brazil-rural-connectivity-reverse-auction-2026:0",
+        "quote": "Six companies, 151 locations, 16 states and R$23.4 million provisional bids; final result due 14 December.",
+        "claim": "Six companies, 151 locations, 16 states and R$23.4 million provisional bids; final result due 14 December.",
+        "url": "https://www.gov.br/mcom/pt-br/noticias/2026/dezembro/5o-leilao-do-gired-seleciona-seis-empresas-para-levar-internet-e-sinal-de-celular-a-151-localidades-rurais"
+      },
+      {
+        "id": "brazil-rural-connectivity-reverse-auction-2026:0",
+        "quote": "Brazil provisionally selected six providers using lowest-subsidy bids to extend mobile and internet coverage to rural and historically underserved communities.",
+        "claim": "Brazil provisionally selected six providers using lowest-subsidy bids to extend mobile and internet coverage to rural and historically underserved communities.",
+        "url": "https://www.gov.br/mcom/pt-br/noticias/2026/dezembro/5o-leilao-do-gired-seleciona-seis-empresas-para-levar-internet-e-sinal-de-celular-a-151-localidades-rurais"
+      }
+    ],
+    "body": "Dear Southeast Asia Connect Editorial Team,\n\nBrazil’s Ministry of Communications reported provisional lowest-subsidy bids totalling R$23.4 million in the fifth Gired auction. Six providers were provisionally selected to extend connectivity to 151 rural localities across 16 states. The final result was due on 14 December.\n\nFor Southeast Asia Connect, I’d like to investigate what a low subsidy bid can tell policymakers about the cost of rural coverage. What does it leave open about backhaul, operating costs and the quality of service a community actually receives? The article would trace one auction from provisional selection to the obligations and coverage figures that regional infrastructure investors could look for when comparing similar programmes.\n\nPlease let me know if you’d be interested in a draft for review.\n\nBest regards,\n\nSean Walker\nEMRADAR | Research & Editorial\nTracking how world changes create market opportunities and real-world consequences.\nsean@emradar.net\nemradar.net\n\nThis email is from EMRADAR Research & Editorial. It contains independent analysis based on publicly available information. It is not financial advice. Please consider your own evaluation and due diligence."
+  },
+  {
+    "id": "web-107b8dd203b4bc2aa8df",
+    "fp": "fad57ecec46d43628b90ee3c8c8b3fa823047bec72259e879d07d3a3027a1bb8",
+    "review": "proposal-b6dfde3e0a998fa5bdf788886982d59e9b6f34a295e265519ef77adc0244e7eb",
+    "story": "brazil-br163-concession-transition-2026",
+    "claims": [
+      {
+        "id": "brazil-br163-concession-transition-2026:0",
+        "quote": "Confirms winner, absence of appeals and remaining board steps.",
+        "claim": "Confirms winner, absence of appeals and remaining board steps.",
+        "url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00000013&orgao=SUCON%2FANTT%2FMT&seqAto=002&tipo=COM&valorAno=2026"
+      },
+      {
+        "id": "brazil-br163-concession-transition-2026:0",
+        "quote": "The competition commission confirmed Conasa as winner and will send the result to ANTT's board for homologation, award and prior consent.",
+        "claim": "The competition commission confirmed Conasa as winner and will send the result to ANTT's board for homologation, award and prior consent.",
+        "url": "https://anttlegis.antt.gov.br/action/ActionDatalegis.php?acao=abrirTextoAto&cod_menu=9230&cod_modulo=623&numeroAto=00000013&orgao=SUCON%2FANTT%2FMT&seqAto=002&tipo=COM&valorAno=2026"
+      }
+    ],
+    "body": "Prezado time do BM Advogados,\n\nA comissão do processo competitivo da BR-163 confirmou a Conasa Infraestrutura como vencedora. Segundo o Comunicado Relevante nº 13 da ANTT, não houve recursos. O resultado ainda seria encaminhado à diretoria da agência para homologação, adjudicação e anuência prévia.\n\nPara os leitores do BM Advogados, proponho examinar o que a escolha da vencedora resolve juridicamente e quais obrigações ainda dependem das próximas decisões. Como uma transferência competitiva pode preservar a continuidade do serviço? Quem assumiria o risco se o plano de investimentos ou o cronograma de transição mudasse? O artigo distinguiria os atos já praticados das condições que ainda precisariam ser verificadas.\n\nSe essa análise for de interesse, fico à disposição para encaminhar o artigo e contribuir para o debate jurídico informado no setor de concessões rodoviárias no Brasil.\n\nAtenciosamente,\n\nSean Walker\nEMRADAR | Research & Editorial\nTracking how world changes create market opportunities and real-world consequences.\nsean@emradar.net\nemradar.net\n\nThis email is from EMRADAR Research & Editorial. It contains independent analysis based on publicly available information. It is not financial advice. Please consider your own evaluation and due diligence."
+  },
+  {
+    "id": "web-d240a02fbdd9b993a17c",
+    "fp": "12a7647a0f0dc703b92a642b2ccb751a2423bb374103333e3c841dce995c3c63",
+    "review": "proposal-b855dbbdf1dfab79b14aa7c6ea1f9e6f0c3476729dcd6b56d4a020358200efdf",
+    "story": "africa-health-products-manufacturing-coordination-2026",
+    "claims": [
+      {
+        "id": "africa-health-products-manufacturing-coordination-2026:0",
+        "quote": "Confirms the 3–5 December summit and manufacturing focus.",
+        "claim": "Confirms the 3–5 December summit and manufacturing focus.",
+        "url": "https://www.au.int/en/newsevents/20261202/22nd-extraordinary-summit-african-manufacturing-health-products"
+      },
+      {
+        "id": "africa-health-products-manufacturing-coordination-2026:0",
+        "quote": "AU leaders convened in Nairobi to address continental manufacturing of health products.",
+        "claim": "AU leaders convened in Nairobi to address continental manufacturing of health products.",
+        "url": "https://www.au.int/en/newsevents/20261202/22nd-extraordinary-summit-african-manufacturing-health-products"
+      },
+      {
+        "id": "africa-health-products-manufacturing-coordination-2026:1",
+        "quote": "Identifies coordinated markets, finance, regulation and investment as the summit objective.",
+        "claim": "Identifies coordinated markets, finance, regulation and investment as the summit objective.",
+        "url": "https://eventsaccreditation.go.ke/event/55/overview"
+      },
+      {
+        "id": "africa-health-products-manufacturing-coordination-2026:1",
+        "quote": "The host overview says the summit aimed to translate political commitments into aligned investment and implementation involving procurement, regulators, manufacturers and financiers.",
+        "claim": "The host overview says the summit aimed to translate political commitments into aligned investment and implementation involving procurement, regulators, manufacturers and financiers.",
+        "url": "https://eventsaccreditation.go.ke/event/55/overview"
+      }
+    ],
+    "body": "Dear Editor,\n\nI’m Sean Walker from EMRADAR. I’d like to offer The East African a sourced article on a practical question for the region’s health manufacturers. What would a pooled procurement commitment need to contain before a manufacturer or lender could rely on it to finance a production line?\n\nThe African Union’s Nairobi summit on 3–5 December focused on manufacturing health products. The host’s overview set out an ambition to coordinate procurement, regulation, manufacturers and financing. Those sources establish the purpose of the meeting. They leave open which decisions were adopted and whether any buyer committed to volumes, prices or funding.\n\nThe article would investigate what an East African manufacturer could establish from subsequent procurement notices, purchase agreements and financing decisions. That would give readers a way to judge when continental coordination translates into demand a factory can plan around.\n\nPlease let me know if The East African would be interested in this article tailored to your readership.\n\nBest regards,\n\nSean Walker\nEMRADAR | Research & Editorial\nTracking how world changes create market opportunities and real-world consequences.\nsean@emradar.net\nemradar.net\n\nThis email is from EMRADAR Research & Editorial. It contains independent analysis based on publicly available information. It is not financial advice. Please consider your own evaluation and due diligence."
+  }
+];
+          for(const change of corrections){
+            const {id,fp,body,claims,review,story}=change;
+            const old=state.editorial_review?.[id];
+            if(old?.status!=='HOLD'||old.batchId!==review||old.after!==fp||state.assets[id]?.fingerprint!==fp||state.decisions?.[id]||state.deliveries?.[id])continue;
+            const evidence=state.preparation_input.document.records.find(r=>r.id===story)?.evidence??[];
+            if(!claims.every(c=>evidence.some(e=>e.url===c.url&&[e.claim,e.english_summary].includes(c.quote))))continue;
+            const item={id,fingerprint:fp,action:'REVISE',changes:{body},claims,sources:[...new Set(claims.map(c=>c.url))],reason:'Corrected the factual premises against retained sources and preserved the open investigative question.'};
+            try{state=await workspace.transferEditorial(state.id,{batchId:'doctrine-'+fp,items:[item]},{},{verified:true});}
+            catch{console.warn('MARKETING_DOCTRINE_CORRECTION_CONFLICT',id);}
+          }
+          const rows=Object.values(state.editorial_review??{});
+          const summary={...state.campaign_editorial,verified:rows.filter(r=>r.status==='READY').length,held:rows.filter(r=>r.status==='HOLD').length,revised:rows.filter(r=>r.action==='REVISE').length};
+          if(fingerprint(summary)!==fingerprint(state.campaign_editorial??{}))state=await workspace.mutate(state.id,s=>{s.campaign_editorial=summary;});
+        }
         const invite=()=>access.issue(state.id);
         if(state.id===retainedCampaign)state=await recoverCitations(state,workspace,invite);
         if(state.phase==='PUBLICATION_REVIEW'&&ids.length)state=await reviewProposals({state,workspace,ask,invite,
