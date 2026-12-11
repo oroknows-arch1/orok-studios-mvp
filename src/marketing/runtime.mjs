@@ -17,6 +17,8 @@ import {campaignAsk,createOutletMatcher} from './provider.mjs';
 import {renderGraphic} from './graphic.mjs';
 import {renderXGraphic} from './x-graphic.mjs';
 import {repairDec06X} from './dec06-x-repair.mjs';
+import {includeProposalIdentity} from '../../vendor/emradar-v3-authoritative/clean/proposal-presentation.js';
+import {repairDec11Reviews} from '../../vendor/emradar-v3-authoritative/clean/dec11-review-recovery.js';
 import {readSource} from './source.mjs';
 import {recoverCitations} from './dec08-corrections.mjs';
 import {reviewProposals,retainedCampaign} from './proposal-review.mjs';
@@ -38,7 +40,8 @@ function productionCampaignSnapshot(state,{version,observedAt=new Date().toISOSt
   return {...snapshot,snapshot_sha256:createHash('sha256').update(JSON.stringify(snapshot)).digest('hex')};
 }
 export function formatEmail(asset){
-  const body=brand.reviewBody(asset.body);
+  const reviewed=brand.reviewBody(asset.body);
+  const body=asset.kind==='EMAIL'?includeProposalIdentity(reviewed):reviewed;
   return {...asset,body,from:{name:brand.identity.name,address:brand.identity.address},reply_to:brand.identity.reply_to,
     brand_version:brand.version,banner_sha256:brand.banner_sha256,html:brand.render(body)};
 }
@@ -118,6 +121,8 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     await adapter.initialize();await integration.initialize();
     if(!provided)try{console.info('MARKETING_DEC06_X_REPAIR',await repairDec06X(workspace));}
     catch(error){console.error('MARKETING_DEC06_X_REPAIR_FAILED',code(error));}
+    if(!provided)try{console.info('MARKETING_DEC11_PRESENTATION_RECOVERY',JSON.stringify(await repairDec11Reviews({workspace,graphic:renderXGraphic})));}
+    catch(error){console.error('MARKETING_DEC11_PRESENTATION_RECOVERY_FAILED',code(error));}
     setReviewHandler((req,res,next)=>{
       const path=req.url.split('?')[0];
       if(path==='/review/access'||path.startsWith('/api/review/'))return review.emit('request',req,res);
