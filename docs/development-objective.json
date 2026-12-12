@@ -911,6 +911,13 @@
     "regression": "Exact signed scan reproduced the original error. Nineteen focused tests passed on bounded matching, qualified no-fit, interrupted work, contacts, X preservation, editorial resumption and release safeguards.",
     "next_action": "Pass integration CI, deploy the pinned source, and verify the existing campaign's recovered drafts, preserved X asset and Purelymail inbox receipt."
   },
+  "december_12_approved_footer": {
+    "campaign_id": "v3-298c35a3146d94f1e75ade633fa7a570",
+    "pre_deploy_campaign_version": 209,
+    "status": "OWNER_APPROVED_PRIVATE_DELIVERY_VERIFIED",
+    "scope": "Deploy the previously tested static CID connected-globe footer only, then refresh the 13 cleared undelivered email assets through the existing version-bound editorial transfer. Keep their subject, proposal text, recipient and audit history; do not touch three held, three excluded or X.",
+    "distribution_authority": "Owner only; zero publisher sends during deployment."
+  },
   "december_8_production_review": {
     "campaign_id": "v3-114a5dcf464eefaf947f3068b08dec57",
     "baseline": "24 saved proposals, 38 completed operations, two ambiguous reconciliations, no invitation",
