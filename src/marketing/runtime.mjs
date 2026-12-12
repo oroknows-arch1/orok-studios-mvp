@@ -19,6 +19,7 @@ import {renderXGraphic} from './x-graphic.mjs';
 import {repairDec06X} from './dec06-x-repair.mjs';
 import {includeProposalIdentity} from '../../vendor/emradar-v3-authoritative/clean/proposal-presentation.js';
 import {repairDec11Reviews} from '../../vendor/emradar-v3-authoritative/clean/dec11-review-recovery.js';
+import {repairDec12X} from '../../vendor/emradar-v3-authoritative/clean/dec12-x-recovery.js';
 import {readSource} from './source.mjs';
 import {recoverCitations} from './dec08-corrections.mjs';
 import {reviewProposals,retainedCampaign} from './proposal-review.mjs';
@@ -123,6 +124,8 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     catch(error){console.error('MARKETING_DEC06_X_REPAIR_FAILED',code(error));}
     if(!provided)try{console.info('MARKETING_DEC11_PRESENTATION_RECOVERY',JSON.stringify(await repairDec11Reviews({workspace,graphic:renderXGraphic})));}
     catch(error){console.error('MARKETING_DEC11_PRESENTATION_RECOVERY_FAILED',code(error));}
+    if(!provided)try{console.info('MARKETING_DEC12_X_RECOVERY',JSON.stringify(await repairDec12X({workspace,graphic:renderXGraphic})));}
+    catch(error){console.error('MARKETING_DEC12_X_RECOVERY_FAILED',code(error));}
     setReviewHandler((req,res,next)=>{
       const path=req.url.split('?')[0];
       if(path==='/review/access'||path.startsWith('/api/review/'))return review.emit('request',req,res);
