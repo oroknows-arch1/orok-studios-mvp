@@ -351,36 +351,18 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       try{return res.json(await runCampaign(undefined,req.body));}
       catch(error){return res.status(409).json({reason:code(error)});}
     });
+    // Daily production is independent of historical repair. A previous campaign can
+    // only be resumed through the existing authenticated dated preparation route.
     const scheduledIntake=async()=>{
       const today=scheduledDate();
-      try{
-        const recovery=today==='2026-12-08'&&!provided?{campaignId:retainedCampaign}:undefined;
-        let result=await runCampaign(today,recovery);
-        // During a rolling deployment the retiring instance may still own the campaign lock.
-        for(let attempt=0;!provided&&result.status==='IN_PROGRESS'&&attempt<3;attempt++){
-          await new Promise(resolve=>setTimeout(resolve,20000));
-          result=await runCampaign(today,recovery);
-        }
-        return result;
+      const recovery=today==='2026-12-08'&&!provided?{campaignId:retainedCampaign}:undefined;
+      let result=await runCampaign(today,recovery);
+      // During a rolling deployment the retiring instance may still own the campaign lock.
+      for(let attempt=0;!provided&&result.status==='IN_PROGRESS'&&attempt<3;attempt++){
+        await new Promise(resolve=>setTimeout(resolve,20000));
+        result=await runCampaign(today,recovery);
       }
-      finally{
-        const {rows}=await pool.query(`SELECT payload->'scan'->>'snapshot_date' AS date
-          FROM v3_campaign_state WHERE payload->>'marketing_generation'='clean-20261126'
-          AND (payload->>'phase' IN ('SCAN_VERIFIED','PREPARATION_PENDING') OR payload->>'preparation_pending'='true'
-            OR (campaign_id=$2 AND NOT (payload ? 'publisher_assessments')))
-          AND campaign_id<>'v3-114a5dcf464eefaf947f3068b08dec57' AND payload->'scan'->>'snapshot_date'<$1 ORDER BY updated_at LIMIT 1`,[today,recoveryCampaign]);
-        if(rows.length)try{await runCampaign(rows[0].date);}catch(error){console.error('MARKETING_RECOVERY',code(error));}
-        // Fill a recently missed signed publication even when its first intake never
-        // created a campaign. runCampaign verifies the release and derives its fixed ID.
-        for(let offset=1;offset<=2;offset++){
-          const date=new Date(Date.parse(today+'T00:00:00Z')-offset*86400000).toISOString().slice(0,10);
-          const existing=await pool.query("SELECT 1 FROM v3_campaign_state WHERE payload->'scan'->>'snapshot_date'=$1 LIMIT 1",[date]);
-          if(existing.rows.length)continue;
-          try{await runCampaign(date);}catch(error){
-            if(code(error)!=='SCAN_HTTP_404')console.error('MARKETING_MISSED_PUBLICATION',date,code(error));
-          }
-        }
-      }
+      return result;
     };
     const mail=startCorrespondence(pool,provided?{}:env);
     let learningRun;
