@@ -23,6 +23,7 @@ import {reviewProposals,retainedCampaign} from './proposal-review.mjs';
 import {createSandboxVerifier} from './sandbox-auth.mjs';
 import {reconcileLearningEvidence} from './learning-reconciliation.mjs';
 import {verifyRevisionLearning,verifyXPreparationLearning} from './revision-learning-proof.mjs';
+import {applyDec16Corrections,commercialIntelligence,intelligenceFor} from './dec16-editorial-corrections.mjs';
 
 import {recoveryCampaign,researchRecords,reconcileNov30Review} from './nov30-recovery.mjs';
 const code=e=>/^[A-Z0-9_]{3,75}$/.test(e?.message)?e.message:'MARKETING_OPERATION_FAILED';
@@ -80,7 +81,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       const row=await adapter.read(libraryKey);const value=row?.value??{schema:'emradar.editorial-intelligence-library.v1',lessons:[],receipts:[]};
       const duplicate=value.receipts?.find(receipt=>receipt.snapshot_sha256===input.snapshot_sha256);
       if(duplicate)return {retained:duplicate.count,total:value.lessons.length};
-      const byId=new Map(value.lessons.map(lesson=>[lesson.id,lesson]));for(const lesson of accepted)if(!byId.has(lesson.id))byId.set(lesson.id,lesson);
+      const byId=new Map(value.lessons.map(lesson=>[lesson.id,lesson]));for(const lesson of accepted)byId.set(lesson.id,lesson);
       const next={...value,lessons:[...byId.values()],receipts:[...(value.receipts??[]),{campaign_id:input.campaign_id,
         snapshot_sha256:input.snapshot_sha256,retained_at:input.retained_at,count:accepted.length}]};
       if(await adapter.compareAndSwap(libraryKey,row?.version??null,next))return {retained:accepted.length,total:next.lessons.length};
@@ -142,6 +143,11 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
             try { directory=await withPublisherHistory(pool,data.directory); }
             catch { directory=data.directory; }
             return ask(kind,instructions+' Previous reply counts provide relationship context only. Assess current readership and evidence independently.',{...data,directory});
+          }
+          if(kind==='pitch'){
+            const recovered=intelligenceFor(data.record);
+            if(recovered.length)return ask(kind,instructions+' Use the supplied retained commercial intelligence as established context where its cited sources support it. Carry the relevant facts and commercial mechanism into this publisher-specific proposal; do not substitute a generic list of unknowns.',
+              {...data,retained_commercial_intelligence:recovered});
           }
           return ask(kind,instructions,data);
         };
@@ -361,6 +367,10 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     const learningTimer=provided?null:setInterval(()=>void reconcileLearning(),300_000);
     learningTimer?.unref();
     if(!provided){
+      void adapter.compareAndSwap('commercial-intelligence-library',null,{schema:'emradar.commercial-intelligence-library.v1',records:commercialIntelligence})
+        .then(()=>applyDec16Corrections({adapter,workspace}))
+        .then(result=>console.info('MARKETING_DEC16_EDITORIAL_CORRECTIONS',JSON.stringify(result)))
+        .catch(error=>console.error('MARKETING_DEC16_EDITORIAL_CORRECTIONS_PENDING',code(error)));
       void reconcileLearning();
       void loadLessonOptions().then(lessonOptions=>verifyRevisionLearning({workspace,lessonOptions}))
         .catch(error=>console.error('MARKETING_REVISION_LEARNING_PROOF_PENDING',code(error)));
