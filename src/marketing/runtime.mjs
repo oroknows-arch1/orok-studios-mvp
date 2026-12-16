@@ -7,7 +7,7 @@ import {Workspace,fingerprint} from '../../vendor/emradar-v3-authoritative/clean
 import {createOwnerActions} from '../../vendor/emradar-v3-authoritative/clean/owner.js';
 import {createReviewServer} from '../../vendor/emradar-v3-authoritative/clean/http.js';
 import {prepare} from '../../vendor/emradar-v3-authoritative/clean/prepare.js';
-import {fetchPublication} from '../../vendor/emradar-v3-authoritative/clean/intake.js';
+import {fetchPublication} from './publication.mjs';
 import wiring from '../emradar-v3-wiring.cjs';
 import releaseModule from '../emradar-v3-release.cjs';
 import recipient from '../emradar-v3-recipient.cjs';
@@ -16,11 +16,7 @@ import brand from '../email-brand.cjs';
 import {campaignAsk,createOutletMatcher} from './provider.mjs';
 import {renderGraphic} from './graphic.mjs';
 import {renderXGraphic} from './x-graphic.mjs';
-import {repairDec06X} from './dec06-x-repair.mjs';
 import {includeProposalIdentity} from '../../vendor/emradar-v3-authoritative/clean/proposal-presentation.js';
-import {repairDec11Reviews} from '../../vendor/emradar-v3-authoritative/clean/dec11-review-recovery.js';
-import {repairDec12X} from '../../vendor/emradar-v3-authoritative/clean/dec12-x-recovery.js';
-import {recoverRetainedX} from '../../vendor/emradar-v3-authoritative/clean/retained-x-recovery.js';
 import {readSource} from './source.mjs';
 import {recoverCitations} from './dec08-corrections.mjs';
 import {reviewProposals,retainedCampaign} from './proposal-review.mjs';
@@ -121,16 +117,6 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     publishing:{email:{enabled:!releaseModule.distributionPaused(env)},x:{enabled:!releaseModule.distributionPaused(env)&&env.EMRADAR_V3_X_PUBLISH_ENABLED==='true'}}});
   try{
     await adapter.initialize();await integration.initialize();
-    if(!provided)try{console.info('MARKETING_DEC06_X_REPAIR',await repairDec06X(workspace));}
-    catch(error){console.error('MARKETING_DEC06_X_REPAIR_FAILED',code(error));}
-    if(!provided)try{console.info('MARKETING_DEC11_PRESENTATION_RECOVERY',JSON.stringify(await repairDec11Reviews({workspace,graphic:renderXGraphic})));}
-    catch(error){console.error('MARKETING_DEC11_PRESENTATION_RECOVERY_FAILED',code(error));}
-    if(!provided)try{console.info('MARKETING_DEC12_X_RECOVERY',JSON.stringify(await repairDec12X({workspace,graphic:renderXGraphic})));}
-    catch(error){console.error('MARKETING_DEC12_X_RECOVERY_FAILED',code(error));}
-    if(!provided)for(const campaignId of ['v3-a978d13c875e14b8241d256a80d26b97','v3-e6eecdd12338ebca245be3fbd65f890d']){
-      try{console.info('MARKETING_RETAINED_X_RECOVERY',campaignId,await recoverRetainedX({workspace,graphic:renderXGraphic,campaignId}));}
-      catch(error){console.error('MARKETING_RETAINED_X_RECOVERY_FAILED',campaignId,code(error));}
-    }
     setReviewHandler((req,res,next)=>{
       const path=req.url.split('?')[0];
       if(path==='/review/access'||path.startsWith('/api/review/'))return review.emit('request',req,res);
@@ -355,12 +341,11 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     // only be resumed through the existing authenticated dated preparation route.
     const scheduledIntake=async()=>{
       const today=scheduledDate();
-      const recovery=today==='2026-12-08'&&!provided?{campaignId:retainedCampaign}:undefined;
-      let result=await runCampaign(today,recovery);
+      let result=await runCampaign(today);
       // During a rolling deployment the retiring instance may still own the campaign lock.
       for(let attempt=0;!provided&&result.status==='IN_PROGRESS'&&attempt<3;attempt++){
         await new Promise(resolve=>setTimeout(resolve,20000));
-        result=await runCampaign(today,recovery);
+        result=await runCampaign(today);
       }
       return result;
     };
