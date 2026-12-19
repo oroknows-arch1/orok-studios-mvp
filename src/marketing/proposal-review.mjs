@@ -1,4 +1,5 @@
 import {passedXCriteria,xInstructions} from './x-criteria.mjs';
+import {validCorrections} from './editorial-learning.mjs';
 import {fingerprint,editorialStatus} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
 
 export const retainedCampaign='v3-114a5dcf464eefaf947f3068b08dec57';
@@ -53,7 +54,7 @@ function decision(row,evidence,id){
   }
   return claims;
 }
-export async function reviewProposals({state,workspace,ask,correspondence,invite}){
+export async function reviewProposals({state,workspace,ask,correspondence,invite,learn=async()=>{}}){
   const ids=Object.keys(state.assets).filter(id=>{
     const r=state.editorial_review?.[id];
     return !state.decisions?.[id]&&!state.deliveries?.[id]&&(!r||r.pending===true);
@@ -80,7 +81,7 @@ export async function reviewProposals({state,workspace,ask,correspondence,invite
       const evidence=evidenceFor(state,asset);
       if(!evidence.length||/\bexclusive\b/i.test([asset.subject,asset.body].join(' ')))throw Error('EVIDENCE_OR_EXCLUSIVITY_REVIEW_REQUIRED');
       const outlet=state.destinations?.find(d=>d.id===id);
-      const row=await ask('proposal-verification',asset.kind==='X'?prompt+' '+xInstructions+' Return criteria with a PASS or HOLD and a specific reason for each.':prompt,{...base,date:state.scan.snapshot_date,
+      const row=await ask('proposal-verification',asset.kind==='X'?prompt+' '+xInstructions+' Return criteria with a PASS or HOLD and a specific reason for each.':prompt+' For EMAIL only, override Do not rewrite: make bounded factual or editorial corrections in this SAME review when supported. Return criteria for the final text (PASS or HOLD, specific reason for each); return revised_subject and revised_body as empty strings if unchanged, otherwise the complete corrected subject and body (empty field means preserve it). Return deficiencies [{rule_id,field,before,after,reason}] for actual corrected spans; before must be exact old text and after exact replacement or empty for deletion. Claims must support the FINAL text. VERIFIED only if all four criteria pass on that text; HOLD only for a demonstrated deficiency that cannot be corrected using the supplied evidence, never for an open investigative question.',{...base,date:state.scan.snapshot_date,
         kind:asset.kind,x_media_only:asset.x_media_only,subject:asset.subject,body:asset.body,visual:asset.visual_brief,
         publisher:outlet?.name,readership:outlet?.readership,evidence,correspondence:mail.filter(m=>m.id===id)});
       const claims=decision(row,evidence,id);
@@ -95,8 +96,26 @@ export async function reviewProposals({state,workspace,ask,correspondence,invite
           s.editorial_review[id]=record;
           ((s.editorial_history??={})[id]??=[]).push(record);
         });
-      }else state=await save(asset.kind!=='X'&&claims&&headlinesVerified?{action:'PRESERVE',claims,sources:[...new Set(claims.map(c=>c.url))].slice(0,15),
-        reason:'Verified against retained evidence.'}:{action:'HOLD',reason:row?.id===id&&row.status==='HOLD'&&norm(row.reason).slice(0,500)||(!headlinesVerified?'X_GRAPHIC_HEADLINE_EVIDENCE_UNVERIFIED':asset.kind==='X'?'X editorial review incomplete: '+Object.entries(row?.criteria??{}).filter(([,v])=>v.status!=='PASS').map(([k,v])=>k+' '+v.reason).join(', ').slice(0,400):'Supporting passages could not be verified.')});
+      }else if(asset.kind==='EMAIL'&&claims&&passedXCriteria(row.criteria)){
+        const changes={};
+        if(typeof row.revised_subject==='string'&&row.revised_subject.trim()&&row.revised_subject.trim()!==asset.subject)changes.subject=row.revised_subject.trim();
+        if(typeof row.revised_body==='string'&&row.revised_body.trim()&&row.revised_body.trim()!==asset.body)changes.body=row.revised_body.trim();
+        const corrected=Object.keys(changes).length>0;
+        const defects=validCorrections(row.deficiencies,asset,{...asset,...changes});
+        const reason=Object.entries(row.criteria).map(([k,v])=>k+': '+v.reason).join('; ').slice(0,2200);
+        state=await save({action:corrected?'REVISE':'PRESERVE',...(corrected?{changes}:{}),claims,sources:[...new Set(claims.map(c=>c.url))].slice(0,15),reason});
+        const after=state.assets[id].fingerprint;
+        const events=defects.map(d=>({id:fingerprint([state.id,id,fp,after,d.rule_id,d.field,d.before,d.after]),rule_id:d.rule_id,
+          campaign_id:state.id,asset_id:id,before_fingerprint:fp,saved_fingerprint:after,field:d.field,reason:d.reason,observed_at:state.editorial_review[id].at}));
+        try{state=await workspace.mutate(state.id,s=>{
+          const r=s.editorial_review?.[id];
+          if(r?.batchId!==batchId||r.after!==after||s.assets[id]?.fingerprint!==after)return;
+          Object.assign(r,{assessed_fingerprint:after,criteria:row.criteria,learning_corrections:defects,learning_events:events});
+          const history=s.editorial_history?.[id]?.find(x=>x.batchId===batchId);
+          if(history)Object.assign(history,{assessed_fingerprint:after,criteria:row.criteria,learning_corrections:defects,learning_events:events});
+        });}catch(error){console.warn('MARKETING_EDITORIAL_LEARNING_RECEIPT_PENDING',error.message);}
+        if(events.length)try{await learn(events);}catch(error){console.warn('MARKETING_EDITORIAL_LEARNING_PENDING',error.message);}
+      }else state=await save({action:'HOLD',reason:row?.id===id&&row.status==='HOLD'&&norm(row.reason).slice(0,500)||(!headlinesVerified?'X_GRAPHIC_HEADLINE_EVIDENCE_UNVERIFIED':asset.kind==='X'?'X editorial review incomplete: '+Object.entries(row?.criteria??{}).filter(([,v])=>v.status!=='PASS').map(([k,v])=>k+' '+v.reason).join(', ').slice(0,400):'Email editorial review did not establish all four criteria and supporting passages.')});
     }catch(error){
       const reason=/^[A-Z0-9_]{3,75}$/.test(error.message)?error.message:'VERIFICATION_UNAVAILABLE';
       try{state=await save({action:'HOLD',reason});}

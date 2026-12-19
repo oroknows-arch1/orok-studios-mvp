@@ -29,6 +29,7 @@ import {makeDec17XImageOnly} from './dec17-x-media-only.mjs';
 import {reviewDec18Dec19X} from './dec18-dec19-x-review.mjs';
 import {createSandboxVerifier} from './sandbox-auth.mjs';
 import {reconcileLearningEvidence} from './learning-reconciliation.mjs';
+import {enrichEditorialInput,retainEditorialLearning,reconcileEditorialLearning} from './editorial-learning.mjs';
 import {verifyRevisionLearning,verifyXPreparationLearning} from './revision-learning-proof.mjs';
 import {applyDec16Corrections,commercialIntelligence,intelligenceFor} from './dec16-editorial-corrections.mjs';
 
@@ -158,7 +159,9 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         if(recovery&&prior?.phase!=='PUBLICATION_REVIEW')throw Error('REVIEW_NOT_OPEN');
         const ask=askFor(publication.id);
         if(!recovery&&prior?.id===recoveryCampaign)await reconcileNov30Review(workspace,prior,formatEmail);
+        const library=(await adapter.read(libraryKey))?.value;
         const editorialAsk=async(kind,instructions,data)=>{
+          ({instructions,data}=enrichEditorialInput(kind,instructions,data,library?.lessons??[]));
           if(kind==='outlet-assessment' && data.directory?.length && !provided){
             let directory;
             try { directory=await withPublisherHistory(pool,data.directory); }
@@ -178,8 +181,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
           const findOutlet=(formation,options)=>matchOutlet(formation,{
             ...options,researchOnly:publication.id===recoveryCampaign&&researchRecords.has(formation.record_id)
           });
-          const library=(await adapter.read(libraryKey))?.value;
-          state=await prepare({publication,adapter,workspace,ask,findOutlet,
+          state=await prepare({publication,adapter,workspace,ask:editorialAsk,findOutlet,
             email:formatEmail,graphic:renderXGraphic,lessonOptions:{catalog:library?.lessons??[]}});
         }
         const ids=Object.keys(state.assets);
@@ -279,7 +281,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         }
         const invite=()=>access.issue(state.id);
         if(state.id===retainedCampaign)state=await recoverCitations(state,workspace,invite);
-        if(state.phase==='PUBLICATION_REVIEW'&&ids.length)state=await reviewProposals({state,workspace,ask,invite,
+        if(state.phase==='PUBLICATION_REVIEW'&&ids.length)state=await reviewProposals({state,workspace,ask:editorialAsk,invite,learn:events=>retainEditorialLearning(adapter,events),
           correspondence:proposals=>campaignCorrespondence(pool,state,proposals)});
         const result={campaignId:state.id,phase:state.phase,items:ids.length,publisherProposals:publisherIds.length,audit:state.campaign_editorial,
           preparationPending:state.preparation_pending===true};
@@ -379,7 +381,8 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     const mail=startCorrespondence(pool,provided?{}:env);
     let learningRun;
     function reconcileLearning() {
-      if(!learningRun)learningRun=reconcileLearningEvidence(pool).then(changed=>{
+      if(!learningRun)learningRun=reconcileLearningEvidence(pool).then(async changed=>{
+        await reconcileEditorialLearning(pool,adapter);
         if(changed.length)console.info('MARKETING_LEARNING_EVIDENCE_RECONCILED',JSON.stringify(changed));
       }).catch(error=>console.error('MARKETING_LEARNING_EVIDENCE_PENDING',code(error)))
         .finally(()=>{learningRun=null;});

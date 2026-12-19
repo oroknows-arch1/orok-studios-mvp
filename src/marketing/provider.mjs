@@ -1,4 +1,5 @@
 import {criteria,xInstructions} from './x-criteria.mjs';
+import {ruleIds} from './editorial-learning.mjs';
 import {fingerprint} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
 import {editorialBrief} from '../../vendor/emradar-v3-authoritative/clean/research.js';
 import {readSource} from './source.mjs';
@@ -16,6 +17,11 @@ export function verificationFormat(data){
     id:{type:'string',enum:[data.id]},status:{type:'string',enum:['VERIFIED','HOLD']},
     reason:string,claims:{type:'array',items:claim}
   };
+  if(data.kind==='EMAIL'){
+    props.criteria=object(Object.fromEntries(criteria.map(key=>[key,object({status:{type:'string',enum:['PASS','HOLD']},reason:string})])));
+    props.revised_subject=string; props.revised_body=string;
+    props.deficiencies={type:'array',items:object({rule_id:{type:'string',enum:ruleIds},field:{type:'string',enum:['subject','body']},before:string,after:string,reason:string})};
+  }
   if(data.kind==='X'){
     const cards=data.visual?.cards??[];
     if(!Array.isArray(cards)||!cards.length||cards.some(c=>!c.id||!c.headline))throw Error('X_VERIFICATION_CARDS_REQUIRED');
@@ -56,7 +62,7 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
   return async function ask(kind,instructions,data) {
     if(kind==='x-editorial')instructions+=' '+xInstructions+' Apply all four to the image headlines and copy before returning.';
     const limits={pitch:30,'proposal-verification':31,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':2};
-    const outputLimit=kind==='proposal-verification'?(data.kind==='X'?3600:1800):4000;
+    const outputLimit=kind==='proposal-verification'?(data.kind==='X'?3600:2600):4000;
     const search=kind==='outlet-research';
     const matching=search||kind==='outlet-assessment';
     if(!Object.hasOwn(limits,kind)) throw Error('UNKNOWN_RESEARCH_OPERATION');
@@ -72,7 +78,9 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
       const calls=s.research_calls??={};
       if(Object.hasOwn(calls,requestKey)&&!(old?.status==='REJECTED'&&calls[requestKey].status==='REJECTED'&&calls[requestKey].at===old.at)) throw Error('RESEARCH_REQUEST_ALREADY_RESERVED');
       if(Object.values(calls).filter(c=>c.kind===kind&&c.status!=='REJECTED').length>=limits[kind]) throw Error('RESEARCH_BUDGET_USED');
+      const learningIds=[...(data.required_editorial_rules??[]),...(data.retained_editorial_lessons??[])].map(l=>l.id);
       calls[requestKey]={kind,status:'RESERVED',wire_version:'json-input-v2',at:new Date().toISOString(),
+        ...(learningIds.length?{learning_plan:{retrieved_ids:learningIds,stage:matching?'intelligence':'writing'}}:{}),
         ...(old?{prior_attempts:[...(old.prior_attempts??[]),{status:old.status,reason:old.reason,at:old.at}]}:{})};
     });
     let reservation;
@@ -99,7 +107,14 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
         }));
       }
       if(search)result.search_completed=searches.some(item=>item.status==='completed');
-      await workspace.mutate(campaignId,s=>Object.assign(s.research_calls[requestKey],{status:'COMPLETE',result}));
+      await workspace.mutate(campaignId,s=>{
+        const call=s.research_calls[requestKey];
+        const allowed=call.learning_plan?.retrieved_ids??[];
+        const applications=kind==='pitch'&&Array.isArray(result.lesson_applications)?result.lesson_applications.filter(a=>
+          allowed.includes(a?.lesson_id)&&['subject','body'].includes(a.field)&&typeof a.excerpt==='string'&&a.excerpt.trim().length>=12&&
+          typeof a.reason==='string'&&a.reason.trim()&&typeof result[a.field]==='string'&&result[a.field].includes(a.excerpt)).slice(0,12):[];
+        Object.assign(call,{status:'COMPLETE',result,...(allowed.length?{learning_plan:{...call.learning_plan,applications}}:{})});
+      });
       return result;
     } catch(error){
       const definite=[400,401,403,404,422,429].includes(error.status);
