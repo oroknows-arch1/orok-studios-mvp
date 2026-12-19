@@ -3,7 +3,8 @@ import {campaignCorrespondence,startCorrespondence,withPublisherHistory} from '.
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {PostgresAdapter} from '../../vendor/emradar-v3-authoritative/clean/postgres.js';
 import {OwnerAccess} from '../../vendor/emradar-v3-authoritative/clean/access.js';
-import {Workspace,fingerprint} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
+import {MarketingWorkspace} from './x-criteria.mjs';
+import {fingerprint} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
 import {createOwnerActions} from '../../vendor/emradar-v3-authoritative/clean/owner.js';
 import {createReviewServer} from '../../vendor/emradar-v3-authoritative/clean/http.js';
 import {prepare} from '../../vendor/emradar-v3-authoritative/clean/prepare.js';
@@ -20,6 +21,7 @@ import {includeProposalIdentity} from '../../vendor/emradar-v3-authoritative/cle
 import {readSource} from './source.mjs';
 import {recoverCitations} from './dec08-corrections.mjs';
 import {reviewProposals,retainedCampaign} from './proposal-review.mjs';
+import {returnReviewedX} from './dec17-19-x-return.mjs';
 import {runLiveXProof} from './live-x-proof.mjs';
 import {holdDec17X} from './dec17-x-hold.mjs';
 import {correctDec17X} from './dec17-x-correction.mjs';
@@ -57,7 +59,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
   const pool=provided??new pg.Pool({connectionString:url});
   const adapter=new PostgresAdapter(pool);
   const integration=wiring.createV3IsolatedWiring({pool,token,reviewOrigin:origin,env,fetcher});
-  const workspace=new Workspace({adapter,formatEmail,checkRecipient:recipient.assertRecipientAllowed,checkGraphic:xModule.graphic,updateGraphic:async(_body,_state,asset)=>{
+  const workspace=new MarketingWorkspace({adapter,formatEmail,checkRecipient:recipient.assertRecipientAllowed,checkGraphic:xModule.graphic,updateGraphic:async(_body,_state,asset)=>{
     if(asset.visual_brief)return renderXGraphic(asset.visual_brief);
     const {visual_base64,visual_sha256,visual_mime}=asset;
     return {visual_base64,visual_sha256,visual_mime};
@@ -136,6 +138,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     catch(error){console.warn('MARKETING_DEC17_X_IMAGE_ONLY_PENDING',code(error));}
     try{console.info('MARKETING_DEC18_19_X_AUDIT',JSON.stringify(await reviewDec18Dec19X(workspace)));}
     catch(error){console.warn('MARKETING_DEC18_19_X_AUDIT_PENDING',code(error));}
+    if(!provided)void returnReviewedX(workspace,access).catch(error=>console.warn('X_OWNER_REVIEW_RETURN',code(error)));
     setReviewHandler((req,res,next)=>{
       const path=req.url.split('?')[0];
       if(path==='/review/access'||path.startsWith('/api/review/'))return review.emit('request',req,res);

@@ -70,7 +70,7 @@ export async function correctDec17X(workspace){
     (s.editorial_versions??={}).x??=[];
     s.editorial_versions.x.push(structuredClone(s.assets.x));
     s.assets.x={asset,fingerprint:after};
-    const review={batchId,action:'REVISE',status:'READY',before:expected,after,
+    const review={batchId,action:'REVISE',status:'HOLD',pending:true,before:expected,after,
       at:new Date().toISOString(),sources,
       reason:'Corrected three misleading transaction-stage headlines and corresponding prose using primary CEFC, IFC and EBRD disclosures. Verified the India-EU signature against the European Commission. Re-rendered standalone graphic without accompanying-post footer. Original nine discovery identities preserved. Owner posting approval remains outstanding.'};
     s.editorial_review.x=review;

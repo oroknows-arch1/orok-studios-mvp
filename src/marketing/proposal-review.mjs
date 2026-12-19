@@ -1,3 +1,4 @@
+import {passedXCriteria,xInstructions} from './x-criteria.mjs';
 import {fingerprint,editorialStatus} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
 
 export const retainedCampaign='v3-114a5dcf464eefaf947f3068b08dec57';
@@ -79,13 +80,23 @@ export async function reviewProposals({state,workspace,ask,correspondence,invite
       const evidence=evidenceFor(state,asset);
       if(!evidence.length||/\bexclusive\b/i.test([asset.subject,asset.body].join(' ')))throw Error('EVIDENCE_OR_EXCLUSIVITY_REVIEW_REQUIRED');
       const outlet=state.destinations?.find(d=>d.id===id);
-      const row=await ask('proposal-verification',prompt,{...base,date:state.scan.snapshot_date,
-        kind:asset.kind,subject:asset.subject,body:asset.body,visual:asset.visual_brief,
+      const row=await ask('proposal-verification',asset.kind==='X'?prompt+' '+xInstructions+' Return criteria with a PASS or HOLD and a specific reason for each.':prompt,{...base,date:state.scan.snapshot_date,
+        kind:asset.kind,x_media_only:asset.x_media_only,subject:asset.subject,body:asset.body,visual:asset.visual_brief,
         publisher:outlet?.name,readership:outlet?.readership,evidence,correspondence:mail.filter(m=>m.id===id)});
       const claims=decision(row,evidence,id);
       const headlinesVerified=verifyXHeadlineChecks(row,evidence,asset);
-      state=await save(claims&&headlinesVerified?{action:'PRESERVE',claims,sources:[...new Set(claims.map(c=>c.url))].slice(0,15),
-        reason:'Verified against retained evidence.'}:{action:'HOLD',reason:row?.id===id&&row.status==='HOLD'&&norm(row.reason).slice(0,500)||(!headlinesVerified?'X_GRAPHIC_HEADLINE_EVIDENCE_UNVERIFIED':'Supporting passages could not be verified.')});
+      if(asset.kind==='X'&&claims&&headlinesVerified&&passedXCriteria(row.criteria)){
+        state=await workspace.mutate(state.id,s=>{
+          if(s.phase!=='PUBLICATION_REVIEW'||s.assets[id]?.fingerprint!==fp||s.decisions?.[id]||s.deliveries?.[id])throw Error('STALE_ASSET_REVISION');
+          if(!s.editorial_review?.[id]?.pending)return;
+          const record={batchId,action:'PRESERVE',status:'READY',before:fp,after:fp,assessed_fingerprint:fp,
+            at:new Date().toISOString(),reason:row.reason,criteria:row.criteria,headline_checks:row.headline_checks,
+            claims,sources:[...new Set(claims.map(c=>c.url))]};
+          s.editorial_review[id]=record;
+          ((s.editorial_history??={})[id]??=[]).push(record);
+        });
+      }else state=await save(asset.kind!=='X'&&claims&&headlinesVerified?{action:'PRESERVE',claims,sources:[...new Set(claims.map(c=>c.url))].slice(0,15),
+        reason:'Verified against retained evidence.'}:{action:'HOLD',reason:row?.id===id&&row.status==='HOLD'&&norm(row.reason).slice(0,500)||(!headlinesVerified?'X_GRAPHIC_HEADLINE_EVIDENCE_UNVERIFIED':asset.kind==='X'?'X editorial review incomplete: '+Object.entries(row?.criteria??{}).filter(([,v])=>v.status!=='PASS').map(([k,v])=>k+' '+v.reason).join(', ').slice(0,400):'Supporting passages could not be verified.')});
     }catch(error){
       const reason=/^[A-Z0-9_]{3,75}$/.test(error.message)?error.message:'VERIFICATION_UNAVAILABLE';
       try{state=await save({action:'HOLD',reason});}

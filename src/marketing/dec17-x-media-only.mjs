@@ -11,7 +11,7 @@ export async function makeDec17XImageOnly(workspace){
  if(s.editorial_batches?.[batchId])return 'ALREADY_IMAGE_ONLY';
  if(s.phase!=='PUBLICATION_REVIEW'||s.assets?.x?.fingerprint!==expected||
     fingerprint(s.assets.x.asset)!==expected||
-    s.editorial_review?.x?.status!=='READY'||
+    s.editorial_review?.x?.status!=='HOLD'||
     s.editorial_review?.x?.batchId!=='dec17-verified-x-correction-20261219'||
     s.decisions?.x||s.deliveries?.x)return 'NOT_ELIGIBLE';
  return workspace.mutate(campaignId,live=>{
@@ -26,10 +26,10 @@ export async function makeDec17XImageOnly(workspace){
    live.assets.x={asset,fingerprint:next};
    const old=live.editorial_review.x;
    const record={...old,batchId,action:'REVISE',before:expected,after:next,at:new Date().toISOString(),
-      status:'READY',reason:'Exact corrected image only for X; retain the full research narrative privately in Owner Review. No owner decision or publication.'};
+      status:'HOLD',pending:true,reason:'Exact corrected image only for X; retain the full research narrative privately in Owner Review. No owner decision or publication.'};
    live.editorial_review.x=record;
    ((live.editorial_history??={}).x??=[]).push(record);
    (live.editorial_batches??={})[batchId]={digest:fingerprint([expected,next]),count:1};
    (live.events??=[]).push({type:'X_IMAGE_ONLY_PREPARATION',destination_id:'x',before:expected,after:next,at:record.at});
- }).then(()=> 'IMAGE_ONLY_READY');
+ }).then(()=> 'IMAGE_ONLY_PENDING_REVIEW');
 }

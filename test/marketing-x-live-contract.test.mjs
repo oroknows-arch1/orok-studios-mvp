@@ -9,7 +9,7 @@ const card={id:'ecuador',headline:'AIIB approves US$100 million reform loan'};
 const base={id:'x',kind:'X',evidence,visual:{cards:[card]}};
 test('live provider strict format must include headline checks for X and not EMAIL',()=>{
  const x=verificationFormat(base);
- assert.deepEqual(x.schema.required.sort(),['id','status','reason','claims','headline_checks'].sort());
+ assert.deepEqual(x.schema.required.sort(),['id','status','reason','claims','headline_checks','criteria'].sort());
  assert.equal(x.schema.properties.headline_checks.items.properties.id.enum[0],card.id);
  assert.equal(x.schema.properties.headline_checks.items.properties.headline.enum[0],card.headline);
  assert.equal(x.schema.properties.headline_checks.items.properties.evidence_id.enum[0],'ecuador:0');

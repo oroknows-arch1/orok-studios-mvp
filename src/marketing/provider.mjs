@@ -1,3 +1,4 @@
+import {criteria,xInstructions} from './x-criteria.mjs';
 import {fingerprint} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
 import {editorialBrief} from '../../vendor/emradar-v3-authoritative/clean/research.js';
 import {readSource} from './source.mjs';
@@ -25,6 +26,7 @@ export function verificationFormat(data){
       evidence_id:{type:'string',enum:data.evidence.map(e=>e.id)},
       quote:string,reason:string
     });
+    props.criteria=object(Object.fromEntries(criteria.map(key=>[key,object({status:{type:'string',enum:['PASS','HOLD']},reason:string})])));
     props.headline_checks={type:'array',items:one};
   }
   return {type:'json_schema',name:'proposal_verification',strict:true,schema:object(props)};
@@ -52,6 +54,7 @@ function resultFromResponse(response){
 // consumes its slot. An identical completed call reuses its original response.
 export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending(adapter)}) {
   return async function ask(kind,instructions,data) {
+    if(kind==='x-editorial')instructions+=' '+xInstructions+' Apply all four to the image headlines and copy before returning.';
     const limits={pitch:30,'proposal-verification':31,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':2};
     const outputLimit=kind==='proposal-verification'?(data.kind==='X'?3600:1800):4000;
     const search=kind==='outlet-research';
