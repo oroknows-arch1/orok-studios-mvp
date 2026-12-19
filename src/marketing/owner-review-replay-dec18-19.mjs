@@ -7,7 +7,7 @@ import {passedXCriteria} from './x-criteria.mjs';
 
 export const replayTag='dec18-19-learning-review-v1';
 export const replayPlans=[
- {id:'v3-2a51316985e44d207504a381508185ac',date:'2026-12-18',sample:'web-05b578e090febc0b71f5',limit:36},
+ {id:'v3-2a51316985e44d207504a381508185ac',date:'2026-12-18',sample:'web-05b578e090febc0b71f5',limit:37},
  {id:'v3-a9f3c7708e0476a4f0d7dcbe746d1470',date:'2026-12-19',sample:'web-ca756f841c4c84a65b46',limit:38}
 ];
 export {routeReason};
@@ -68,21 +68,21 @@ export async function commitReplayItem({workspace,campaignId,id,expected,staged,
 // Preserve all owner-facing drafts; test the same live matcher, writer and editorial instructions in memory.
 export async function diagnoseReplay({workspace,plan,askFor,initial}){
  const prior=initial.owner_review_replays?.[replayTag];
- if(prior?.diagnostic_v3?.completed_at)return {status:'DIAGNOSTIC_ALREADY_COMPLETE'};
+ if(prior?.diagnostic_v4?.completed_at)return {status:'DIAGNOSTIC_ALREADY_COMPLETE'};
  const catalog=(await workspace.adapter.read('editorial-intelligence-library'))?.value?.lessons??[];
  const raw=askFor(plan.id,plan.limit);
  const ask=async(kind,instructions,data)=>{
-  const input=enrichEditorialInput(kind,instructions+' Production fault retest 2026-12-19 v3.',data,catalog);
+  const input=enrichEditorialInput(kind,instructions+' Production fault retest 2026-12-19 v4.',data,catalog);
   return raw(kind,input.instructions,input.data);
  };
  const entry=initial.assets[plan.sample],outlet=initial.destinations.find(d=>d.id===plan.sample);
  const rec=entry&&recordFor(initial,entry.asset)[0];
  if(!entry||!outlet||!rec)return {status:'DIAGNOSTIC_SAMPLE_MISSING'};
  const save=async (key,value)=>workspace.mutate(plan.id,s=>{
-  const diag=s.owner_review_replays[replayTag].diagnostic_v3??={started_at:new Date().toISOString(),asset_id:plan.sample};
+  const diag=s.owner_review_replays[replayTag].diagnostic_v4??={started_at:new Date().toISOString(),asset_id:plan.sample};
   diag[key]=value;
  });
- let saved=prior.diagnostic_v3??{};
+ let saved=prior.diagnostic_v4??{};
  const step=async(key,fn)=>{
   if(saved[key])return saved[key];
   let result;
@@ -130,7 +130,7 @@ export async function replayCampaign({workspace,pool,plan,askFor,correspondence,
   const initial=(await workspace.adapter.read(plan.id))?.value;
   if(initial?.scan?.snapshot_date!==plan.date||initial.phase!=='PUBLICATION_REVIEW')return {status:'CAMPAIGN_NOT_READY'};
   if(initial.owner_review_replays?.[replayTag]?.completed_at){
-   if(replayPlans.some(p=>p.id===plan.id)&&!initial.owner_review_replays[replayTag].diagnostic_v3?.completed_at)
+   if(replayPlans.some(p=>p.id===plan.id)&&!initial.owner_review_replays[replayTag].diagnostic_v4?.completed_at)
     return await diagnoseReplay({workspace,plan,askFor,initial});
    return {status:'ALREADY_COMPLETE'};
   }

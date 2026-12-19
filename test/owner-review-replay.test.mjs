@@ -58,3 +58,13 @@ test('qualifier insertion is a genuine retained correction, not discarded as unc
  const changes=[{rule_id:'learn-finance-scope-stage',field:'body',before:'700 MW',after:'up to 700 MW',reason:'Scope ceiling'}];
  assert.equal(validCorrections(changes,{body:'PPA for 700 MW'},{body:'PPA for up to 700 MW'}).length,1);
 });
+
+test('analytical contradictions never travel as evidence to the writer',()=>{
+ const data={record:{id:'r',theme:'LNG financing',evidence:[{fact:'Project financing targets at least 60% of cost.'}],contradictions:['Financing is advanced but not closed.'],missing_evidence:['financial close'],what_to_check_next:'Track financing close.',causal_chain:{formation:'An LNG development'}}};
+ const result=enrichEditorialInput('pitch','Earlier conflicting instructions',data,[]);
+ assert.equal(result.data.record.contradictions,undefined);
+ assert.equal(result.data.record.missing_evidence,undefined);
+ assert.deepEqual(result.data.record.evidence,data.record.evidence);
+ assert.match(result.instructions,/proposed angle\/fit and analytical chain are hypotheses/);
+ assert.doesNotMatch(result.instructions,/Earlier conflicting instructions/);
+});
