@@ -156,18 +156,18 @@ export async function diagnoseReplay({workspace,plan,askFor,initial}){
 }
 // Owner-approved fresh manufacture of the existing December 18 proposals, through the same
 // matching, writer and editorial stages. No scanner, recipient discovery, release, or campaign rebuild.
-export async function reprocessDec18({workspace,pool,plan,askFor,correspondence,onComplete=async()=>{},initial}){
- const campaignId=plan.id,tag=reprocessTag;
+export async function reprocessDec18({workspace,pool,plan,askFor,correspondence,onComplete=async()=>{},initial,tag:specifiedTag,selectedIds,dryRun=false}){
+ const campaignId=plan.id,tag=specifiedTag??reprocessTag;
  if(initial.owner_review_replays?.[tag]?.completed_at)return {status:'ALREADY_REPROCESSED'};
- const ids=Object.keys(initial.assets).filter(id=>initial.assets[id].asset.kind==='EMAIL').sort();
+ const ids=Object.keys(initial.assets).filter(id=>initial.assets[id].asset.kind==='EMAIL'&&(!selectedIds||selectedIds.includes(id))).sort();
  if(ids.length>30)throw Error('REPLAY_SIZE_EXCEEDED');
  let state=await workspace.mutate(campaignId,s=>{((s.owner_review_replays??={})[tag]??={
   items:{},matches:{},expected:Object.fromEntries(ids.map(id=>[id,s.assets[id].fingerprint])),expected_count:ids.length,started_at:new Date().toISOString(),replay_tag:tag
  });});
  const expected=state.owner_review_replays[tag].expected;
- const raw=askFor(campaignId,53);
+ const raw=askFor(campaignId,dryRun?55:53);
  const catalog=async()=>(await workspace.adapter.read('editorial-intelligence-library'))?.value?.lessons??[];
- const readEditorialEvidence=editorialSourceReader(initial.id===replayPlans[0].id?undefined:async()=>{throw Error('FIXTURE_SOURCE_UNAVAILABLE');});
+ const readEditorialEvidence=editorialSourceReader(replayPlans.some(p=>p.id===initial.id)?undefined:async()=>{throw Error('FIXTURE_SOURCE_UNAVAILABLE');});
  const ask=async(kind,instructions,data)=>{
   if(['pitch','outlet-assessment'].includes(kind)){
    const rec=initial.preparation_input?.document?.records?.find(r=>r.id===(data.record?.id??data.discovery?.id));
@@ -192,7 +192,11 @@ export async function reprocessDec18({workspace,pool,plan,askFor,correspondence,
   const entry=state.assets[id],fp=expected[id];
   if(!currentEligible(state,id,fp)){await remember(id,{status:'SKIPPED_CHANGED_OR_DECIDED'});continue;}
   const outlet=state.destinations.find(d=>d.id===id),route=routeReason(entry.asset,profile(outlet)),rec=recordFor(state,entry.asset)[0];
-  const commit=options=>commitReplayItem({workspace,campaignId,id,expected:fp,tag,holdFailure:true,...options});
+  const commit=async options=>{
+   if(!dryRun)return commitReplayItem({workspace,campaignId,id,expected:fp,tag,holdFailure:tag===reprocessTag,...options});
+   const r=options.staged?.editorial_review?.[id],a=options.staged?.assets?.[id];
+   return workspace.mutate(campaignId,s=>{s.owner_review_replays[tag].items[id]??={status:options.route?options.routeStatus??'EXCLUDED_ROUTE':r?.status==='READY'?'TEST_READY':'TEST_NOT_READY',reason:options.route??r?.reason,writer:options.freshEntry?.asset?{subject:options.freshEntry.asset.subject,body:options.freshEntry.asset.body}:null,final:a?.asset?{subject:a.asset.subject,body:a.asset.body}:null,criteria:r?.criteria,claims:r?.claims,learning_events:r?.learning_events??[],before:fp,at:new Date().toISOString()};});
+  };
   try{
    if(route){await commit({route});continue;}
    if(!rec||!outlet)throw Error('REPROCESS_INPUT_MISSING');
@@ -229,7 +233,7 @@ export async function reprocessDec18({workspace,pool,plan,askFor,correspondence,
     correspondence:async()=>mail.filter(x=>x.id===id),invite:async()=>{}});
    const saved=await commit({staged:reviewed,captured,freshEntry,outlet:newOutlet,applications});
    const events=saved.owner_review_replays[tag].items[id]?.learning_events??[];
-   if(events.length)try{await retainEditorialLearning(workspace.adapter,events);}catch{}
+   if(!dryRun&&events.length)try{await retainEditorialLearning(workspace.adapter,events);}catch{}
   }catch(e){
    const reason=/^[A-Z0-9_]{3,75}$/.test(e.message)?e.message:'REPROCESS_ITEM_FAILED';
    await commit({staged:{editorial_review:{[id]:{status:'HOLD',reason}}}});
@@ -241,7 +245,7 @@ export async function reprocessDec18({workspace,pool,plan,askFor,correspondence,
   r.ready_count=workspace.readyEmailBatch(s).items.length;
  });
  const outcome=done.owner_review_replays[tag];
- try{await onComplete(campaignId,outcome);}catch{}
+ if(!dryRun)try{await onComplete(campaignId,outcome);}catch{}
  return {status:'REPROCESSED',campaignId,counts:outcome.counts,ready:outcome.ready_count};
 }
 // Dated, owner-authorised independent corrections to the exact existing review versions.
@@ -604,6 +608,8 @@ export async function replayCampaign({workspace,pool,plan,askFor,correspondence,
     return await diagnoseReplay({workspace,plan:{...plan,sample:'web-678ac37567d5b50cd3ae'},askFor,initial});
    if(plan.id===replayPlans[0].id&&!initial.owner_review_replays?.[reprocessTag]?.completed_at)return await reprocessDec18({workspace,pool,plan,askFor,correspondence,onComplete,initial});
    if(plan.id===replayPlans[0].id&&!initial.owner_review_replays?.[cleanOwnerTag]?.completed_at)return await applyCleanDec18({workspace,plan,initial,onComplete});
+   if(plan.id===replayPlans[0].id&&!initial.owner_review_replays?.['dec18-performance-retest-20261219']?.completed_at)return await reprocessDec18({workspace,pool,plan,askFor,correspondence,initial,tag:'dec18-performance-retest-20261219',selectedIds:['web-ab49ec778314099e0fc3','web-c03197ed018abe79a039'],dryRun:true});
+   if(plan.id===replayPlans[1].id&&!initial.owner_review_replays?.['dec19-owner-performance-retest-20261219']?.completed_at)return await reprocessDec18({workspace,pool,plan,askFor,correspondence,onComplete,initial,tag:'dec19-owner-performance-retest-20261219'});
    return {status:'ALREADY_COMPLETE'};
   }
   const ids=Object.keys(initial.assets).filter(id=>initial.assets[id].asset.kind==='EMAIL').sort();

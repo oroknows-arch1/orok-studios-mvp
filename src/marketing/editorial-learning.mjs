@@ -8,6 +8,8 @@ export const ruleCatalog=[
  {id:'learn-causal-originality',subjects:['commercial','industry','supply chain','market'],guidance:'Identify one concrete, original commercial mechanism, who buys, supplies or bears its consequences, and how it changes the reader’s understanding. Use hypotheses as investigative opportunities; do not make a list of missing information the article angle.'}
 ];
 const knownRoutes={
+ 'info@publish-industry.net':'Generic publisher business mailbox; no verified editorial route for the named Energy Magazine.',
+ 'intelligence@exilegroup.com':'Published for TXF product subscriptions, access and commercial enquiries, not editorial pitches.',
  'submissions@thenigerianeconomists.com':'The publisher lists this mailbox for rebuttals; editors@thenigerianeconomists.com is the published editorial enquiry address.',
  'support@finance.ng':'Finance.ng publishes editor@finance.ng for submissions; existing address is the primary media/support contact, not the submission address.',
  'info@ssfa.org.sg':'Generic association contact, not a verified editorial submission channel.',
