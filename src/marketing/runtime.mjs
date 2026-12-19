@@ -424,7 +424,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         .catch(error=>console.error('MARKETING_DEC16_EDITORIAL_CORRECTIONS_PENDING',code(error)));
       replayActive=true;
       // Owner-approved bounded historical replay. Its durable receipts prevent any repeated run on restart.
-      void (async()=>{const results=[];for(const plan of replayPlans){try{results.push({status:'fulfilled',value:await replayCampaign({workspace,pool,plan,
+      void (async()=>{const results=[];for(const plan of [replayPlans[1],replayPlans[0]]){try{results.push({status:'fulfilled',value:await replayCampaign({workspace,pool,plan,
         askFor:(campaignId,reviewReplayLimit)=>campaignAsk({adapter,workspace,openai,campaignId,reviewReplayLimit}),
         correspondence:(state,proposals)=>campaignCorrespondence(pool,state,proposals),
         onComplete:async(campaignId,outcome)=>{

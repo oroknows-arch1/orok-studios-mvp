@@ -165,7 +165,7 @@ export async function reprocessDec18({workspace,pool,plan,askFor,correspondence,
   items:{},matches:{},expected:Object.fromEntries(ids.map(id=>[id,s.assets[id].fingerprint])),expected_count:ids.length,started_at:new Date().toISOString(),replay_tag:tag
  });});
  const expected=state.owner_review_replays[tag].expected;
- const raw=askFor(campaignId,dryRun?55:53);
+ const raw=askFor(campaignId,dryRun?58:53);
  const catalog=async()=>(await workspace.adapter.read('editorial-intelligence-library'))?.value?.lessons??[];
  const readEditorialEvidence=editorialSourceReader(replayPlans.some(p=>p.id===initial.id)?undefined:async()=>{throw Error('FIXTURE_SOURCE_UNAVAILABLE');});
  const ask=async(kind,instructions,data)=>{
@@ -556,14 +556,271 @@ const cleanOwnerItems = [
   "routeStatus": "EXCLUDED_ROUTE"
  }
 ];
+const clean19Tag='dec19-clean-owner-review-20261219';
+const clean19Items=[
+ {
+  "id": "web-34517b6897d0567d1c65",
+  "expected": "398de55818d87f86055ecc4d7838600f285b09432060a303947a919a111cc580",
+  "subject": "AXIAN Energy: where could local suppliers enter a growing renewables portfolio?",
+  "body": "EAAIF has provided AXIAN Energy with a follow-on secured facility of up to US$50 million to develop and acquire renewable-energy assets in sub-Saharan Africa.\n\nI propose examining how developing new projects alongside buying operating assets could change demand for local engineering, maintenance and specialist service businesses. The article would distinguish opportunities created by construction from those arising through ongoing operations, including how local firms might qualify for work across a multi-country portfolio.",
+  "claims": [
+   {
+    "id": "africa-axian-eaaif-renewables-2026:verified-primary",
+    "url": "https://eaaif.com/eaaif-commits-additional-usd-50-million-to-accelerate-axian-energys-renewable-energy-expansion-across-africa/",
+    "quote": "EAAIF provided a follow-on senior secured loan facility of up to USD 50 million to AXIAN Energy for developing and acquiring renewable energy assets across sub-Saharan Africa.",
+    "claim": "EAAIF has provided AXIAN Energy with a follow-on secured facility of up to US$50 million to develop and acquire renewable-energy assets in sub-Saharan Africa.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   },
+   {
+    "id": "africa-axian-eaaif-renewables-2026:verified-primary",
+    "url": "https://eaaif.com/eaaif-commits-additional-usd-50-million-to-accelerate-axian-energys-renewable-energy-expansion-across-africa/",
+    "quote": "The follow-on facility is structured to support new development and acquisition of operating renewable energy assets. A first corporate financing facility of USD 30 million was provided in 2023.",
+    "claim": "EAAIF has provided AXIAN Energy with a follow-on secured facility of up to US$50 million to develop and acquire renewable-energy assets in sub-Saharan Africa.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   }
+  ],
+  "reason": "SME supplier and service opportunities across development versus acquired operations, not a generic financing pitch."
+ },
+ {
+  "id": "web-4fe1ea184afb54885d7c",
+  "expected": "78e093843cf705940f41744d381b1c207596f63be6c003e26fb675c7510f9644",
+  "subject": "Egypt’s renewable power targets: implications for gas transport demand",
+  "body": "The African Development Bank approved a US$500 million concessional budget-support loan for Egypt. The programme aims to raise renewables from 13% to 35% of installed electricity capacity by 2028/29.\n\nI propose examining how an evolving generation mix could change the daily and seasonal gas delivery requirements of power stations, with implications for network planning and capacity utilisation. The article would distinguish the share of installed generating capacity from the actual electricity produced and the associated gas demand.",
+  "claims": [
+   {
+    "id": "egypt-resilience-reform-loan-2026:verified-primary",
+    "url": "https://www.afdb.org/en/news-and-events/press-releases/egypt-african-development-bank-approves-500-99527",
+    "quote": "The AfDB approved a USD 500 million concessional loan on 15 December 2026 for the first phase of Egypt's Private Sector Development and Economic Resilience Support Program, a two-year general budget-support programme.",
+    "claim": "The African Development Bank approved a US$500 million concessional budget-support loan for Egypt. The programme aims to raise renewables from 13% to 35% of installed electricity capacity by 2028/29.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   },
+   {
+    "id": "egypt-resilience-reform-loan-2026:verified-primary",
+    "url": "https://www.afdb.org/en/news-and-events/press-releases/egypt-african-development-bank-approves-500-99527",
+    "quote": "The programme targets raising renewables from 13% to 35% of Egypt's installed electricity capacity by 2028/29 and raising fertiliser savings from 200,000 to one million tonnes through improved targeting and use.",
+    "claim": "The African Development Bank approved a US$500 million concessional budget-support loan for Egypt. The programme aims to raise renewables from 13% to 35% of installed electricity capacity by 2028/29.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   }
+  ],
+  "reason": "Gas-transport capacity and utilisation mechanism for a midstream reader; no claim of committed infrastructure projects."
+ },
+ {
+  "id": "web-5ed63727d43549481001",
+  "expected": "60827ee5c6c199be254031662fbda7101a2f19f3137024b2fe5d086e7451b092",
+  "subject": "Malawi’s digital farm-input contributions: lessons for subsidy programme design",
+  "body": "Malawi’s African Development Fund grant of US$30 million supports the 2026/27 farm season. The accompanying reforms replace cash contributions from beneficiaries of the national farm-input subsidy programme with digital payments.\n\nI propose an explainer on how the design of digital contribution systems could influence access to subsidised inputs, payment reconciliation and accountability. The article would examine conditions under which this approach could be transferable to agricultural programmes in Asia and the Pacific, without presenting unmeasured results as proven outcomes.",
+  "claims": [
+   {
+    "id": "malawi-agriculture-shock-grant-2026:verified-primary",
+    "url": "https://www.afdb.org/en/news-and-events/african-development-fund-grants-malawi-us30-99554",
+    "quote": "The African Development Fund approved a USD 30 million single-tranche budget-support grant for Malawi's 2026/27 agricultural season.",
+    "claim": "Malawi’s African Development Fund grant of US$30 million supports the 2026/27 farm season. The accompanying reforms replace cash contributions from beneficiaries of the national farm-input subsidy programme with digital payments.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   },
+   {
+    "id": "malawi-agriculture-shock-grant-2026:verified-primary",
+    "url": "https://www.afdb.org/en/news-and-events/african-development-fund-grants-malawi-us30-99554",
+    "quote": "The National Farm Input Subsidy Programme reforms replace cash beneficiary contributions with digital payments, introduce soil-health measures and strengthen programme governance. This is digitisation of farmer contributions, not necessarily direct grant payments to farmers.",
+    "claim": "Malawi’s African Development Fund grant of US$30 million supports the 2026/27 farm season. The accompanying reforms replace cash contributions from beneficiaries of the national farm-input subsidy programme with digital payments.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   }
+  ],
+  "reason": "Concrete policy-design explainer for a cross-region knowledge platform that explicitly welcomes external solutions; distinguishes farmer contributions from grant disbursement."
+ },
+ {
+  "id": "web-7f723edc3c3f3d80fac8",
+  "expected": "063c40c3b8caf36d0dda7c6c1482eb5c070c1aa93ab0b35d3c986da1a5a81ec9",
+  "subject": "How portfolio development capital could shape solar and storage project delivery",
+  "body": "EAAIF’s follow-on facility of up to US$50 million supports AXIAN Energy’s renewable development and acquisition strategy. Its advanced development pipeline includes approximately 430 MW of solar PV and 60 MWh of battery storage in planned capacity.\n\nI propose examining where portfolio-level funding can help developers undertake the technical and commercial work needed before individual solar and storage projects reach financial close. The article would investigate whether coordinating procurement and grid studies across several projects improves delivery economics without assuming every project has reached construction.",
+  "claims": [
+   {
+    "id": "africa-axian-eaaif-renewables-2026:verified-primary",
+    "url": "https://eaaif.com/eaaif-commits-additional-usd-50-million-to-accelerate-axian-energys-renewable-energy-expansion-across-africa/",
+    "quote": "EAAIF provided a follow-on senior secured loan facility of up to USD 50 million to AXIAN Energy for developing and acquiring renewable energy assets across sub-Saharan Africa.",
+    "claim": "EAAIF’s follow-on facility of up to US$50 million supports AXIAN Energy’s renewable development and acquisition strategy. Its advanced development pipeline includes approximately 430 MW of solar PV and 60 MWh of battery storage in planned capacity.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   },
+   {
+    "id": "africa-axian-eaaif-renewables-2026:verified-primary",
+    "url": "https://eaaif.com/eaaif-commits-additional-usd-50-million-to-accelerate-axian-energys-renewable-energy-expansion-across-africa/",
+    "quote": "The advanced development pipeline comprises six solar and battery storage projects with approximately 430 MW of solar PV and 60 MWh of battery storage in planned capacity; the facility supports development and investment as projects progress toward financial close.",
+    "claim": "EAAIF’s follow-on facility of up to US$50 million supports AXIAN Energy’s renewable development and acquisition strategy. Its advanced development pipeline includes approximately 430 MW of solar PV and 60 MWh of battery storage in planned capacity.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   }
+  ],
+  "reason": "Technical preparation and deployment economics for cleantech practitioners, distinct from Daily Entrepreneur’s supplier opportunities."
+ },
+ {
+  "id": "web-9532986bdfe06dcb3fc1",
+  "expected": "b7ebda65e16e39811e9aa3c3ed005b75f7c90d5dc75e4c669211f089b73dc637",
+  "subject": "Singapore’s semiconductor power demand: supply contracts before new generation",
+  "body": "Sembcorp has signed a retail power agreement to supply Micron with up to 700 MW from 2028 through 2042. Separately, its associate Senoko Energy plans approximately 1 GW of new generating capacity at its existing Singapore power station, targeting commercial operations in 2030, subject to approvals.\n\nI propose examining how the gap between the contract’s start and the generation project’s target operational date could shape electricity procurement and investment sequencing for Southeast Asian industrial hubs. The article would investigate how utilities can serve growing manufacturing demand while bringing new capacity online.",
+  "claims": [
+   {
+    "id": "singapore-sembcorp-micron-power-2026:verified-primary",
+    "url": "https://www.sembcorp.com/sg/news-and-insights/news/2026/sembcorp-strengthens-singapore-portfolio-with-new-power-investments-and-long-term-power-purchase-agreements/",
+    "quote": "On 18 December 2026 Sembcorp announced that its associate Senoko Energy, subject to regulatory approvals, would develop two combined-cycle gas turbine units at its existing northern Singapore power station, adding approximately 1 GW of capacity and targeting commercial operations in 2030.",
+    "claim": "Sembcorp has signed a retail power agreement to supply Micron with up to 700 MW from 2028 through 2042. Separately, its associate Senoko Energy plans approximately 1 GW of new generating capacity at its existing Singapore power station, targeting commercial operations in 2030, subject to approvals.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   },
+   {
+    "id": "singapore-sembcorp-micron-power-2026:verified-primary",
+    "url": "https://www.sembcorp.com/sg/news-and-insights/news/2026/sembcorp-strengthens-singapore-portfolio-with-new-power-investments-and-long-term-power-purchase-agreements/",
+    "quote": "Separately, Sembcorp signed a retail power purchase agreement to supply Micron with up to 700 MW of electricity from 2028 through 2042. The announced PPA starts before the new Senoko units' target operational date and is not announced as a dedicated supply agreement from those units.",
+    "claim": "Sembcorp has signed a retail power agreement to supply Micron with up to 700 MW from 2028 through 2042. Separately, its associate Senoko Energy plans approximately 1 GW of new generating capacity at its existing Singapore power station, targeting commercial operations in 2030, subject to approvals.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   }
+  ],
+  "reason": "Power procurement and generation sequencing; corrects false dedicated-plant and start-date premise."
+ },
+ {
+  "id": "web-a69cde3f3ba0ba9e111c",
+  "expected": "ce705d48b9da387ce2fdc4a9a88eaf9be8e48861059a7ca80f08882dc6100ed0",
+  "subject": "Ecuador: qué puede cambiar el financiamiento de reformas para la inversión eléctrica",
+  "body": "El Banco Asiático de Inversión en Infraestructura aprobó el 17 de diciembre un financiamiento soberano de 100 millones de dólares para apoyar reformas de transición energética y resiliencia económica en Ecuador. Se trata de financiamiento basado en políticas, no de una partida destinada directamente a construir centrales eléctricas.\n\nPropongo un artículo sobre cómo las medidas para fomentar la inversión privada en generación podrían modificar las decisiones de las empresas eléctricas. El análisis distinguiría los cambios de política que favorecen la inversión de los contratos y proyectos que posteriormente puedan materializarse.",
+  "claims": [
+   {
+    "id": "ecuador-energy-resilience-aiib-2026:verified-primary",
+    "url": "https://www.aiib.org/en/projects/details/2026/approved/ecuador-energy-transition-and-economic-resilience-project.html",
+    "quote": "AIIB's project-specific approved page lists USD 100 million sovereign policy-based financing, approved on 17 December 2026, for Ecuador's Energy Transition and Economic Resilience Project.",
+    "claim": "El Banco Asiático de Inversión en Infraestructura aprobó el 17 de diciembre un financiamiento soberano de 100 millones de dólares para apoyar reformas de transición energética y resiliencia económica en Ecuador. Se trata de financiamiento basado en políticas, no de una partida destinada directamente a construir centrales eléctricas.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   },
+   {
+    "id": "ecuador-energy-resilience-aiib-2026:verified-primary",
+    "url": "https://www.aiib.org/en/projects/details/2026/approved/ecuador-energy-transition-and-economic-resilience-project.html",
+    "quote": "The loan cofinances the World Bank's development policy financing, supports eight of nine prior actions, and aims to promote private investment in electricity generation, manage energy-price and commodity risks and improve fiscal resilience; it is not direct financing for new generation assets.",
+    "claim": "El Banco Asiático de Inversión en Infraestructura aprobó el 17 de diciembre un financiamiento soberano de 100 millones de dólares para apoyar reformas de transición energética y resiliencia económica en Ecuador. Se trata de financiamiento basado en políticas, no de una partida destinada directamente a construir centrales eléctricas.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   }
+  ],
+  "reason": "Spanish investigative core distinguishes policy finance from individual electricity assets; restores previously held genuine Ecuador news outlet."
+ },
+ {
+  "id": "web-cf33d4b5562dc9bfc1f3",
+  "expected": "d57c0712c72cfbb944b3de31b89ad09c7c2bd1cceee1fc718e50f85fcce15fb7",
+  "subject": "Karakalpak Sement: recovering energy from the existing cement plant",
+  "body": "The EBRD’s project disclosure lists a proposed US$27 million loan package for Karakalpak Sement, including clinker-line upgrades and waste-heat recovery. The project is exploratory; the disclosure distinguishes the EBRD’s own financing component from proposed concessional co-financing.\n\nI propose examining how recovering heat from the existing kiln and clinker cooler to generate on-site power could change electricity purchasing and production costs at the plant. The article would distinguish the expected operating benefits of the equipment from the proposed financing package.",
+  "claims": [
+   {
+    "id": "uzbekistan-karakalpak-sement-ebrd-2026:verified-primary",
+    "url": "https://www.ebrd.com/home/work-with-us/projects/psd/57371.html",
+    "quote": "The project summary for Karakalpak Sement, project ID 57371, disclosed 18 December 2026, lists status Exploratory and approval date 19 January 2027.",
+    "claim": "The EBRD’s project disclosure lists a proposed US$27 million loan package for Karakalpak Sement, including clinker-line upgrades and waste-heat recovery. The project is exploratory; the disclosure distinguishes the EBRD’s own financing component from proposed concessional co-financing.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   },
+   {
+    "id": "uzbekistan-karakalpak-sement-ebrd-2026:verified-primary",
+    "url": "https://www.ebrd.com/home/work-with-us/projects/psd/57371.html",
+    "quote": "The proposed USD 27 million senior secured loan supports clinker-line upgrades, waste heat recovery and related working capital. The EBRD finance summary is USD 20.25 million, with up to USD 6.75 million GCF concessional cofinancing; total project cost is USD 33 million.",
+    "claim": "The EBRD’s project disclosure lists a proposed US$27 million loan package for Karakalpak Sement, including clinker-line upgrades and waste-heat recovery. The project is exploratory; the disclosure distinguishes the EBRD’s own financing component from proposed concessional co-financing.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   },
+   {
+    "id": "uzbekistan-karakalpak-sement-ebrd-2026:verified-primary",
+    "url": "https://www.ebrd.com/home/work-with-us/projects/psd/57371.html",
+    "quote": "The waste heat recovery system would recover heat from the existing clinker cooler and kiln to generate on-site electricity without additional fuel combustion, reducing reliance on grid power.",
+    "claim": "The EBRD’s project disclosure lists a proposed US$27 million loan package for Karakalpak Sement, including clinker-line upgrades and waste-heat recovery. The project is exploratory; the disclosure distinguishes the EBRD’s own financing component from proposed concessional co-financing.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   }
+  ],
+  "reason": "On-site generation from existing plant heat and operating cost mechanism; correct project record and financing components."
+ },
+ {
+  "id": "web-fa58a91d82bad969d2a8",
+  "expected": "4e12a9d2893288b1c8ce43d224bdd6aef41136fa92e152300e1a1f0ebe1e2f4d",
+  "subject": "Egypt’s fertiliser efficiency reforms: what could change for gas-intensive producers?",
+  "body": "The African Development Bank approved a US$500 million concessional loan for general budget support in Egypt. The programme targets increased fertiliser savings through improved distribution and more efficient use.\n\nI propose examining how better targeting of fertiliser demand might affect production planning and natural gas requirements for Egypt’s fertiliser manufacturers. The article would explore the relationship between agricultural distribution, factory utilisation and gas feedstock demand without assuming that the policy target has already changed production.",
+  "claims": [
+   {
+    "id": "egypt-resilience-reform-loan-2026:verified-primary",
+    "url": "https://www.afdb.org/en/news-and-events/press-releases/egypt-african-development-bank-approves-500-99527",
+    "quote": "The AfDB approved a USD 500 million concessional loan on 15 December 2026 for the first phase of Egypt's Private Sector Development and Economic Resilience Support Program, a two-year general budget-support programme.",
+    "claim": "The African Development Bank approved a US$500 million concessional loan for general budget support in Egypt. The programme targets increased fertiliser savings through improved distribution and more efficient use.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   },
+   {
+    "id": "egypt-resilience-reform-loan-2026:verified-primary",
+    "url": "https://www.afdb.org/en/news-and-events/press-releases/egypt-african-development-bank-approves-500-99527",
+    "quote": "The programme targets raising renewables from 13% to 35% of Egypt's installed electricity capacity by 2028/29 and raising fertiliser savings from 200,000 to one million tonnes through improved targeting and use.",
+    "claim": "The African Development Bank approved a US$500 million concessional loan for general budget support in Egypt. The programme targets increased fertiliser savings through improved distribution and more efficient use.",
+    "evidence_kind": "independently_verified_primary_source_summary"
+   }
+  ],
+  "reason": "Domestic fertiliser and gas feedstock mechanism, relevant to Egyptian oil and gas trade coverage."
+ },
+ {
+  "id": "web-107b8dd203b4bc2aa8df",
+  "expected": "018efd5c470e9448a82bafc3eef002ed21e4d20a7ce6bf8dd3ae3a092776aaf1",
+  "route": "Law firm client/business contact, not an editorial publication.",
+  "routeStatus": "EXCLUDED_ROUTE"
+ },
+ {
+  "id": "web-2fc695ed6d33b1a19394",
+  "expected": "64eb8dcfb6519e7d6d53ba95ab9d10e17b2d23b8708355626807b16ae3756173",
+  "route": "The named Energy Magazine has no verified editorial route at the saved generic publisher mailbox.",
+  "routeStatus": "EXCLUDED_ROUTE"
+ },
+ {
+  "id": "web-380fbc5d433d8ef28b21",
+  "expected": "d9709c6bbd8d49a799bb2277d6cca1536768b03db4b79b160868d4b079b9265f",
+  "route": "AIIB institutional communications, not independent publisher submission.",
+  "routeStatus": "EXCLUDED_ROUTE"
+ },
+ {
+  "id": "web-7eff5ce400e738f895eb",
+  "expected": "aeddb8bcb1f7fcb3a6ae1acaf914813d43cb36769e821b59de9b3c43af489637",
+  "route": "The publication covers bioenergy and its associated markets; the road concession contains no demonstrated bioenergy connection.",
+  "routeStatus": "EXCLUDED_FIT"
+ },
+ {
+  "id": "web-88e37594305568f2b08d",
+  "expected": "43f3463cf332c87d86f6b1d9e602f69896471dcb3d25cf526f9fcd2f287bdc56",
+  "route": "Membership contact, not editorial submission.",
+  "routeStatus": "EXCLUDED_ROUTE"
+ },
+ {
+  "id": "web-9963469c95a76b59ee76",
+  "expected": "1d6acbef426db3efae1a15f8edb7990cd3e3131b8995ec63fc4817e428608578",
+  "route": "Events mailbox; previously excluded by owner.",
+  "routeStatus": "EXCLUDED_ROUTE"
+ },
+ {
+  "id": "web-bf1b645045279be22a45",
+  "expected": "fcf2fd6bf54ecab470b56f12fda1dbe691423b0935b27abdc0664a744b36ceca",
+  "route": "Solar Power World explicitly serves US solar installers and contractors; no demonstrated direct US market connection to the Bolivia financing legislation.",
+  "routeStatus": "EXCLUDED_FIT"
+ },
+ {
+  "id": "web-ca756f841c4c84a65b46",
+  "expected": "ea0f0e8fe017a9a9a0335a78434d3064fef21ac22c3788d8d181a703260d4c9d",
+  "route": "This TXF address is published for commercial access and subscription enquiries, not editorial submissions.",
+  "routeStatus": "EXCLUDED_ROUTE"
+ },
+ {
+  "id": "web-efe140782d41765f9c4c",
+  "expected": "cf024bd6a410d9167fe02398d4792db441996713c7a663300a9f2b9a3935bca9",
+  "route": "Institutional press enquiries, not independent editorial submission.",
+  "routeStatus": "EXCLUDED_ROUTE"
+ },
+ {
+  "id": "web-f0bf4294532eb166fc21",
+  "expected": "1251f101387d2d754c0d86e57b5d09283649aa01e847f382a80466f33d9e3c75",
+  "route": "Generic association contact, not verified editorial submission.",
+  "routeStatus": "EXCLUDED_ROUTE"
+ }
+];
 export async function applyCleanDec18({workspace,plan,initial,onComplete=async()=>{}}){
- const campaignId=plan.id,tag=cleanOwnerTag;
- if(campaignId!==replayPlans[0].id||initial.scan?.snapshot_date!=='2026-12-18')return {status:'OUT_OF_SCOPE'};
+ const campaignId=plan.id,is19=campaignId===replayPlans[1].id,tag=is19?clean19Tag:cleanOwnerTag,cleanItems=is19?clean19Items:cleanOwnerItems;
+ if(!replayPlans.some(p=>p.id===campaignId&&p.date===initial.scan?.snapshot_date))return {status:'OUT_OF_SCOPE'};
  if(initial.owner_review_replays?.[tag]?.completed_at)return {status:'ALREADY_CLEANED'};
- await workspace.mutate(campaignId,s=>{((s.owner_review_replays??={})[tag]??={items:{},started_at:new Date().toISOString(),expected_count:cleanOwnerItems.length,replay_tag:tag});});
- for(const item of cleanOwnerItems){
-  const {id,expected,route,routeStatus,subject,body,claims,reason}=item;
+ await workspace.mutate(campaignId,s=>{((s.owner_review_replays??={})[tag]??={items:{},started_at:new Date().toISOString(),expected_count:cleanItems.length,replay_tag:tag});});
+ for(const item of cleanItems){
+  const {id,expected:originalExpected,route,routeStatus,subject,body,claims,reason}=item;
   const state=(await workspace.adapter.read(campaignId)).value;
+  // Accept only the independently inspected historical version, or the exact saved output of the authorised performance run. Never overwrite an owner's later edit or decision.
+  const previous=is19?state.owner_review_replays?.['dec19-owner-performance-retest-20261219']?.items?.[id]:null;
+  const expected=previous?.before===originalExpected&&previous.after===state.assets[id]?.fingerprint?previous.after:originalExpected;
   if(state.owner_review_replays[tag].items[id])continue;
   const commit=options=>commitReplayItem({workspace,campaignId,id,expected,tag,...options});
   if(route||!currentEligible(state,id,expected)){await commit({route,routeStatus});continue;}
@@ -576,7 +833,7 @@ export async function applyCleanDec18({workspace,plan,initial,onComplete=async()
    professional_publication_quality:{status:'PASS',reason:'Concise reader-specific subject and article proposal in the publication language, with the existing fixed proposal identity and verified recipient.'}
   };
   const at=new Date().toISOString();
-  const rule_id=id==='web-067e3c1d6114b1670444'||id==='web-ab49ec778314099e0fc3'||id==='web-bde94c58ea73370633c7'?'learn-destination-fit':'learn-causal-originality';
+  const rule_id=is19?(['web-9532986bdfe06dcb3fc1','web-34517b6897d0567d1c65','web-7f723edc3c3f3d80fac8','web-cf33d4b5562dc9bfc1f3','web-5ed63727d43549481001'].includes(id)?'learn-source-precision':'learn-causal-originality'):id==='web-067e3c1d6114b1670444'||id==='web-ab49ec778314099e0fc3'||id==='web-bde94c58ea73370633c7'?'learn-destination-fit':'learn-causal-originality';
   const events=[{id:fingerprint([tag,id,expected,fp,rule_id]),rule_id,campaign_id:campaignId,asset_id:id,before_fingerprint:expected,saved_fingerprint:fp,field:'body',reason,observed_at:at}];
   const record={status:'READY',action:'REVISE',after:fp,assessed_fingerprint:fp,before:expected,criteria,claims,sources:[...new Set(claims.map(c=>c.url))],reason,at,learning_events:events,learning_outcome:'CORRECTED_DEFICIENCIES'};
   const next={asset,fingerprint:fp};
@@ -599,7 +856,9 @@ export async function replayCampaign({workspace,pool,plan,askFor,correspondence,
  const lock=await pool.connect();
  const onLockError=()=>{};lock.on?.('error',onLockError);
  try{
-  const result=await lock.query('SELECT pg_try_advisory_lock(hashtext($1)) AS ok',[replayTag+':'+plan.id]);
+  let result=await lock.query('SELECT pg_try_advisory_lock(hashtext($1)) AS ok',[replayTag+':'+plan.id]);
+  // A retiring deployment may still hold the existing historical replay lock. Wait briefly, without concurrent writes or provider calls.
+  for(let attempt=0;!result.rows[0].ok&&attempt<6;attempt++){await new Promise(resolve=>setTimeout(resolve,10000));result=await lock.query('SELECT pg_try_advisory_lock(hashtext($1)) AS ok',[replayTag+':'+plan.id]);}
   if(!result.rows[0].ok)return {status:'IN_PROGRESS'};
   const initial=(await workspace.adapter.read(plan.id))?.value;
   if(initial?.scan?.snapshot_date!==plan.date||initial.phase!=='PUBLICATION_REVIEW')return {status:'CAMPAIGN_NOT_READY'};
@@ -609,7 +868,14 @@ export async function replayCampaign({workspace,pool,plan,askFor,correspondence,
    if(plan.id===replayPlans[0].id&&!initial.owner_review_replays?.[reprocessTag]?.completed_at)return await reprocessDec18({workspace,pool,plan,askFor,correspondence,onComplete,initial});
    if(plan.id===replayPlans[0].id&&!initial.owner_review_replays?.[cleanOwnerTag]?.completed_at)return await applyCleanDec18({workspace,plan,initial,onComplete});
    if(plan.id===replayPlans[0].id&&!initial.owner_review_replays?.['dec18-performance-retest-20261219']?.completed_at)return await reprocessDec18({workspace,pool,plan,askFor,correspondence,initial,tag:'dec18-performance-retest-20261219',selectedIds:['web-ab49ec778314099e0fc3','web-c03197ed018abe79a039'],dryRun:true});
-   if(plan.id===replayPlans[1].id&&!initial.owner_review_replays?.['dec19-owner-performance-retest-20261219']?.completed_at)return await reprocessDec18({workspace,pool,plan,askFor,correspondence,onComplete,initial,tag:'dec19-owner-performance-retest-20261219'});
+   if(plan.id===replayPlans[0].id&&!initial.owner_review_replays?.['dec18-source-retest-20261219']?.completed_at)return await reprocessDec18({workspace,pool,plan,askFor,correspondence,initial,tag:'dec18-source-retest-20261219',selectedIds:['web-c03197ed018abe79a039'],dryRun:true});
+   if(plan.id===replayPlans[1].id){
+    if(!initial.owner_review_replays?.[clean19Tag]?.completed_at){
+      await applyCleanDec18({workspace,plan,initial,onComplete});
+      const after=(await workspace.adapter.read(plan.id)).value;
+      if(!after.owner_review_replays?.['dec19-source-performance-retest-20261219']?.completed_at)return await reprocessDec18({workspace,pool,plan,askFor,correspondence,initial:after,tag:'dec19-source-performance-retest-20261219',selectedIds:['web-9532986bdfe06dcb3fc1','web-cf33d4b5562dc9bfc1f3'],dryRun:true});
+    }else if(!initial.owner_review_replays?.['dec19-source-performance-retest-20261219']?.completed_at)return await reprocessDec18({workspace,pool,plan,askFor,correspondence,initial,tag:'dec19-source-performance-retest-20261219',selectedIds:['web-9532986bdfe06dcb3fc1','web-cf33d4b5562dc9bfc1f3'],dryRun:true});
+   }
    return {status:'ALREADY_COMPLETE'};
   }
   const ids=Object.keys(initial.assets).filter(id=>initial.assets[id].asset.kind==='EMAIL').sort();

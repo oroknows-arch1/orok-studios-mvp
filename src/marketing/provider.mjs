@@ -71,7 +71,7 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
     const limits={pitch:30,'proposal-verification':61,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':2};
     // Only the two owner-authorized historical replay campaigns receive a bounded extra review allowance. Financial caps remain unchanged.
     if((campaignId==='v3-2a51316985e44d207504a381508185ac'&&reviewReplayLimit===37)||(campaignId==='v3-a9f3c7708e0476a4f0d7dcbe746d1470'&&reviewReplayLimit===38))limits['proposal-verification']=reviewReplayLimit;
-    if(['v3-2a51316985e44d207504a381508185ac','v3-a9f3c7708e0476a4f0d7dcbe746d1470'].includes(campaignId)&&[53,55].includes(reviewReplayLimit)){limits['proposal-verification']=reviewReplayLimit;limits.pitch=37;}
+    if(['v3-2a51316985e44d207504a381508185ac','v3-a9f3c7708e0476a4f0d7dcbe746d1470'].includes(campaignId)&&[53,55,58].includes(reviewReplayLimit)){limits['proposal-verification']=reviewReplayLimit;limits.pitch=reviewReplayLimit===58?39:37;}
     const outputLimit=kind==='proposal-verification'?(data.kind==='X'?3600:2600):4000;
     const search=kind==='outlet-research';
     const matching=search||kind==='outlet-assessment';
@@ -154,6 +154,13 @@ function verifiedDirectoryEntry(record){
 // Authoritative publisher self-descriptions/coverage recovered during the approved December investigation.
  // Legacy directory relationships are generated descriptions, not proof of remit.
  const observedPublisherCoverage={
+  'web-34517b6897d0567d1c65':{readership:'Sub-Saharan African entrepreneurs, SMEs, founders, investors and ecosystem operators.',coverage_url:'https://dailyentrepreneur.co.za/contact/'},
+  'web-4fe1ea184afb54885d7c':{readership:'Pipeline and gas transport professionals; midstream and distribution infrastructure.',coverage_url:'https://www.pgjonline.com/pages/about-pipeline-gas-journal'},
+  'web-bf1b645045279be22a45':{readership:'US solar contractors, installers, EPCs and developers; explicitly US market focused.',coverage_url:'https://www.solarpowerworldonline.com/contact-us/'},
+  'web-7eff5ce400e738f895eb':{readership:'Bioenergy and associated renewable fuel, feedstock and energy transition markets.',coverage_url:'https://bioenergybusiness.com/about-us/'},
+  'web-5ed63727d43549481001':{readership:'Asia-Pacific development policy and practical transferable solutions; explicitly welcomes contributors from other regions.',coverage_url:'https://development.asia/about'},
+  'web-a69cde3f3ba0ba9e111c':{readership:'Ecuador domestic general news and economy readers.',language:'Spanish',coverage_url:'https://www.primicias.ec/quienes-somos/'},
+
   'web-678ac37567d5b50cd3ae':{readership:'International mining professionals, from executives to equipment operators. The publisher is an institute of mining, metallurgy and petroleum; the magazine identifies its readership as mining professionals.',coverage_url:'https://magazine.cim.org/en/about-the-magazine/'},
   'web-067e3c1d6114b1670444':{readership:'Mining industry professionals and investors; published direct coverage of Chilean mining permits.',coverage_url:'https://www.northernminer.com/news/chile-targets-faster-permits-to-unlock-100b-pipeline/1003890176/'}
  };
