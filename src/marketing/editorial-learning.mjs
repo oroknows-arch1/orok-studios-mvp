@@ -1,11 +1,11 @@
 import {createHash} from 'node:crypto';
 // Transferable craft rules are not facts about another project. Never treat historic advice as current evidence.
 export const ruleCatalog=[
- {id:'learn-finance-scope-stage',subjects:['financing','investment','loan','debt','bond','guarantee'],guidance:'Distinguish the total programme or debt issuance from a lender share and specific project cost; distinguish approval, commitment, signature, financial close, disbursement and implementation. Use exact source qualifiers.'},
+ {id:'learn-finance-scope-stage',subjects:['financing','investment','loan','debt','bond','guarantee'],guidance:'Distinguish the total programme or debt issuance from a lender share and specific project cost; distinguish approval, commitment, signature, financial close, disbursement and implementation. Use exact source qualifiers in both subject and body; a quantity with a maximum is not an exact contracted or delivered amount.'},
  {id:'learn-physical-scope-sequence',subjects:['infrastructure','construction','energy','pipeline','airport'],guidance:'Separate new assets from reused assets, scope from capacity, planned from operational, and each construction or handover phase. Do not infer one phase from another.'},
  {id:'learn-source-precision',subjects:['evidence','dates','figures','source'],guidance:'Read the attributable current source for dates, figures, named parties, and exact factual premises. Never infer absence from silence, create factual claims from missing evidence, invent excerpts or assert a generic source summary proves more than it says.'},
  {id:'learn-destination-fit',subjects:['publisher','editorial','mining','industry'],guidance:'Match the actual readership and verified editorial channel, not a superficially related industry. Do not manufacture a cross-sector connection to fill a quota. Use the outlet language and a concise professional pitch.'},
- {id:'learn-causal-originality',subjects:['commercial','industry','supply chain','market'],guidance:'Identify one concrete, original commercial mechanism, who buys, supplies or bears its consequences, and how it changes the reader’s understanding. Use hypotheses as investigative opportunities; do not make a list of missing information the article angle.'}
+ {id:'learn-causal-originality',subjects:['commercial','industry','supply chain','market'],guidance:'Identify one concrete, original commercial mechanism, who buys, supplies or bears its consequences, and how it changes the reader’s understanding. Use hypotheses as investigative opportunities; do not make a list of missing information the article angle. A financing instrument covering assets in different countries does not establish an operational dependency between them.'}
 ];
 const knownRoutes={
  'info@publish-industry.net':'Generic publisher business mailbox; no verified editorial route for the named Energy Magazine.',
@@ -193,5 +193,20 @@ export async function retainObservedProductionFailures(adapter){
  if(excluded?.fingerprint&&reason?.includes('Northern Miner'))events.push({id:createHash('sha256').update('false-exclusion-northern-miner-20261219').digest('hex'),
   campaign_id:campaign,asset_id:'web-067e3c1d6114b1670444',rule_id:'learn-destination-fit',field:'subject',before_fingerprint:excluded.fingerprint,saved_fingerprint:excluded.fingerprint,
   reason:'The Northern Miner excluded for supposed lack of Chilean mining-permit relevance, yet covered precisely this reform in April 2026: https://www.northernminer.com/news/chile-targets-faster-permits-to-unlock-100b-pipeline/1003890176/. Check actual coverage, not generated geographic generalisations.',outcome:'FAILED_APPLICATION',observed_at:'2026-12-19T11:00:00Z'});
+ // The pre-repair autonomous 19 December run falsely passed the actual owner-facing
+ // versions below. Preserve these observed failures against the exact historical and corrected assets.
+ const c19='v3-a9f3c7708e0476a4f0d7dcbe746d1470';
+ const s19=(await adapter.read(c19))?.value;
+ const actual19=[
+  ['web-9532986bdfe06dcb3fc1','learn-source-precision','subject','700 MW PPA','The automated pitch dropped the supply ceiling in its headline and conflated separately announced power assets. The repaired source retest separated dates, but still omitted up to in its subject. Read the official release; preserve contractual limits in every field.'],
+  ['web-34517b6897d0567d1c65','learn-finance-scope-stage','subject','$50m follow-on facility','EAAIF offered a facility of up to USD 50 million, not an exact USD 50 million commitment to each project. Preserve the facility ceiling and distinguish the portfolio from individual project finance.'],
+  ['web-5ed63727d43549481001','learn-source-precision','body','conditioning budget support on digital payments','ADF supports replacing cash beneficiary contributions with digital payments; the source does not say the grant itself is paid directly to farmers or conditioned on this specific disbursement.']
+ ];
+ for(const [asset_id,rule_id,field,span,reason] of actual19){
+  const prior=s19?.owner_review_replays?.['dec19-owner-performance-retest-20261219']?.items?.[asset_id];
+  const corrected=s19?.assets?.[asset_id];const history=(s19?.editorial_versions?.[asset_id]??[]).find(e=>e.fingerprint===prior?.after&&e.asset?.[field]?.includes(span));
+  if(!history?.fingerprint||!corrected?.fingerprint)continue;
+  events.push({id:createHash('sha256').update(JSON.stringify(['false-pass-19-december-verified',asset_id,history.fingerprint,rule_id])).digest('hex'),campaign_id:c19,asset_id,rule_id,field,before_fingerprint:history.fingerprint,saved_fingerprint:corrected.fingerprint,reason,outcome:'FAILED_APPLICATION',observed_at:'2026-12-19T12:13:25Z'});
+ }
  return retainEditorialLearning(adapter,events);
 }

@@ -80,7 +80,9 @@ function quantitativeMentions(text){
   n*=scale;
   const currency=/€|EUR/i.test(prefix)?'EUR':/Rp|IDR/i.test(prefix)?'IDR':/GBP|£/i.test(prefix)?'GBP':/AUD|A\$/i.test(prefix)?'AUD':/CAD/i.test(prefix)?'CAD':/USD|US\$|\$/i.test(prefix)?'USD':null;
   const category=currency||scale!==1?'money':/^(?:MW|GW|MWh|GWh|MTA|Mtpa|km)/i.test(suffix)?suffix.toLowerCase().replace(/^mta$/,'mtpa'):/percent|por ciento|%/i.test(suffix)?'percent':/jobs|workers|empleos|trabajadores|puestos de trabajo|pekerja|tenaga kerja|lapangan kerja/i.test(suffix)?'jobs':/years?|años?/i.test(suffix)?'years':/authori[sz]ations?|permisos|permits/i.test(suffix)?'permits':'other';
-  out.push({raw,value:n,category,currency});
+  const prior=String(text??'').slice(Math.max(0,hit.index-35),hit.index).trimEnd().toLowerCase();
+  const qualifier=/(?:\bup to|\bhasta|\bhingga|\bat most)\s*$/iu.test(prior)?'MAX':/(?:\bat least|\bal menos|\bminimum of)\s*$/iu.test(prior)?'MIN':/(?:\bmore than|\bmás de|\bover)\s*$/iu.test(prior)?'MORE':/(?:\bapproximately|\babout|\baround|\broughly|\bappr[oó]ximately|\baproximadamente|\bcerca de|\bsekitar)\s*$/iu.test(prior)?'APPROX':null;
+  out.push({raw,value:n,category,currency,qualifier});
  }
  return out;
 }
@@ -89,6 +91,13 @@ export function emailJudgementIssues(copy,claims,language){
  const issues=[];
  for(const field of ['subject','body'])for(const q of quantitativeMentions(copy[field])){
   if(!claims.some(c=>textHasQuantity(c.claim,q)&&textHasQuantity(c.quote,q)))issues.push({rule_id:'learn-source-precision',field,before:q.raw,reason:'Final numerical premise omitted from the supported claim inventory or its exact evidence: '+q.raw});
+  else {
+   // The amount and its limit are a single factual premise. Do not let a bare number in
+   // a subject line pass simply because the body or a claim preserves the source qualifier.
+   const matched=claims.flatMap(c=>textHasQuantity(c.claim,q)?quantitativeMentions(c.quote).filter(v=>v.category===q.category&&(!v.currency||!q.currency||v.currency===q.currency)&&Math.abs(v.value-q.value)<=Math.max(0.000001,Math.abs(q.value)*1e-9)):[]);
+   const bounds=[...new Set(matched.map(v=>v.qualifier).filter(v=>v==='MAX'||v==='MIN'||v==='MORE'))];
+   if(bounds.length===1&&q.qualifier!==bounds[0])issues.push({rule_id:'learn-source-precision',field,before:q.raw,reason:'The supporting evidence qualifies this quantity as '+bounds[0]+'; the exact subject/body must preserve that source scope rather than present a bare or different number: '+q.raw});
+  }
  }
  // Apply the existing professional-quality rule to the actual copy, not to the model's self assessment.
  // The observed production/import distinction is not a synonym; an investigative import-substitution
