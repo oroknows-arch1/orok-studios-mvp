@@ -5,7 +5,7 @@ import {renderXGraphic} from './x-graphic.mjs';
 
 // One bounded real-provider test on a saved, signed Scanner publication.
 // A distinct non-campaign key is deliberately outside all owner/distribution routes.
-export const liveXProofId='testing-room:live-x-writing-check:2026-12-19-v4';
+export const liveXProofId='testing-room:live-x-writing-check:2026-12-19-v5';
 export const sourceCampaignId='v3-a9f3c7708e0476a4f0d7dcbe746d1470';
 const recordIds=[
   'singapore-sembcorp-micron-power-2026',
