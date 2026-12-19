@@ -876,6 +876,12 @@ export async function replayCampaign({workspace,pool,plan,askFor,correspondence,
       if(!after.owner_review_replays?.['dec19-source-performance-retest-20261219']?.completed_at)return await reprocessDec18({workspace,pool,plan,askFor,correspondence,initial:after,tag:'dec19-source-performance-retest-20261219',selectedIds:['web-9532986bdfe06dcb3fc1','web-cf33d4b5562dc9bfc1f3'],dryRun:true});
     }else if(!initial.owner_review_replays?.['dec19-source-performance-retest-20261219']?.completed_at)return await reprocessDec18({workspace,pool,plan,askFor,correspondence,initial,tag:'dec19-source-performance-retest-20261219',selectedIds:['web-9532986bdfe06dcb3fc1','web-cf33d4b5562dc9bfc1f3'],dryRun:true});
    }
+   // Owner-authorised demonstration after the quantity-scope repair. Use the existing
+   // writer/matcher/editor on retained discoveries; never replace or distribute the live drafts.
+   if(plan.id===replayPlans[0].id&&!initial.owner_review_replays?.['dec18-final-demonstration-20261219']?.completed_at)
+    return await reprocessDec18({workspace,pool,plan,askFor,correspondence,initial,tag:'dec18-final-demonstration-20261219',selectedIds:['web-c03197ed018abe79a039'],dryRun:true});
+   if(plan.id===replayPlans[1].id&&!initial.owner_review_replays?.['dec19-final-demonstration-20261219']?.completed_at)
+    return await reprocessDec18({workspace,pool,plan,askFor,correspondence,initial,tag:'dec19-final-demonstration-20261219',selectedIds:['web-34517b6897d0567d1c65','web-5ed63727d43549481001','web-9532986bdfe06dcb3fc1'],dryRun:true});
    return {status:'ALREADY_COMPLETE'};
   }
   const ids=Object.keys(initial.assets).filter(id=>initial.assets[id].asset.kind==='EMAIL').sort();
