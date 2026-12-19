@@ -2,7 +2,7 @@ import {Workspace,fingerprint} from '../../vendor/emradar-v3-authoritative/clean
 import {scannerFormation,draftPitch} from '../../vendor/emradar-v3-authoritative/clean/research.js';
 import {reviewProposals} from './proposal-review.mjs';
 import {enrichEditorialInput,retainEditorialLearning,routeReason} from './editorial-learning.mjs';
-import {matchingRecord,compactOutlet,directoryAssessmentInstructions} from './provider.mjs';
+import {matchingRecord,compactOutlet,editorialPublisherProfile,directoryAssessmentInstructions} from './provider.mjs';
 import {editorialSourceReader} from './source.mjs';
 import {passedXCriteria} from './x-criteria.mjs';
 
@@ -74,7 +74,7 @@ export async function commitReplayItem({workspace,campaignId,id,expected,staged,
 // Preserve all owner-facing drafts; test the same live matcher, writer and editorial instructions in memory.
 export async function diagnoseReplay({workspace,plan,askFor,initial}){
  const prior=initial.owner_review_replays?.[replayTag];
- if(prior?.diagnostic_v5?.completed_at)return {status:'DIAGNOSTIC_ALREADY_COMPLETE'};
+ if(prior?.diagnostic_v5?.interpretation_retest?.completed_at)return {status:'DIAGNOSTIC_ALREADY_COMPLETE'};
  const catalog=(await workspace.adapter.read('editorial-intelligence-library'))?.value?.lessons??[];
  const raw=askFor(plan.id,55);
  const readEditorialEvidence=editorialSourceReader();
@@ -83,7 +83,7 @@ export async function diagnoseReplay({workspace,plan,askFor,initial}){
   const input=enrichEditorialInput(kind,instructions+' Production fault retest 2026-12-19 v5.',data,catalog);
   return raw(kind,input.instructions,input.data);
  };
- const entry=initial.assets[plan.sample],outlet=initial.destinations.find(d=>d.id===plan.sample);
+ const entry=initial.assets[plan.sample],outlet=editorialPublisherProfile(plan.sample,initial.destinations.find(d=>d.id===plan.sample));
  const rec=entry&&recordFor(initial,entry.asset)[0];
  if(!entry||!outlet||!rec)return {status:'DIAGNOSTIC_SAMPLE_MISSING'};
  const save=async (key,value)=>workspace.mutate(plan.id,s=>{
@@ -91,13 +91,37 @@ export async function diagnoseReplay({workspace,plan,askFor,initial}){
   diag[key]=value;
  });
  let saved=prior.diagnostic_v5??{};
+ // Re-exercise the existing editor against the actual provider reply from the first live diagnostic.
+ // The prior false HOLD was caused by source-language interpretation, not missing research.
+ if(saved.completed_at){
+  const replies=Object.values(initial.research_calls??{}).filter(c=>c.kind==='proposal-verification'&&c.status==='COMPLETE'&&c.at>=saved.started_at&&c.result?.id===plan.sample&&c.result?.revised_body?.includes('20.9 billion')).sort((a,b)=>a.at.localeCompare(b.at));
+  const response=replies[0]?.result;
+  let original={status:'UNVERIFIED',reason:'ORIGINAL_DIAGNOSTIC_RESPONSE_MISSING'};
+  if(response){
+   const stage={id:plan.id,phase:'PUBLICATION_REVIEW',scan:initial.scan,assets:{[outlet.id]:entry},destinations:[outlet],
+    preparation_input:{document:{records:[rec]}},decisions:{},deliveries:{},events:[]};
+   const isolated=stageWorkspace(workspace,stage);
+   const reviewed=await reviewProposals({state:stage,workspace:isolated,readEvidence:readEditorialEvidence,ask:async()=>response,correspondence:async()=>[],invite:async()=>{}});
+   original={status:reviewed.editorial_review[outlet.id]?.status,reason:reviewed.editorial_review[outlet.id]?.reason,subject:reviewed.assets[outlet.id].asset.subject,body:reviewed.assets[outlet.id].asset.body,claims:reviewed.editorial_review[outlet.id]?.claims??[],provider_calls:0};
+  }
+  // The prior directory row had no source-backed readership. Reuse the existing matcher once
+  // with the independently recovered actual publisher profile, not historical generated fit.
+  let matching;
+  try{const candidates=[outlet,...initial.destinations.filter(d=>d.id!==outlet.id&&d.record_id===outlet.record_id&&!routeReason({to:d.contact?.email},d)).slice(0,2).map(d=>editorialPublisherProfile(d.id,d))];
+   const result=await ask('outlet-assessment',directoryAssessmentInstructions+' Use the stated publisher readership from its authoritative profile. A petroleum institute name does not establish petroleum or LNG readership for its magazine.',
+    {discovery:matchingRecord(scannerFormation(rec)),directory:candidates.map(d=>compactOutlet(d.id,d)),publisher_profile_retest:'verified-remit-20261219'});
+   matching={status:result.status,matches:result.matches??[]};
+  }catch(e){matching={status:'UNVERIFIED',reason:e.message};}
+  await save('interpretation_retest',{completed_at:new Date().toISOString(),original,matching});
+  return {status:'DIAGNOSTIC_INTERPRETATION_RETEST_COMPLETE',campaignId:plan.id,original:original.status,matching:matching.status};
+ }
  const step=async(key,fn)=>{
   if(saved[key])return saved[key];
   let result;
   try{result=await fn();}catch(e){result={status:'UNVERIFIED',reason:/^[A-Z0-9_]+$/.test(e.message)?e.message:'DIAGNOSTIC_FAILED'};}
   await save(key,result);saved={...saved,[key]:result};return result;
  };
- const candidates=[outlet,...initial.destinations.filter(d=>d.id!==outlet.id&&d.record_id===outlet.record_id&&!routeReason({to:d.contact?.email},d)).slice(0,2)];
+ const candidates=[outlet,...initial.destinations.filter(d=>d.id!==outlet.id&&d.record_id===outlet.record_id&&!routeReason({to:d.contact?.email},d)).slice(0,2).map(d=>editorialPublisherProfile(d.id,d))];
  const formation=scannerFormation(rec);
  const matched=await step('intelligence',async()=>{
   const result=await ask('outlet-assessment',directoryAssessmentInstructions,{discovery:matchingRecord(formation),directory:candidates.map(d=>compactOutlet(d.id,{...d,readership:d.directory_readership??d.readership}))});
@@ -158,7 +182,7 @@ export async function reprocessDec18({workspace,pool,plan,askFor,correspondence,
  // Existing directory records provide the actual remit/contact context, not the historical generated fit.
  let directory=new Map();
  try{const {rows}=await pool.query('SELECT outlet_id,record FROM v3_outlet_directory WHERE outlet_id=ANY($1::text[])',[ids]);directory=new Map(rows.map(x=>[x.outlet_id,x.record]));}catch{}
- const profile=outlet=>{if(!outlet)return outlet;const saved=directory.get(outlet.id);return saved?{...outlet,...saved,id:outlet.id,record_id:outlet.record_id,contact:{...saved.contact,...outlet.contact,email:outlet.contact.email}}:outlet;};
+ const profile=outlet=>{if(!outlet)return outlet;const saved=directory.get(outlet.id);return editorialPublisherProfile(outlet.id,saved?{...outlet,...saved,id:outlet.id,record_id:outlet.record_id,contact:{...saved.contact,...outlet.contact,email:outlet.contact.email}}:outlet);};
  const remember=async(id,result)=>workspace.mutate(campaignId,s=>{s.owner_review_replays[tag].items[id]??={...result,at:new Date().toISOString()};});
  const saveMatch=async(recordId,result)=>workspace.mutate(campaignId,s=>{s.owner_review_replays[tag].matches[recordId]??=result;});
  for(const id of ids){
@@ -228,7 +252,7 @@ export async function replayCampaign({workspace,pool,plan,askFor,correspondence,
   const initial=(await workspace.adapter.read(plan.id))?.value;
   if(initial?.scan?.snapshot_date!==plan.date||initial.phase!=='PUBLICATION_REVIEW')return {status:'CAMPAIGN_NOT_READY'};
   if(initial.owner_review_replays?.[replayTag]?.completed_at){
-   if(plan.id===replayPlans[0].id&&initial.owner_review_replays?.[reprocessTag]?.completed_at&&!initial.owner_review_replays[replayTag].diagnostic_v5?.completed_at)
+   if(plan.id===replayPlans[0].id&&initial.owner_review_replays?.[reprocessTag]?.completed_at&&!initial.owner_review_replays[replayTag].diagnostic_v5?.interpretation_retest?.completed_at)
     return await diagnoseReplay({workspace,plan:{...plan,sample:'web-678ac37567d5b50cd3ae'},askFor,initial});
    if(plan.id===replayPlans[0].id&&!initial.owner_review_replays?.[reprocessTag]?.completed_at)return await reprocessDec18({workspace,pool,plan,askFor,correspondence,onComplete,initial});
    return {status:'ALREADY_COMPLETE'};

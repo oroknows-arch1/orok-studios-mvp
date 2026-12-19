@@ -151,18 +151,29 @@ function verifiedDirectoryEntry(record){
     /^https:\/\//i.test(contact.source_url??'')&&/^[a-f0-9]{64}$/i.test(contact.page_sha256??'');
 }
 
-export function compactOutlet(id,r){
+// Authoritative publisher self-descriptions/coverage recovered during the approved December investigation.
+ // Legacy directory relationships are generated descriptions, not proof of remit.
+ const observedPublisherCoverage={
+  'web-678ac37567d5b50cd3ae':{readership:'International mining professionals, from executives to equipment operators. The publisher is an institute of mining, metallurgy and petroleum; the magazine identifies its readership as mining professionals.',coverage_url:'https://magazine.cim.org/en/about-the-magazine/'},
+  'web-067e3c1d6114b1670444':{readership:'Mining industry professionals and investors; published direct coverage of Chilean mining permits.',coverage_url:'https://www.northernminer.com/news/chile-targets-faster-permits-to-unlock-100b-pipeline/1003890176/'}
+ };
+ export function editorialPublisherProfile(id,r){
+  return {...r,...observedPublisherCoverage[id]};
+ }
+ export function compactOutlet(id,r){
+  r=editorialPublisherProfile(id,r);
+
   return {id,name:short(r.name,120),website:short(r.website,180),type:short(r.publication_type,64),
     editorial_contact_role:short(r.contact?.role,160),
     readership:short(r.readership,200),language:short(r.language,32),
-    coverage:short(r.relationship?.reason??r.relationship,300),coverage_url:short(r.coverage_url,350),contact_source_context:short(r.contact?.source_context,350)};
+    prior_generated_fit_not_evidence:short(r.relationship?.reason??r.relationship,300),coverage_url:short(r.coverage_url,350),contact_source_context:short(r.contact?.source_context,350)};
 }
 function shortlist(rows,record){
   const location=words(record.location);
   const topics=words([record.theme,record.causal_chain?.industries,record.causal_chain?.bottleneck_or_scarcity]);
   return rows.map(({outlet_id:id,record:r})=>{
     const outlet=compactOutlet(id,r);
-    const coverage=words([outlet.name,outlet.website,outlet.readership,outlet.coverage]);
+    const coverage=words([outlet.name,outlet.website,outlet.readership,outlet.prior_generated_fit_not_evidence]);
     const score=6*overlap(location,coverage)+3*overlap(topics,coverage)+
       Math.min(2,overlap(topics,words(r.relationship?.industries)));
     return {outlet,score};
@@ -195,8 +206,8 @@ export async function createOutletMatcher({pool,ask,read=readSource}){
   let directory;
   const coverageCache=new Map();
   async function actualCoverage(outlet,record){
-    if(!outlet.coverage_url)return outlet;
-    const url=outlet.coverage_url;
+    const url=outlet.coverage_url||outlet.website;
+    if(!url)return outlet;
     try{
       if(!sameHost(new URL(outlet.website),new URL(url)))return outlet;
       if(!coverageCache.has(url))coverageCache.set(url,read(url,{samePublisher:true}).catch(()=>'')); 
@@ -223,6 +234,7 @@ export async function createOutletMatcher({pool,ask,read=readSource}){
     return !rows.length;
   }
   function destination(row,m,f){
+    row=editorialPublisherProfile(row.id,row);
     return {...row,record_id:f.record_id,directory_readership:row.readership,readership:row.readership||short(m.readership,350),fit:short(m.fit,350),
       language:row.language??short(m.language,32),angle:short(m.angle,500)};
   }

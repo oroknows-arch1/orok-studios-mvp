@@ -169,3 +169,12 @@ test('false pass is learned even when no correction exists, with idempotent hist
  assert.equal(lib.lessons.find(l=>l.id==='learn-source-precision').failed_applications,1);
  assert.match(enrichEditorialInput('pitch','old',{record:{theme:'Investment'}},lib.lessons).data.required_editorial_rules.find(l=>l.id==='learn-source-precision').failed_application.reason,/financial figure/);
 });
+
+import {editorialPublisherProfile} from '../src/marketing/provider.mjs';
+test('actual live multilingual ministry receipt supports the corrected amount and forecast rather than false hold',()=>{
+ const final={subject:'Masela LNG decision',body:'Total estimated investment of USD 20.9 billion, and projected to create up to 12,000 jobs at peak construction.'};
+ const claims=[{claim:'The Masela LNG project total estimated investment is USD 20.9 billion.',quote:'Masela merupakan salah satu investasi energi terbesar di Indonesia, dengan total investasi diperkirakan mencapai USD20,9 miliar atau sekitar Rp385 triliun.'},{claim:'Masela LNG is projected to create up to 12,000 jobs at peak construction.',quote:'Masela juga diproyeksikan menyerap hingga 12.000 pekerja pada puncak konstruksi, dengan fasilitas LNG di Pulau Yamdena, Kepulauan Tanimbar, Maluku.'}];
+ assert.deepEqual(emailJudgementIssues(final,claims,'English'),[]);
+ assert.ok(emailJudgementIssues({subject:'Masela',body:'Government-backed financing will support LNG.'},[],'English').some(x=>x.rule_id==='learn-finance-scope-stage'));
+ assert.match(editorialPublisherProfile('web-678ac37567d5b50cd3ae',{readership:'LNG financiers'}).readership,/mining professionals/);
+});

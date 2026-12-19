@@ -67,7 +67,7 @@ function decision(row,evidence,id){
 // Normalize quantity expressions rather than comparing raw typography. This catches omitted
 // figures while allowing the same amount expressed in Spanish or English, bn/m or full words.
 function quantitativeMentions(text){
- const pattern=/(?:\b(?:USD|US\$|EUR|GBP|AUD|A\$|CAD|Rp|IDR)\s*|[€£$]\s*)?\d+(?:[.,]\d+)*(?:[\s-]*(?:billion|billions|milliards?|millones?|mil millones|miliar|millardo|million|millions|trillion|triliun|bn|mn|Mtpa|MTA|MWh|GWh|MW|GW|km|tonnes?|tons?|percent|por ciento|%|years?|años?|jobs|workers|empleos|permisos|authori[sz]ations?|permits|m\b))?/giu;
+ const pattern=/(?:\b(?:USD|US\$|EUR|GBP|AUD|A\$|CAD|Rp|IDR)\s*|[€£$]\s*)?\d+(?:[.,]\d+)*(?:[\s-]*(?:billion|billions|milliards?|millones?|mil millones|miliar|millardo|million|millions|trillion|triliun|bn|mn|Mtpa|MTA|MWh|GWh|MW|GW|km|tonnes?|tons?|percent|por ciento|%|years?|años?|jobs|workers|empleos|trabajadores|puestos de trabajo|pekerja|tenaga kerja|lapangan kerja|permisos|authori[sz]ations?|permits|m\b))?/giu;
  const out=[];
  for(const hit of String(text??'').matchAll(pattern)){
   const raw=hit[0].trim(),number=raw.match(/\d+(?:[.,]\d+)*/)?.[0];if(!number)continue;
@@ -79,7 +79,7 @@ function quantitativeMentions(text){
   const scale=/^(?:mil millones|billion|billions|bn|miliar|millardo|milliard)/i.test(suffix)?1e9:/^(?:million|millions|millón|millones|mn|m$)/i.test(suffix)?1e6:/^(?:trillion|triliun)/i.test(suffix)?1e12:1;
   n*=scale;
   const currency=/€|EUR/i.test(prefix)?'EUR':/Rp|IDR/i.test(prefix)?'IDR':/GBP|£/i.test(prefix)?'GBP':/AUD|A\$/i.test(prefix)?'AUD':/CAD/i.test(prefix)?'CAD':/USD|US\$|\$/i.test(prefix)?'USD':null;
-  const category=currency||scale!==1?'money':/^(?:MW|GW|MWh|GWh|MTA|Mtpa|km)/i.test(suffix)?suffix.toLowerCase().replace(/^mta$/,'mtpa'):/percent|por ciento|%/i.test(suffix)?'percent':/jobs|workers|empleos/i.test(suffix)?'jobs':/years?|años?/i.test(suffix)?'years':/authori[sz]ations?|permisos|permits/i.test(suffix)?'permits':'other';
+  const category=currency||scale!==1?'money':/^(?:MW|GW|MWh|GWh|MTA|Mtpa|km)/i.test(suffix)?suffix.toLowerCase().replace(/^mta$/,'mtpa'):/percent|por ciento|%/i.test(suffix)?'percent':/jobs|workers|empleos|trabajadores|puestos de trabajo|pekerja|tenaga kerja|lapangan kerja/i.test(suffix)?'jobs':/years?|años?/i.test(suffix)?'years':/authori[sz]ations?|permisos|permits/i.test(suffix)?'permits':'other';
   out.push({raw,value:n,category,currency});
  }
  return out;
@@ -93,6 +93,9 @@ export function emailJudgementIssues(copy,claims,language){
  // Apply the existing professional-quality rule to the actual copy, not to the model's self assessment.
  // The observed production/import distinction is not a synonym; an investigative import-substitution
  // question can stay, but asserting the debt finances imports needs its own attributable evidence.
+ const backing=copy.body.match(/\bgovernment[- ](?:backed|funded|financed|guaranteed)\s+(?:project\s+)?(?:financ\w+|funding|debt|loans?)\b/iu);
+ if(backing&&!claims.some(c=>/\bgovernment[- ](?:backed|funded|financed|guaranteed)\b/i.test(c.claim)&&/\b(?:government|state)\b.{0,80}\b(?:fund|financ|guarantee|loan)\w*\b/i.test(c.quote)))
+  issues.push({rule_id:'learn-finance-scope-stage',field:'body',before:backing[0],reason:'Government facilitation or a requested investment decision is not government financing. Remove the funding implication unless supported.'});
  const importAssertion=copy.body.match(/\bfinanc(?:e[sd]?|ing)\s+(?:[\p{L}-]+\s+){0,3}imports\b/iu);
  if(importAssertion&&!claims.some(c=>/\bimports?\b/i.test(c.quote)&&/\bfinanc/i.test(c.claim)&&/\bimports?\b/i.test(c.claim)))
   issues.push({rule_id:'learn-finance-scope-stage',field:'body',before:importAssertion[0],reason:'Financing imports is a different factual purpose from financing production; identify exact supporting evidence or correct the premise.'});
