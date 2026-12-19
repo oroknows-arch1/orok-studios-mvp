@@ -85,3 +85,29 @@ test('actual source attribution added by editorial is learned even when the mode
  assert.ok(corrections.some(x=>x.rule_id==='learn-source-precision'&&x.inferred&&x.before===before.body&&x.after===after.body));
  assert.equal(observedCorrections(before,before,[]).length,0);
 });
+
+import {reprocessDec18,reprocessTag} from '../src/marketing/owner-review-replay-dec18-19.mjs';
+test('fresh reprocessing rematches, rewrites and reviews exact existing assets; excludes only unsuitable items and preserves decisions/X',async()=>{
+ const id='reprocess-fixture',record={id:'r',theme:'Etex debt',location:'Nigeria',status:'FORMING',evidence:[{fact:'EBRD participation of EUR 50 million.',url:'https://www.ebrd.com/home/work-with-us/projects/psd/57930.html'}],causal_chain:{}};
+ const entry=(destination_id,to,kind='EMAIL')=>{const asset={kind,to,campaign_id:id,destination_id,subject:'EUR 700 million from EBRD',body:'EBRD invests EUR 700 million.',formation_ids:['r'],review_status:'READY'};return {asset,fingerprint:fingerprint(asset)};};
+ const assets={a:entry('a','editor@example.com'),b:entry('b','support@finance.ng'),c:entry('c','editor2@example.com'),d:entry('d','editor3@example.com'),x:entry('x','x','X')};
+ const state={id,phase:'PUBLICATION_REVIEW',scan:{snapshot_date:'2026-12-18'},assets,destinations:['a','b','c','d'].map(k=>({id:k,name:k,record_id:'r',destination_class:'EDITORIAL_PUBLICATION',publication_verified:true,contact_verified:true,contact:{email:assets[k].asset.to,eligible:true}})),preparation_input:{document:{records:[record]}},decisions:{c:{authority:'OWNER',decision:'APPROVE',asset_sha256:assets.c.fingerprint}},deliveries:{},events:[],editorial_review:Object.fromEntries(Object.keys(assets).map(k=>[k,{status:'READY',after:assets[k].fingerprint}]))};
+ const adapter=memory({[id]:state,'editorial-intelligence-library':{lessons:[],receipts:[]}});
+ const workspace=new Workspace({adapter,formatEmail:a=>a,checkRecipient:()=>{},checkGraphic:()=>{}});
+ let calls=[],notifications=0;
+ const criteria=Object.fromEntries(['accuracy','substantiation','originality','professional_publication_quality'].map(k=>[k,{status:'PASS',reason:'Corrected and supported'}]));
+ const askFor=()=>async(kind,instructions,data)=>{calls.push(kind);assert.ok(data.required_editorial_rules.some(x=>x.id==='learn-finance-scope-stage'));assert.equal(data.reprocess_scope,reprocessTag);
+  if(kind==='outlet-assessment')return {status:'MATCHED',matches:[{directory_id:'a',angle:'How can this participation fund production?',fit:'Relevant',readership:'Manufacturers'},{directory_id:'d',angle:'Relevant',fit:'Relevant',readership:'Manufacturers'}]};
+  if(kind==='pitch'){if(data.outlet.name==='d')throw Error('RESEARCH_PROVIDER_UNAVAILABLE');return {skip:false,subject:'EUR 50m participation',body:'EBRD participation of EUR 50 million.',lesson_applications:[{lesson_id:'learn-finance-scope-stage',field:'body',excerpt:'EBRD participation of EUR 50 million.',reason:'Lender share distinguished'}]};}
+  return {id:data.id,status:'VERIFIED',reason:'Verified',criteria,revised_subject:'',revised_body:'',claims:[{id:'r:0',quote:'EBRD participation of EUR 50 million.',claim:'EUR 50 million participation'}],deficiencies:[]};
+ };
+ const args={workspace,pool:{query:async()=>({rows:[]})},plan:{id,date:'2026-12-18'},askFor,correspondence:async()=>[],onComplete:async(_,outcome)=>{notifications++;assert.equal(outcome.replay_tag,reprocessTag);},initial:state};
+ const result=await reprocessDec18(args);assert.equal(result.status,'REPROCESSED');assert.deepEqual(result.counts,{REVISED:1,EXCLUDED_ROUTE:1,SKIPPED_CHANGED_OR_DECIDED:1,REPLAY_UNVERIFIED:1});
+ const saved=(await adapter.read(id)).value;assert.deepEqual(saved.decisions,state.decisions);assert.equal(saved.assets.x.fingerprint,assets.x.fingerprint);
+ assert.equal(saved.assets.a.asset.subject,'EUR 50m participation');assert.equal(saved.editorial_review.a.assessed_fingerprint,saved.assets.a.fingerprint);
+ assert.equal(saved.editorial_review.d.status,'HOLD');assert.equal(saved.assets.d.fingerprint,assets.d.fingerprint);
+ assert.equal(saved.editorial_review.b.status,'EXCLUDED');assert.equal(saved.owner_review_replays[reprocessTag].items.a.writing_applications.length,1);
+ assert.equal(saved.editorial_versions.a[0].fingerprint,assets.a.fingerprint);
+ assert.deepEqual(calls,['outlet-assessment','pitch','proposal-verification','pitch']);assert.equal(notifications,1);
+ assert.equal((await reprocessDec18({...args,initial:saved})).status,'ALREADY_REPROCESSED');assert.equal(notifications,1);
+});

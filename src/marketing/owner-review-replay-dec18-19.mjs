@@ -6,6 +6,7 @@ import {matchingRecord,compactOutlet,directoryAssessmentInstructions} from './pr
 import {passedXCriteria} from './x-criteria.mjs';
 
 export const replayTag='dec18-19-learning-review-v1';
+export const reprocessTag='dec18-owner-approved-reprocess-20261219';
 export const replayPlans=[
  {id:'v3-2a51316985e44d207504a381508185ac',date:'2026-12-18',sample:'web-05b578e090febc0b71f5',limit:37},
  {id:'v3-a9f3c7708e0476a4f0d7dcbe746d1470',date:'2026-12-19',sample:'web-ca756f841c4c84a65b46',limit:38}
@@ -28,18 +29,18 @@ async function remember(workspace,campaignId,id,result){
   replay.items??={};replay.items[id]??={...result,at:new Date().toISOString()};
  });
 }
-export async function commitReplayItem({workspace,campaignId,id,expected,staged,captured,route}){
+export async function commitReplayItem({workspace,campaignId,id,expected,staged,captured,route,tag=replayTag,routeStatus='EXCLUDED_ROUTE',freshEntry,outlet,applications=[],holdFailure=false}){
  return workspace.mutate(campaignId,s=>{
-  const replay=((s.owner_review_replays??={})[replayTag]??={items:{}});
+  const replay=((s.owner_review_replays??={})[tag]??={items:{}});
   replay.items??={};if(replay.items[id])return;
   const set=(result)=>{replay.items[id]={...result,at:new Date().toISOString()};};
   if(!currentEligible(s,id,expected))return set({status:'SKIPPED_CHANGED_OR_DECIDED'});
   const old=s.assets[id],oldReview=s.editorial_review?.[id];
-  const batchId=replayTag+'-'+fingerprint([id,expected]);
+  const batchId=tag+'-'+fingerprint([id,expected]);
   if(route){
    const r={batchId,action:'EXCLUDE',status:'EXCLUDED',reason:route,before:expected,after:expected,at:new Date().toISOString(),sources:[]};
    (s.editorial_review??={})[id]=r;((s.editorial_history??={})[id]??=[]).push(r);
-   return set({status:'EXCLUDED_ROUTE',before:expected,after:expected,reason:route});
+   return set({status:routeStatus,before:expected,after:expected,reason:route});
   }
   const record=staged?.editorial_review?.[id],next=staged?.assets?.[id];
   if(record?.status==='READY'&&next?.fingerprint===fingerprint(next.asset)&&record.assessed_fingerprint===next.fingerprint&&passedXCriteria(record.criteria)&&record.claims?.length){
@@ -47,13 +48,15 @@ export async function commitReplayItem({workspace,campaignId,id,expected,staged,
    workspace.check(s,id,next.asset);
    if(next.fingerprint!==expected){
     ((s.editorial_versions??={})[id]??=[]).push(structuredClone(old));
+    if(freshEntry&&freshEntry.fingerprint!==old.fingerprint&&freshEntry.fingerprint!==next.fingerprint)s.editorial_versions[id].push(structuredClone(freshEntry));
     (s.events??=[]).push(...(staged.events??[]).filter(e=>e.type==='ASSET_REVISED'&&e.destination_id===id));
     s.assets[id]=structuredClone(next);
    }
+   if(outlet){const index=s.destinations.findIndex(d=>d.id===id);if(index>=0)s.destinations[index]={...s.destinations[index],angle:outlet.angle,fit:outlet.fit,readership:outlet.readership};}
    const revised=old.asset.body!==next.asset.body||old.asset.subject!==next.asset.subject;
-   const r={...record,batchId,before:expected,after:next.fingerprint,assessed_fingerprint:next.fingerprint,action:revised?'REVISE':'PRESERVE',replay:replayTag};
+   const r={...record,batchId,before:expected,after:next.fingerprint,assessed_fingerprint:next.fingerprint,action:revised?'REVISE':'PRESERVE',replay:tag};
    (s.editorial_review??={})[id]=r;((s.editorial_history??={})[id]??=[]).push(r);
-   return set({status:revised?'REVISED':'PRESERVED',before:expected,after:next.fingerprint,criteria:r.criteria,learning_events:r.learning_events??[],claims:r.claims.length});
+   return set({status:revised?'REVISED':'PRESERVED',before:expected,after:next.fingerprint,criteria:r.criteria,learning_events:r.learning_events??[],claims:r.claims.length,writing_applications:applications});
   }
   if(record?.status==='HOLD'&&captured?.status==='HOLD'&&typeof captured.reason==='string'&&captured.reason.trim()){
    const r={...record,batchId,before:expected,after:expected,reason:captured.reason.slice(0,500),replay:replayTag};
@@ -61,7 +64,9 @@ export async function commitReplayItem({workspace,campaignId,id,expected,staged,
    return set({status:'EDITORIAL_HOLD',before:expected,after:expected,reason:r.reason});
   }
   // A provider or verification failure is not a new editorial judgment. Preserve prior review, flag the replay outcome.
-  return set({status:'REPLAY_UNVERIFIED',before:expected,after:expected,reason:record?.reason??'REPLAY_RESULT_UNAVAILABLE',prior_status:oldReview?.status??'UNASSESSED'});
+  const reason=record?.reason??'REPLAY_RESULT_UNAVAILABLE';
+  if(holdFailure){const r={batchId,action:'HOLD',status:'HOLD',reason,before:expected,after:expected,at:new Date().toISOString(),replay:tag};(s.editorial_review??={})[id]=r;((s.editorial_history??={})[id]??=[]).push(r);}
+  return set({status:'REPLAY_UNVERIFIED',before:expected,after:expected,reason,prior_status:oldReview?.status??'UNASSESSED'});
  });
 }
 // A targeted diagnostic in the already-completed historical replay, not another owner-review stage.
@@ -121,6 +126,88 @@ export async function diagnoseReplay({workspace,plan,askFor,initial}){
  await save('completed_at',new Date().toISOString());
  return {status:'DIAGNOSTIC_COMPLETE',campaignId:plan.id};
 }
+// Owner-approved fresh manufacture of the existing December 18 proposals, through the same
+// matching, writer and editorial stages. No scanner, recipient discovery, release, or campaign rebuild.
+export async function reprocessDec18({workspace,pool,plan,askFor,correspondence,onComplete=async()=>{},initial}){
+ const campaignId=plan.id,tag=reprocessTag;
+ if(initial.owner_review_replays?.[tag]?.completed_at)return {status:'ALREADY_REPROCESSED'};
+ const ids=Object.keys(initial.assets).filter(id=>initial.assets[id].asset.kind==='EMAIL').sort();
+ if(ids.length>30)throw Error('REPLAY_SIZE_EXCEEDED');
+ let state=await workspace.mutate(campaignId,s=>{((s.owner_review_replays??={})[tag]??={
+  items:{},matches:{},expected:Object.fromEntries(ids.map(id=>[id,s.assets[id].fingerprint])),expected_count:ids.length,started_at:new Date().toISOString(),replay_tag:tag
+ });});
+ const expected=state.owner_review_replays[tag].expected;
+ const raw=askFor(campaignId,53);
+ const catalog=async()=>(await workspace.adapter.read('editorial-intelligence-library'))?.value?.lessons??[];
+ const ask=async(kind,instructions,data)=>{
+  const enriched=enrichEditorialInput(kind,instructions,{...data,reprocess_scope:tag},await catalog());
+  return raw(kind,enriched.instructions,enriched.data);
+ };
+ let mail=[];try{mail=await correspondence(initial,ids.map(id=>({id})));}catch{}
+ // Existing directory records provide the actual remit/contact context, not the historical generated fit.
+ let directory=new Map();
+ try{const {rows}=await pool.query('SELECT outlet_id,record FROM v3_outlet_directory WHERE outlet_id=ANY($1::text[])',[ids]);directory=new Map(rows.map(x=>[x.outlet_id,x.record]));}catch{}
+ const profile=outlet=>{if(!outlet)return outlet;const saved=directory.get(outlet.id);return saved?{...outlet,...saved,id:outlet.id,record_id:outlet.record_id,contact:{...saved.contact,...outlet.contact,email:outlet.contact.email}}:outlet;};
+ const remember=async(id,result)=>workspace.mutate(campaignId,s=>{s.owner_review_replays[tag].items[id]??={...result,at:new Date().toISOString()};});
+ const saveMatch=async(recordId,result)=>workspace.mutate(campaignId,s=>{s.owner_review_replays[tag].matches[recordId]??=result;});
+ for(const id of ids){
+  state=(await workspace.adapter.read(campaignId)).value;
+  if(state.owner_review_replays[tag].items[id])continue;
+  const entry=state.assets[id],fp=expected[id];
+  if(!currentEligible(state,id,fp)){await remember(id,{status:'SKIPPED_CHANGED_OR_DECIDED'});continue;}
+  const outlet=state.destinations.find(d=>d.id===id),route=routeReason(entry.asset,profile(outlet)),rec=recordFor(state,entry.asset)[0];
+  const commit=options=>commitReplayItem({workspace,campaignId,id,expected:fp,tag,holdFailure:true,...options});
+  try{
+   if(route){await commit({route});continue;}
+   if(!rec||!outlet)throw Error('REPROCESS_INPUT_MISSING');
+   const formation=scannerFormation(rec);
+   let match=state.owner_review_replays[tag].matches[rec.id];
+   if(!match){
+    const candidates=state.destinations.filter(d=>d.record_id===rec.id&&ids.includes(d.id)&&!routeReason({to:d.contact?.email},profile(d)));
+    let result;
+    try{result=await ask('outlet-assessment',directoryAssessmentInstructions+
+     ' This is a reprocessing of existing candidates. Assess every supplied candidate; do not search for new recipients. Return matches for all genuine reader-specific fits and excluded:[{directory_id,reason}] for explicitly unsuitable candidates. Do not exclude merely to fill a ranking quota.',
+     {discovery:matchingRecord(formation),directory:candidates.map(d=>compactOutlet(d.id,profile(d)))});}catch(error){result={status:'INCOMPLETE',reason:/^[A-Z0-9_]{3,75}$/.test(error.message)?error.message:'REPROCESS_MATCH_UNAVAILABLE'};}
+    match={status:result.status,reason:result.reason,matches:Array.isArray(result.matches)?result.matches:[],excluded:Array.isArray(result.excluded)?result.excluded:[]};
+    await saveMatch(rec.id,match);
+   }
+   const excluded=match.excluded.find(x=>x.directory_id===id&&typeof x.reason==='string'&&x.reason.trim());
+   if(excluded){await commit({route:'No defensible editorial fit: '+excluded.reason.slice(0,450),routeStatus:'EXCLUDED_FIT'});continue;}
+   const selected=match.matches.find(m=>m.directory_id===id&&typeof m.angle==='string'&&m.angle.trim());
+   // Omission by the matcher is not automatically rejection. The existing writer can assess the actual readership without the old angle.
+   const actual=profile(outlet),newOutlet={...outlet,readership:selected?.readership||actual.readership,
+    fit:selected?.fit||'',angle:selected?.angle||'',language:actual.language||outlet.language};
+   let rawPitch;
+   const pitch=await draftPitch(formation,{name:actual.name,readership:newOutlet.readership,fit:newOutlet.fit,language:newOutlet.language,angle:newOutlet.angle},
+    async(kind,instructions,data)=>{rawPitch=await ask(kind,instructions,data);return rawPitch;},{catalog:await catalog()});
+   if(!pitch){
+    if(rawPitch?.skip===true){await commit({route:'Repaired writer found no defensible reader-specific contribution for this publication.',routeStatus:'EXCLUDED_FIT'});continue;}
+    throw Error('REPROCESS_WRITING_INCOMPLETE');
+   }
+   const applications=(rawPitch?.lesson_applications??[]).filter(a=>['subject','body'].includes(a?.field)&&typeof a.excerpt==='string'&&a.excerpt.length>=12&&pitch[a.field]?.includes(a.excerpt)&&a.reason).slice(0,12);
+   const asset=workspace.formatEmail({...entry.asset,...pitch}),freshEntry={asset,fingerprint:fingerprint(asset)};
+   const stage={id:campaignId,phase:'PUBLICATION_REVIEW',scan:state.scan,assets:{[id]:freshEntry},destinations:[newOutlet],
+    preparation_input:{document:{records:[rec]}},decisions:{},deliveries:{},events:[]};
+   const isolated=stageWorkspace(workspace,stage);let captured;
+   const reviewed=await reviewProposals({state:stage,workspace:isolated,ask:async(kind,instructions,data)=>{captured=await ask(kind,instructions,data);return captured;},
+    correspondence:async()=>mail.filter(x=>x.id===id),invite:async()=>{}});
+   const saved=await commit({staged:reviewed,captured,freshEntry,outlet:newOutlet,applications});
+   const events=saved.owner_review_replays[tag].items[id]?.learning_events??[];
+   if(events.length)try{await retainEditorialLearning(workspace.adapter,events);}catch{}
+  }catch(e){
+   const reason=/^[A-Z0-9_]{3,75}$/.test(e.message)?e.message:'REPROCESS_ITEM_FAILED';
+   await commit({staged:{editorial_review:{[id]:{status:'HOLD',reason}}}});
+  }
+ }
+ const done=await workspace.mutate(campaignId,s=>{
+  const r=s.owner_review_replays[tag];r.completed_at=new Date().toISOString();
+  r.counts=Object.values(r.items).reduce((a,x)=>(a[x.status]=(a[x.status]??0)+1,a),{});
+  r.ready_count=workspace.readyEmailBatch(s).items.length;
+ });
+ const outcome=done.owner_review_replays[tag];
+ try{await onComplete(campaignId,outcome);}catch{}
+ return {status:'REPROCESSED',campaignId,counts:outcome.counts,ready:outcome.ready_count};
+}
 export async function replayCampaign({workspace,pool,plan,askFor,correspondence,onComplete=async()=>{}}){
  const lock=await pool.connect();
  const onLockError=()=>{};lock.on?.('error',onLockError);
@@ -132,6 +219,7 @@ export async function replayCampaign({workspace,pool,plan,askFor,correspondence,
   if(initial.owner_review_replays?.[replayTag]?.completed_at){
    if(replayPlans.some(p=>p.id===plan.id)&&!initial.owner_review_replays[replayTag].diagnostic_v4?.completed_at)
     return await diagnoseReplay({workspace,plan,askFor,initial});
+   if(plan.id===replayPlans[0].id&&!initial.owner_review_replays?.[reprocessTag]?.completed_at)return await reprocessDec18({workspace,pool,plan,askFor,correspondence,onComplete,initial});
    return {status:'ALREADY_COMPLETE'};
   }
   const ids=Object.keys(initial.assets).filter(id=>initial.assets[id].asset.kind==='EMAIL').sort();

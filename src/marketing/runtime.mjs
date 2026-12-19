@@ -407,8 +407,9 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         askFor:(campaignId,reviewReplayLimit)=>campaignAsk({adapter,workspace,openai,campaignId,reviewReplayLimit}),
         correspondence:(state,proposals)=>campaignCorrespondence(pool,state,proposals),
         onComplete:async(campaignId,outcome)=>{
-          let notification='NOTIFIED';try{await access.issue(campaignId,{revisionId:replayTag});}catch(e){notification=code(e);}
-          await workspace.mutate(campaignId,s=>{s.owner_review_replays[replayTag].notification=notification;});
+          const revisionId=outcome.replay_tag??replayTag;
+          let notification='NOTIFIED';try{await access.issue(campaignId,{revisionId});}catch(e){notification=code(e);}
+          await workspace.mutate(campaignId,s=>{s.owner_review_replays[revisionId].notification=notification;});
           console.info('MARKETING_OWNER_REVIEW_REPLAY',JSON.stringify({campaignId,counts:outcome.counts,ready:outcome.ready_count,notification}));
         }})});}catch(reason){results.push({status:'rejected',reason});}}return results;})().then(results=>console.info('MARKETING_OWNER_REVIEW_REPLAY_COMPLETE',JSON.stringify(results.map(r=>r.status==='fulfilled'?r.value:{status:'FAILED',reason:code(r.reason)}))));
       void loadLessonOptions().then(lessonOptions=>verifyRevisionLearning({workspace,lessonOptions}))

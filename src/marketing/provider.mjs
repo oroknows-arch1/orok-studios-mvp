@@ -71,6 +71,7 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
     const limits={pitch:30,'proposal-verification':31,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':2};
     // Only the two owner-authorized historical replay campaigns receive a bounded extra review allowance. Financial caps remain unchanged.
     if((campaignId==='v3-2a51316985e44d207504a381508185ac'&&reviewReplayLimit===37)||(campaignId==='v3-a9f3c7708e0476a4f0d7dcbe746d1470'&&reviewReplayLimit===38))limits['proposal-verification']=reviewReplayLimit;
+    if(campaignId==='v3-2a51316985e44d207504a381508185ac'&&reviewReplayLimit===53){limits['proposal-verification']=53;limits.pitch=36;}
     const outputLimit=kind==='proposal-verification'?(data.kind==='X'?3600:2600):4000;
     const search=kind==='outlet-research';
     const matching=search||kind==='outlet-assessment';
