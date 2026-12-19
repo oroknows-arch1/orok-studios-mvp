@@ -68,10 +68,10 @@ function resultFromResponse(response){
 export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending(adapter),reviewReplayLimit}) {
   return async function ask(kind,instructions,data) {
     if(kind==='x-editorial')instructions+=' '+xInstructions+' Apply all four to the image headlines and copy before returning.';
-    const limits={pitch:30,'proposal-verification':31,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':2};
+    const limits={pitch:30,'proposal-verification':61,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':2};
     // Only the two owner-authorized historical replay campaigns receive a bounded extra review allowance. Financial caps remain unchanged.
     if((campaignId==='v3-2a51316985e44d207504a381508185ac'&&reviewReplayLimit===37)||(campaignId==='v3-a9f3c7708e0476a4f0d7dcbe746d1470'&&reviewReplayLimit===38))limits['proposal-verification']=reviewReplayLimit;
-    if(campaignId==='v3-2a51316985e44d207504a381508185ac'&&reviewReplayLimit===53){limits['proposal-verification']=53;limits.pitch=37;}
+    if(campaignId==='v3-2a51316985e44d207504a381508185ac'&&[53,55].includes(reviewReplayLimit)){limits['proposal-verification']=reviewReplayLimit;limits.pitch=37;}
     const outputLimit=kind==='proposal-verification'?(data.kind==='X'?3600:2600):4000;
     const search=kind==='outlet-research';
     const matching=search||kind==='outlet-assessment';
@@ -124,7 +124,7 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
         const allowed=call.learning_plan?.retrieved_ids??[];
         const applications=kind==='pitch'&&Array.isArray(result.lesson_applications)?result.lesson_applications.filter(a=>
           allowed.includes(a?.lesson_id)&&['subject','body'].includes(a.field)&&typeof a.excerpt==='string'&&a.excerpt.trim().length>=12&&
-          typeof a.reason==='string'&&a.reason.trim()&&typeof result[a.field]==='string'&&result[a.field].includes(a.excerpt)).slice(0,12):[];
+          typeof a.reason==='string'&&a.reason.trim()&&typeof result[a.field]==='string'&&result[a.field].includes(a.excerpt)).slice(0,12).map(a=>({...a,outcome:'SELF_REPORTED_UNVERIFIED'})):[];
         Object.assign(call,{status:'COMPLETE',result,...(allowed.length?{learning_plan:{...call.learning_plan,applications}}:{})});
       });
       return result;
@@ -155,7 +155,7 @@ export function compactOutlet(id,r){
   return {id,name:short(r.name,120),website:short(r.website,180),type:short(r.publication_type,64),
     editorial_contact_role:short(r.contact?.role,160),
     readership:short(r.readership,200),language:short(r.language,32),
-    coverage:short(r.relationship?.reason??r.relationship,300)};
+    coverage:short(r.relationship?.reason??r.relationship,300),coverage_url:short(r.coverage_url,350),contact_source_context:short(r.contact?.source_context,350)};
 }
 function shortlist(rows,record){
   const location=words(record.location);
@@ -193,6 +193,20 @@ export async function createOutletMatcher({pool,ask,read=readSource}){
   const optedOut=`(record @> '{"opted_out":true}' OR record @> '{"do_not_contact":true}'
     OR record->'contact' @> '{"opted_out":true}' OR record->'contact' @> '{"do_not_contact":true}')`;
   let directory;
+  const coverageCache=new Map();
+  async function actualCoverage(outlet,record){
+    if(!outlet.coverage_url)return outlet;
+    const url=outlet.coverage_url;
+    try{
+      if(!sameHost(new URL(outlet.website),new URL(url)))return outlet;
+      if(!coverageCache.has(url))coverageCache.set(url,read(url,{samePublisher:true}).catch(()=>'')); 
+      const page=await coverageCache.get(url);
+      const terms=new Set(words([record.theme,record.location,record.source_evidence]));
+      const excerpts=String(page).split(/\n+/).map(line=>line.trim()).filter(line=>line.length>=45&&line.length<=900)
+        .map(line=>({line,score:overlap(terms,words(line))})).filter(x=>x.score>=2).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>x.line);
+      return excerpts.length?{...outlet,actual_coverage:excerpts}:outlet;
+    }catch{return outlet;}
+  }
   async function loadDirectory(){
     const {rows}=await pool.query(`SELECT outlet_id,record FROM v3_outlet_directory
       WHERE record @> '{"active":true}' OR ${optedOut} ORDER BY outlet_id`);
@@ -209,7 +223,7 @@ export async function createOutletMatcher({pool,ask,read=readSource}){
     return !rows.length;
   }
   function destination(row,m,f){
-    return {...row,record_id:f.record_id,directory_readership:row.readership,readership:short(m.readership,350),fit:short(m.fit,350),
+    return {...row,record_id:f.record_id,directory_readership:row.readership,readership:row.readership||short(m.readership,350),fit:short(m.fit,350),
       language:row.language??short(m.language,32),angle:short(m.angle,500)};
   }
   return async function matchOutlet(f,{claimed,researchOnly=false}){
@@ -217,8 +231,9 @@ export async function createOutletMatcher({pool,ask,read=readSource}){
     const available=directory.rows.filter(({record})=>!claimed.has(record.contact.email.toLowerCase()));
     const record=matchingRecord(f),outlets=shortlist(available,f.scanner_record);
     if(outlets.length&&!researchOnly){
+      const checked=await Promise.all(outlets.map((outlet,index)=>index<3?actualCoverage(outlet,record):outlet));
       const result=await ask('outlet-assessment',directoryAssessmentInstructions,
-      {discovery:record,directory:outlets});
+      {discovery:record,directory:checked});
       const destinations=[];
       if(result.status==='MATCHED'&&Array.isArray(result.matches)){
         for(const m of result.matches.slice(0,3)){

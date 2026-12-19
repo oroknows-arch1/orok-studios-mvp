@@ -125,3 +125,47 @@ test('learning reconciliation scopes every campaign expansion to one campaign',a
  assert.deepEqual(calls[3].args,[null]);assert.match(calls[3].sql,/m\.direction='IN' AND \$1::text IS NULL/);
  await assert.rejects(reconcileEditorialLearning(pool,adapter),/LEARNING_CAMPAIGN_REQUIRED/);
 });
+
+import {emailJudgementIssues,cleanEditorialCopy,reviewProposals} from '../src/marketing/proposal-review.mjs';
+import {editorialSourceReader} from '../src/marketing/source.mjs';
+import {retainEditorialLearning,retainObservedProductionFailures} from '../src/marketing/editorial-learning.mjs';
+test('observed omitted Masela figure, English Spanish pitch, and Etex import premise are not accepted as successful editorial judgement',()=>{
+ const claims=[{claim:'The ministry seeks a decision by January 2027.',quote:'The ministry pressed for FID by January 2027 and discussed local versus specialised foreign subcontractors.'}];
+ assert.ok(emailJudgementIssues({subject:'Masela',body:'The ministry seeks a decision by January 2027. This US$3.68 billion project is poised to open 12,000 jobs.'},claims,'English').some(x=>x.before==='US$3.68 billion'));
+ assert.ok(emailJudgementIssues({subject:'Chile permissions',body:'The plan is to reduce the time that the agencies need for approvals, and this would improve the situation.'},[],'Spanish').some(x=>x.rule_id==='learn-destination-fit'));
+ assert.ok(emailJudgementIssues({subject:'Etex',body:'This instrument jointly financing Nigerian plasterboard imports.'},[],'English').some(x=>x.rule_id==='learn-finance-scope-stage'));
+ assert.equal(cleanEditorialCopy('The partners approved the project [papua-lng-fid-2026:0][papua-lng-fid-2026:1].'),'The partners approved the project.');
+ assert.equal(emailJudgementIssues({subject:'EUR 50m',body:'EBRD participation of EUR 50 million.'},[{claim:'EUR 50 million participation',quote:'EBRD participation of EUR 50 million.'}],'English').length,0);
+});
+test('existing editorial reviewer corrects the skipped numerical claim and retains failed application without a second gate',async()=>{
+ const id='masela-fixture',record={id:'masela',theme:'Masela LNG project',evidence:[{fact:'The ministry pressed for FID by January 2027.',url:'https://example.com/masela'}]};
+ const asset={kind:'EMAIL',destination_id:'a',campaign_id:id,to:'editor@example.com',subject:'Masela LNG decision',body:'The ministry pressed for FID by January 2027. A US$3.68 billion project is proposed. I would examine contractor opportunities.',formation_ids:['masela'],review_status:'READY'};
+ const state={id,phase:'PUBLICATION_REVIEW',scan:{snapshot_date:'2026-12-18'},assets:{a:{asset,fingerprint:fingerprint(asset)}},destinations:[{id:'a',name:'Trade journal',language:'English',contact:{email:asset.to,eligible:true}}],preparation_input:{document:{records:[record]}},decisions:{},deliveries:{},events:[]};
+ const adapter=memory({[id]:state,'editorial-intelligence-library':{lessons:[]}});
+ const workspace=new Workspace({adapter,formatEmail:a=>a,checkRecipient:()=>{},checkGraphic:()=>{}});
+ const criteria=Object.fromEntries(['accuracy','substantiation','originality','professional_publication_quality'].map(k=>[k,{status:'PASS',reason:'Supported'}]));
+ const claims=[{id:'masela:0',quote:'The ministry pressed for FID by January 2027.',claim:'The ministry pressed for FID by January 2027.'}];let calls=0;
+ const saved=await reviewProposals({state,workspace,correspondence:async()=>[],invite:async()=>{},learn:events=>retainEditorialLearning(adapter,events),ask:async(kind,instructions,data)=>{
+   calls++;if(calls===2)assert.ok(data.editorial_correction_attempt.deficiencies.some(d=>d.before==='US$3.68 billion'));
+   return {id:'a',status:'VERIFIED',reason:'Verified',criteria,claims,revised_subject:'',revised_body:calls===1?'':'The ministry pressed for FID by January 2027. I would examine contractor opportunities.',deficiencies:[]};
+ }});
+ assert.equal(calls,2);assert.equal(saved.editorial_review.a.status,'READY');assert.doesNotMatch(saved.assets.a.asset.body,/3\.68/);
+ assert.equal(saved.editorial_review.a.learning_outcome,'CORRECTED_DEFICIENCIES');
+ assert.ok(saved.editorial_review.a.learning_events.some(e=>e.outcome==='FAILED_APPLICATION'));
+ assert.ok((await adapter.read('editorial-intelligence-library')).value.lessons.find(l=>l.id==='learn-source-precision').failed_applications>=1);
+ assert.deepEqual(saved.decisions,{});assert.deepEqual(saved.deliveries,{});
+});
+test('original source excerpts shared once, absent pages fall back to retained evidence',async()=>{
+ const rec={id:'r',theme:'Uruguay HIF wind energy project',location:'Uruguay',evidence:[{fact:'HIF signed wind agreement.',url:'https://example.com/hif'},{fact:'Retained second summary.',url:'https://example.com/other'}]};
+ let reads=0;const source=editorialSourceReader(async url=>{reads++;if(url.endsWith('other'))throw Error('unavailable');return 'HIF Uruguay wind generation of 250 MW will supply the state utility under a separate long-term agreement.\nPrivacy policy';});
+ const first=await source(rec),second=await source(rec);
+ assert.equal(reads,2);assert.deepEqual(first,second);assert.match(first[0].original_source_passages[0],/250 MW/);assert.deepEqual(first[1].passages,['Retained second summary.']);
+});
+test('false pass is learned even when no correction exists, with idempotent historical receipt',async()=>{
+ const campaign='v3-2a51316985e44d207504a381508185ac',asset={body:'US$3.68 billion'};
+ const adapter=memory({[campaign]:{assets:{'web-678ac37567d5b50cd3ae':{asset,fingerprint:fingerprint(asset)}}}});
+ await retainObservedProductionFailures(adapter);await retainObservedProductionFailures(adapter);
+ const lib=(await adapter.read('editorial-intelligence-library')).value;
+ assert.equal(lib.lessons.find(l=>l.id==='learn-source-precision').failed_applications,1);
+ assert.match(enrichEditorialInput('pitch','old',{record:{theme:'Investment'}},lib.lessons).data.required_editorial_rules.find(l=>l.id==='learn-source-precision').failed_application.reason,/financial figure/);
+});

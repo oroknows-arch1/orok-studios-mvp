@@ -18,7 +18,7 @@ import {campaignAsk,createOutletMatcher} from './provider.mjs';
 import {renderGraphic} from './graphic.mjs';
 import {renderXGraphic} from './x-graphic.mjs';
 import {includeProposalIdentity} from '../../vendor/emradar-v3-authoritative/clean/proposal-presentation.js';
-import {readSource} from './source.mjs';
+import {readSource,editorialSourceReader} from './source.mjs';
 import {recoverCitations} from './dec08-corrections.mjs';
 import {reviewProposals,retainedCampaign} from './proposal-review.mjs';
 import {replayCampaign,replayPlans,replayTag} from './owner-review-replay-dec18-19.mjs';
@@ -30,7 +30,7 @@ import {makeDec17XImageOnly} from './dec17-x-media-only.mjs';
 import {reviewDec18Dec19X} from './dec18-dec19-x-review.mjs';
 import {createSandboxVerifier} from './sandbox-auth.mjs';
 import {reconcileLearningEvidence} from './learning-reconciliation.mjs';
-import {enrichEditorialInput,retainEditorialLearning,reconcileEditorialLearning} from './editorial-learning.mjs';
+import {enrichEditorialInput,retainEditorialLearning,reconcileEditorialLearning,retainObservedProductionFailures} from './editorial-learning.mjs';
 import {verifyRevisionLearning,verifyXPreparationLearning} from './revision-learning-proof.mjs';
 import {applyDec16Corrections,commercialIntelligence,intelligenceFor} from './dec16-editorial-corrections.mjs';
 
@@ -127,6 +127,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     publishing:{email:{enabled:!releaseModule.distributionPaused(env)},x:{enabled:!releaseModule.distributionPaused(env)&&env.EMRADAR_V3_X_PUBLISH_ENABLED==='true'}}});
   try{
     await adapter.initialize();await integration.initialize();
+    if(!provided)await retainObservedProductionFailures(adapter).catch(error=>console.warn('MARKETING_LEARNING_FAILURE_HISTORY_PENDING',code(error)));
     if(!provided){
       void runLiveXProof({adapter,workspace,openai})
         .then(result=>console.info('MARKETING_LIVE_X_PROOF',JSON.stringify(result)))
@@ -161,11 +162,17 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         const ask=askFor(publication.id);
         if(!recovery&&prior?.id===recoveryCampaign)await reconcileNov30Review(workspace,prior,formatEmail);
         const library=(await adapter.read(libraryKey))?.value;
+        const readEditorialEvidence=editorialSourceReader(provided?async()=>{throw Error('FIXTURE_SOURCE_UNAVAILABLE');}:readSource);
+        const editorialRecords=publication.document?.records??prior?.preparation_input?.document?.records??[];
         const editorialAsk=async(kind,instructions,data)=>{
           // Read the existing retained lessons at each relevant step, so today's corrections can improve the next proposal.
           let applicable=library?.lessons??[];
           if(['pitch','outlet-assessment','outlet-research','proposal-verification'].includes(kind)&&data.kind!=='X'){
             try{applicable=(await adapter.read(libraryKey))?.value?.lessons??applicable;}catch{}
+          }
+          if(['pitch','outlet-assessment','outlet-research'].includes(kind)){
+            const rec=editorialRecords.find(r=>r.id===(data.record?.id??data.discovery?.id));
+            if(rec)data={...data,source_evidence:await readEditorialEvidence(rec)};
           }
           ({instructions,data}=enrichEditorialInput(kind,instructions,data,applicable));
           if(kind==='outlet-assessment' && data.directory?.length && !provided){
@@ -287,7 +294,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         }
         const invite=()=>access.issue(state.id);
         if(state.id===retainedCampaign)state=await recoverCitations(state,workspace,invite);
-        if(state.phase==='PUBLICATION_REVIEW'&&ids.length)state=await reviewProposals({state,workspace,ask:editorialAsk,invite,learn:events=>retainEditorialLearning(adapter,events),
+        if(state.phase==='PUBLICATION_REVIEW'&&ids.length)state=await reviewProposals({state,workspace,ask:editorialAsk,invite,readEvidence:readEditorialEvidence,learn:events=>retainEditorialLearning(adapter,events),
           correspondence:proposals=>campaignCorrespondence(pool,state,proposals)});
         const result={campaignId:state.id,phase:state.phase,items:ids.length,publisherProposals:publisherIds.length,audit:state.campaign_editorial,
           preparationPending:state.preparation_pending===true};

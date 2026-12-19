@@ -63,7 +63,54 @@ function decision(row,evidence,id){
   }
   return claims;
 }
-export async function reviewProposals({state,workspace,ask,correspondence,invite,learn=async()=>{}}){
+
+// Normalize quantity expressions rather than comparing raw typography. This catches omitted
+// figures while allowing the same amount expressed in Spanish or English, bn/m or full words.
+function quantitativeMentions(text){
+ const pattern=/(?:\b(?:USD|US\$|EUR|GBP|AUD|A\$|CAD|Rp|IDR)\s*|[€£$]\s*)?\d+(?:[.,]\d+)*(?:[\s-]*(?:billion|billions|milliards?|millones?|mil millones|miliar|millardo|million|millions|trillion|triliun|bn|mn|Mtpa|MTA|MWh|GWh|MW|GW|km|tonnes?|tons?|percent|por ciento|%|years?|años?|jobs|workers|empleos|permisos|authori[sz]ations?|permits|m\b))?/giu;
+ const out=[];
+ for(const hit of String(text??'').matchAll(pattern)){
+  const raw=hit[0].trim(),number=raw.match(/\d+(?:[.,]\d+)*/)?.[0];if(!number)continue;
+  const prefix=raw.slice(0,raw.indexOf(number)).trim(),suffix=raw.slice(raw.indexOf(number)+number.length).replace(/^\s*-\s*/,'').trim();
+  if(!prefix&&!suffix)continue;
+  let value=number;
+  if(/^[0-9]{1,3}(?:[,.][0-9]{3})+$/.test(value))value=value.replace(/[,.]/g,'');else value=value.replace(',','.');
+  let n=Number(value);if(!Number.isFinite(n))continue;
+  const scale=/^(?:mil millones|billion|billions|bn|miliar|millardo|milliard)/i.test(suffix)?1e9:/^(?:million|millions|millón|millones|mn|m$)/i.test(suffix)?1e6:/^(?:trillion|triliun)/i.test(suffix)?1e12:1;
+  n*=scale;
+  const currency=/€|EUR/i.test(prefix)?'EUR':/Rp|IDR/i.test(prefix)?'IDR':/GBP|£/i.test(prefix)?'GBP':/AUD|A\$/i.test(prefix)?'AUD':/CAD/i.test(prefix)?'CAD':/USD|US\$|\$/i.test(prefix)?'USD':null;
+  const category=currency||scale!==1?'money':/^(?:MW|GW|MWh|GWh|MTA|Mtpa|km)/i.test(suffix)?suffix.toLowerCase().replace(/^mta$/,'mtpa'):/percent|por ciento|%/i.test(suffix)?'percent':/jobs|workers|empleos/i.test(suffix)?'jobs':/years?|años?/i.test(suffix)?'years':/authori[sz]ations?|permisos|permits/i.test(suffix)?'permits':'other';
+  out.push({raw,value:n,category,currency});
+ }
+ return out;
+}
+function textHasQuantity(text,quantity){return quantitativeMentions(text).some(q=>q.category===quantity.category&&(!q.currency||!quantity.currency||q.currency===quantity.currency)&&Math.abs(q.value-quantity.value)<=Math.max(0.000001,Math.abs(quantity.value)*1e-9));}
+export function emailJudgementIssues(copy,claims,language){
+ const issues=[];
+ for(const field of ['subject','body'])for(const q of quantitativeMentions(copy[field])){
+  if(!claims.some(c=>textHasQuantity(c.claim,q)&&textHasQuantity(c.quote,q)))issues.push({rule_id:'learn-source-precision',field,before:q.raw,reason:'Final numerical premise omitted from the supported claim inventory or its exact evidence: '+q.raw});
+ }
+ // Apply the existing professional-quality rule to the actual copy, not to the model's self assessment.
+ // The observed production/import distinction is not a synonym; an investigative import-substitution
+ // question can stay, but asserting the debt finances imports needs its own attributable evidence.
+ const importAssertion=copy.body.match(/\bfinanc(?:e[sd]?|ing)\s+(?:[\p{L}-]+\s+){0,3}imports\b/iu);
+ if(importAssertion&&!claims.some(c=>/\bimports?\b/i.test(c.quote)&&/\bfinanc/i.test(c.claim)&&/\bimports?\b/i.test(c.claim)))
+  issues.push({rule_id:'learn-finance-scope-stage',field:'body',before:importAssertion[0],reason:'Financing imports is a different factual purpose from financing production; identify exact supporting evidence or correct the premise.'});
+ if(/^spanish$|español|^es$/i.test(language??'')){
+  const words=String(copy.subject+' '+copy.body).toLowerCase().match(/[\p{L}]+/gu)??[];
+  const english=words.filter(w=>['the','and','this','will','would','with','from','for','of','to','in','is'].includes(w)).length;
+  const spanish=words.filter(w=>['el','la','los','las','de','del','para','por','en','que','un','una','con','y','se','sobre'].includes(w)).length;
+  if(english>=6&&english>spanish*2)issues.push({rule_id:'learn-destination-fit',field:'body',before:copy.body,reason:'The Spanish-language publication received an English subject or editorial core.'});
+ }
+ return [...new Map(issues.map(x=>[x.field+'|'+x.before,x])).values()].slice(0,12);
+}
+export function cleanEditorialCopy(text){
+ return String(text??'').replace(/\s*\((?:evidence\s*:?\s*)?[a-z0-9][a-z0-9-]+-20\d\d:\d+(?:\s*[,;]\s*(?:[a-z0-9-]+-20\d\d:)?\d+)*\)/gi,'')
+  .replace(/\s*\[(?:[a-z0-9][a-z0-9-]+-20\d\d):\d+(?:,\d+)*\]/gi,'').replace(/\s+([.,;])/g,'$1').trim();
+}
+const candidateCopy=(row,asset)=>({subject:cleanEditorialCopy(row?.revised_subject?.trim()||asset.subject),body:cleanEditorialCopy(proposalCore(row?.revised_body?.trim()||asset.body))});
+
+export async function reviewProposals({state,workspace,ask,correspondence,invite,readEvidence,learn=async()=>{}}){
   const ids=Object.keys(state.assets).filter(id=>{
     const r=state.editorial_review?.[id];
     return !state.decisions?.[id]&&!state.deliveries?.[id]&&(!r||r.pending===true);
@@ -87,18 +134,40 @@ export async function reviewProposals({state,workspace,ask,correspondence,invite
     const save=item=>workspace.transferEditorial(state.id,{batchId,items:[{...base,...item}]},{},{verified:true});
     try{
       workspace.check(state,id,asset);
-      const evidence=evidenceFor(state,asset);
+      let evidence=evidenceFor(state,asset);
+      if(asset.kind==='EMAIL'&&readEvidence){
+        const records=(state.preparation_input?.document?.records??[]).filter(r=>asset.formation_ids?.includes(r.id));
+        const enriched=(await Promise.all(records.map(readEvidence))).flat();
+        if(enriched.length)evidence=enriched;
+      }
       if(!evidence.length||/\bexclusive\b/i.test([asset.subject,asset.body].join(' ')))throw Error('EVIDENCE_OR_EXCLUSIVITY_REVIEW_REQUIRED');
       const outlet=state.destinations?.find(d=>d.id===id);
-      const row=await ask('proposal-verification',asset.kind==='X'?prompt+' '+xInstructions+' Return criteria with a PASS or HOLD and a specific reason for each.':prompt.split(' For X graphics additionally')[0].replace(' and headline_checks.quote','')+' For EMAIL only, make factual and editorial corrections in this SAME review when supported. Retained evidence passages are scanner summaries unless explicitly marked verbatim; cite exact retained text without presenting it as a quotation from the underlying source. Return criteria for the final text (PASS or HOLD, specific reason for each); return revised_subject and revised_body as empty strings if unchanged, otherwise the complete corrected subject and body (empty field means preserve it). Return deficiencies [{rule_id,field,before,after,reason}] for actual corrected spans; before must be exact old text and after exact replacement or empty for deletion. Claims must enumerate the actual factual assertions in the FINAL text, including negatives, comparative claims, status and risk assertions; use their exact wording, not just a paraphrase of the evidence. Do not mistake the source mentioning of a project or figure for support for a different claim about its status or consequence. VERIFIED only if all four criteria pass on that text; HOLD only for a demonstrated deficiency that cannot be corrected using the supplied evidence, never for an open investigative question.',{...base,date:state.scan.snapshot_date,
+      const instructions=asset.kind==='X'?prompt+' '+xInstructions+' Return criteria with a PASS or HOLD and a specific reason for each.':prompt.split(' For X graphics additionally')[0].replace(' and headline_checks.quote','')+' For EMAIL only, make factual and editorial corrections in this SAME review when supported. Retained evidence passages are scanner summaries unless explicitly marked verbatim; cite exact retained text without presenting it as a quotation from the underlying source. Return criteria for the final text (PASS or HOLD, specific reason for each); return revised_subject and revised_body as empty strings if unchanged, otherwise the complete corrected subject and body (empty field means preserve it). Return deficiencies [{rule_id,field,before,after,reason}] for actual corrected spans; before must be exact old text and after exact replacement or empty for deletion. Claims must enumerate the actual factual assertions in the FINAL text, including negatives, comparative claims, status and risk assertions; use their exact wording, not just a paraphrase of the evidence. Do not mistake the source mentioning of a project or figure for support for a different claim about its status or consequence. VERIFIED only if all four criteria pass on that text; HOLD only for a demonstrated deficiency that cannot be corrected using the supplied evidence, never for an open investigative question.';
+      const input={...base,date:state.scan.snapshot_date,
         kind:asset.kind,x_media_only:asset.x_media_only,subject:asset.subject,body:asset.kind==='EMAIL'?proposalCore(asset.body):asset.body,visual:asset.visual_brief,
         publisher:outlet?.name,readership:outlet?.readership,evidence,...(asset.kind==='EMAIL'?{
         publisher_profile:{name:outlet?.name,website:outlet?.website,publication_type:outlet?.publication_type,editorial_role:outlet?.contact?.role,
           coverage_url:outlet?.coverage_url,coverage:outlet?.coverage,readership:outlet?.directory_readership??outlet?.readership,language:outlet?.language,
           proposed_angle:outlet?.angle,proposed_fit:outlet?.fit},
         records:(state.preparation_input?.document?.records??[]).filter(r=>asset.formation_ids?.includes(r.id)).map(r=>({id:r.id,theme:r.theme,location:r.location,status:r.status,context:'Only evidence passages support factual assertions.'}))
-        }:{}),correspondence:mail.filter(m=>m.id===id)});
-      const claims=decision(row,evidence,id);
+        }:{}),correspondence:mail.filter(m=>m.id===id)};
+      let row=await ask('proposal-verification',instructions,input);
+      let claims=decision(row,evidence,id),detected=[];
+      if(asset.kind==='EMAIL'&&row?.status==='VERIFIED'&&passedXCriteria(row.criteria)){
+        const copy=candidateCopy(row,asset);
+        detected=claims?emailJudgementIssues(copy,claims,outlet?.language):[{rule_id:'learn-source-precision',field:'body',before:copy.body,reason:'The reviewer returned no valid attributable claim inventory for the actual final draft. Correct the claims and remove factual premises you cannot support.'}];
+        if(detected.length){
+          // One corrective turn within the existing editorial stage, only for demonstrated omissions.
+          // No routine duplicate check, new approval stage, or additional provider service.
+          try{row=await ask('proposal-verification',instructions,{...input,subject:copy.subject,body:copy.body,
+            editorial_correction_attempt:{deficiencies:detected,prior_claims:(claims??[]).map(({id,quote,claim})=>({id,quote,claim}))}});}
+          catch(error){row={id,status:'HOLD',reason:error.message??'EDITORIAL_CORRECTION_UNAVAILABLE'};}
+          claims=decision(row,evidence,id);
+          if(claims&&emailJudgementIssues(candidateCopy(row,{...asset,...copy}),claims,outlet?.language).length)claims=null;
+          // Empty means preserve the input to this call, not revert to the uncorrected writer's draft.
+          if(row?.status==='VERIFIED')row={...row,revised_subject:row.revised_subject?.trim()||copy.subject,revised_body:row.revised_body?.trim()||copy.body};
+        }
+      }
       const headlinesVerified=verifyXHeadlineChecks(row,evidence,asset);
       if(asset.kind==='X'&&claims&&headlinesVerified&&passedXCriteria(row.criteria)){
         state=await workspace.mutate(state.id,s=>{
@@ -112,26 +181,37 @@ export async function reviewProposals({state,workspace,ask,correspondence,invite
         });
       }else if(asset.kind==='EMAIL'&&claims&&passedXCriteria(row.criteria)){
         const changes={};
-        if(typeof row.revised_subject==='string'&&row.revised_subject.trim()&&row.revised_subject.trim()!==asset.subject)changes.subject=row.revised_subject.trim();
-        if(typeof row.revised_body==='string'&&proposalCore(row.revised_body)&&proposalCore(row.revised_body)!==proposalCore(asset.body))changes.body=proposalCore(row.revised_body);
+        const copy=candidateCopy(row,asset);
+        if(copy.subject!==asset.subject)changes.subject=copy.subject;
+        if(copy.body&&copy.body!==proposalCore(asset.body))changes.body=copy.body;
         const corrected=Object.keys(changes).length>0;
         const original={...asset,body:proposalCore(asset.body)};
         const revised={...original,...changes};
         const defects=observedCorrections(original,revised,validCorrections(row.deficiencies,original,revised));
+        for(const issue of detected){
+          const existing=defects.find(d=>d.rule_id===issue.rule_id&&d.field===issue.field&&d.before===issue.before);
+          if(existing)existing.outcome='FAILED_APPLICATION';
+          else defects.push({...issue,after:revised[issue.field],outcome:'FAILED_APPLICATION',inferred:true});
+        }
+        if([original.subject,original.body].some(t=>cleanEditorialCopy(t)!==t.trim())&&!defects.some(d=>d.rule_id==='learn-source-precision'))
+          defects.push({rule_id:'learn-source-precision',field:'body',before:original.body,after:revised.body,reason:'Internal source identifiers were present in publisher-facing copy and removed.',outcome:'FAILED_APPLICATION',inferred:true});
         const reason=Object.entries(row.criteria).map(([k,v])=>k+': '+v.reason).join('; ').slice(0,2200);
         state=await save({action:corrected?'REVISE':'PRESERVE',...(corrected?{changes}:{}),claims,sources:[...new Set(claims.map(c=>c.url))].slice(0,15),reason});
         const after=state.assets[id].fingerprint;
         const events=defects.map(d=>({id:fingerprint([state.id,id,fp,after,d.rule_id,d.field,d.before,d.after]),rule_id:d.rule_id,
-          campaign_id:state.id,asset_id:id,before_fingerprint:fp,saved_fingerprint:after,field:d.field,reason:d.reason,...(d.inferred?{inferred:true}:{}),observed_at:state.editorial_review[id].at}));
+          campaign_id:state.id,asset_id:id,before_fingerprint:fp,saved_fingerprint:after,field:d.field,reason:d.reason,...(d.outcome?{outcome:d.outcome}:{}),...(d.inferred?{inferred:true}:{}),observed_at:state.editorial_review[id].at}));
         try{state=await workspace.mutate(state.id,s=>{
           const r=s.editorial_review?.[id];
           if(r?.batchId!==batchId||r.after!==after||s.assets[id]?.fingerprint!==after)return;
-          Object.assign(r,{assessed_fingerprint:after,criteria:row.criteria,learning_corrections:defects,learning_events:events});
+          Object.assign(r,{assessed_fingerprint:after,criteria:row.criteria,learning_corrections:defects,learning_events:events,learning_outcome:defects.length?'CORRECTED_DEFICIENCIES':'NO_DEMONSTRATED_DEFICIENCY'});
           const history=s.editorial_history?.[id]?.find(x=>x.batchId===batchId);
-          if(history)Object.assign(history,{assessed_fingerprint:after,criteria:row.criteria,learning_corrections:defects,learning_events:events});
+          if(history)Object.assign(history,{assessed_fingerprint:after,criteria:row.criteria,learning_corrections:defects,learning_events:events,learning_outcome:r.learning_outcome});
         });}catch(error){console.warn('MARKETING_EDITORIAL_LEARNING_RECEIPT_PENDING',error.message);}
         if(events.length)try{await learn(events);}catch(error){console.warn('MARKETING_EDITORIAL_LEARNING_PENDING',error.message);}
-      }else state=await save({action:'HOLD',reason:row?.id===id&&row.status==='HOLD'&&norm(row.reason).slice(0,500)||(!headlinesVerified?'X_GRAPHIC_HEADLINE_EVIDENCE_UNVERIFIED':asset.kind==='X'?'X editorial review incomplete: '+Object.entries(row?.criteria??{}).filter(([,v])=>v.status!=='PASS').map(([k,v])=>k+' '+v.reason).join(', ').slice(0,400):'Email editorial review did not establish all four criteria and supporting passages.')});
+      }else {
+        if(asset.kind==='EMAIL'&&detected.length){const failures=detected.map(d=>({id:fingerprint([state.id,id,fp,d.rule_id,d.field,d.before,'UNRESOLVED']),rule_id:d.rule_id,campaign_id:state.id,asset_id:id,before_fingerprint:fp,saved_fingerprint:fp,field:d.field,reason:d.reason,outcome:'FAILED_APPLICATION',observed_at:new Date().toISOString()}));try{await learn(failures);}catch{}}
+        state=await save({action:'HOLD',reason:row?.id===id&&row.status==='HOLD'&&norm(row.reason).slice(0,500)||(!headlinesVerified?'X_GRAPHIC_HEADLINE_EVIDENCE_UNVERIFIED':asset.kind==='X'?'X editorial review incomplete: '+Object.entries(row?.criteria??{}).filter(([,v])=>v.status!=='PASS').map(([k,v])=>k+' '+v.reason).join(', ').slice(0,400):'Email editorial review did not establish all four criteria and supporting passages.')});
+      }
     }catch(error){
       const reason=/^[A-Z0-9_]{3,75}$/.test(error.message)?error.message:'VERIFICATION_UNAVAILABLE';
       try{state=await save({action:'HOLD',reason});}
