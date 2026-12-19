@@ -53,6 +53,12 @@ const campaigns={
  }
 };
 const batchId='dec18-19-x-reassessment-20261219';
+export function reassessmentHeadlines(date){
+ const spec=campaigns[date];
+ if(!spec)throw Error('X_REASSESSMENT_DATE_INVALID');
+ return Object.fromEntries(spec.stories.map(([id,headline])=>[id,headline]));
+}
+
 
 export function reassessmentBrief(date,state){
  const spec=campaigns[date];
