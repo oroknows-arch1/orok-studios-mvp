@@ -78,7 +78,10 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
     if(!Object.hasOwn(limits,kind)) throw Error('UNKNOWN_RESEARCH_OPERATION');
     // Preserve successful response reuse only for the same governing instructions AND actual task inputs.
     // Include the retained lessons, readership and evidence rather than the discovery id alone.
-    const requestKey=fingerprint([kind,instructions,data]);
+    // A missing mailbox history and an empty one convey the same information.
+    const keyData=kind==='proposal-verification'&&Array.isArray(data.correspondence)&&!data.correspondence.length
+      ?{...data,correspondence:undefined}:data;
+    const requestKey=fingerprint([kind,instructions,keyData]);
     const current=(await adapter.read(campaignId))?.value;
     const old=current?.research_calls?.[requestKey];
     if(old?.status==='COMPLETE') return old.result;

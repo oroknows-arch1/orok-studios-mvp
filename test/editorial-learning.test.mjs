@@ -37,7 +37,7 @@ test('one existing editorial review corrects a false financing premise, stores f
  let library=(await adapter.read('editorial-intelligence-library')).value;
  assert.equal(library.lessons.length,catalog.length+ruleIds.length);assert.equal(library.lessons.find(l=>l.id==='learn-finance-scope-stage').occurrences,1);
  await retainEditorialLearning(adapter,events);
- await reconcileEditorialLearning({query:async sql=>({rows:sql.includes('learning_events')?events.map(incident=>({incident})):[]})},adapter);
+ await reconcileEditorialLearning({query:async sql=>({rows:sql.includes('learning_events')?events.map(incident=>({incident})):[]})},adapter,id);
  library=(await adapter.read('editorial-intelligence-library')).value;
  assert.equal(library.lessons.find(l=>l.id==='learn-finance-scope-stage').occurrences,1);
  const repeated=enrichEditorialInput('pitch','Write',{record:{theme:'New debt financing'}},library.lessons).data.required_editorial_rules.find(l=>l.id==='learn-finance-scope-stage');assert.equal(repeated.observed_recurrences,1);assert.equal(repeated.verified_example.reason,'Lender share conflated with issuance');

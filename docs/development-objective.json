@@ -1,5 +1,5 @@
 {
-  "dec20_editorial_channels": {"scope":"Separate X and publisher writing, revision, review and lessons. Preserve shared facts, one campaign and owner authority.","engine":"50d325ca5fd2c1d6d27a46b528ab8d8e1f1ab05e","verification":"23 focused offline tests passed, including four independent failure cases. Deployed learning controls verified. Observe next ordinary production run. No distribution authorised."},
+  "dec20_editorial_channels": {"scope":"Separate X and publisher writing, revision, review and lessons. Preserve shared facts, one campaign and owner authority.","engine":"50d325ca5fd2c1d6d27a46b528ab8d8e1f1ab05e","verification":"30 focused offline tests passed, including four independent failure cases. Deployed learning controls verified. Observe next ordinary production run. No distribution authorised."},
   "dec17_19_x_four_criteria": {"scope":"Three existing X packages only. Exact-version editorial findings, standalone PNGs and revision-specific private owner invitations.","stop":"PUBLICATION_REVIEW"},
   "dec16_intake": {"scope":"Verify the exact dated Git bytes and both LF export digests against the original release. Keep scheduled work on the Sydney date alone.","stop":"PUBLICATION_REVIEW","acceptance":"Check persisted preparation and private owner notification receipt without external publication."},
   "schema_version": 1,

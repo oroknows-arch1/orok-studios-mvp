@@ -18,10 +18,13 @@ test('one failure, one ready, a fabricated quote and a decided item remain indep
    assert.equal(value.editorial_review.c.status,'HOLD');events.push('invite');
  },ask:async(kind,_,{id})=>{
    assert.equal(kind,'proposal-verification');events.push(id);if(id==='a')throw Error('RESEARCH_PROVIDER_UNAVAILABLE');
-   return {id,status:'VERIFIED',claims:[{id:'r:0',quote:id==='c'?'The project opened yesterday.':passage,claim:passage}]};
+   const criteria=Object.fromEntries(['accuracy','substantiation','originality','professional_publication_quality'].map(key=>[key,{status:'PASS',reason:'Fixture finding'}]));
+   return {id,status:'VERIFIED',criteria,claims:[{id:'r:0',quote:id==='c'?'The project opened yesterday.':passage,claim:passage}]};
  }});
- await run();await run();
- assert.deepEqual(events,['a','b','invite','c']);
+ await run();
+ assert.deepEqual(events,['a','b','invite','c','c']); // One bounded correction attempt for the fabricated citation.
+ await run();
+ assert.deepEqual(events,['a','b','invite','c','c']);
  assert.equal(value.editorial_review.a.status,'HOLD');
  assert.equal(value.editorial_review.c.status,'HOLD');
  assert.equal(value.editorial_review.b.status,'READY');
@@ -44,6 +47,8 @@ test('provider constrains citations to this proposal and reuses the reservation 
  await ask('proposal-verification','check',data);
  await ask('proposal-verification','check',{...data,correspondence:[]});
  assert.equal(requests.length,1);
+ await ask('proposal-verification','check',{...data,correspondence:[{id:'a',body:'Updated editorial request'}]});
+ assert.equal(requests.length,2);
  const format=requests[0].text.format;
  assert.equal(format.strict,true);
  assert.deepEqual(format.schema.properties.claims.items.properties.id.enum,['record:0']);
