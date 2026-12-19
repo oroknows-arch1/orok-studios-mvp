@@ -68,21 +68,21 @@ export async function commitReplayItem({workspace,campaignId,id,expected,staged,
 // Preserve all owner-facing drafts; test the same live matcher, writer and editorial instructions in memory.
 export async function diagnoseReplay({workspace,plan,askFor,initial}){
  const prior=initial.owner_review_replays?.[replayTag];
- if(prior?.diagnostic?.completed_at)return {status:'DIAGNOSTIC_ALREADY_COMPLETE'};
+ if(prior?.diagnostic_v3?.completed_at)return {status:'DIAGNOSTIC_ALREADY_COMPLETE'};
  const catalog=(await workspace.adapter.read('editorial-intelligence-library'))?.value?.lessons??[];
  const raw=askFor(plan.id,plan.limit);
  const ask=async(kind,instructions,data)=>{
-  const input=enrichEditorialInput(kind,instructions+' Production fault retest 2026-12-19 v2.',data,catalog);
+  const input=enrichEditorialInput(kind,instructions+' Production fault retest 2026-12-19 v3.',data,catalog);
   return raw(kind,input.instructions,input.data);
  };
  const entry=initial.assets[plan.sample],outlet=initial.destinations.find(d=>d.id===plan.sample);
  const rec=entry&&recordFor(initial,entry.asset)[0];
  if(!entry||!outlet||!rec)return {status:'DIAGNOSTIC_SAMPLE_MISSING'};
  const save=async (key,value)=>workspace.mutate(plan.id,s=>{
-  const diag=s.owner_review_replays[replayTag].diagnostic??={started_at:new Date().toISOString(),asset_id:plan.sample};
+  const diag=s.owner_review_replays[replayTag].diagnostic_v3??={started_at:new Date().toISOString(),asset_id:plan.sample};
   diag[key]=value;
  });
- let saved=prior.diagnostic??{};
+ let saved=prior.diagnostic_v3??{};
  const step=async(key,fn)=>{
   if(saved[key])return saved[key];
   let result;
@@ -95,28 +95,29 @@ export async function diagnoseReplay({workspace,plan,askFor,initial}){
   const result=await ask('outlet-assessment',directoryAssessmentInstructions,{discovery:matchingRecord(formation),directory:candidates.map(d=>compactOutlet(d.id,{...d,readership:d.directory_readership??d.readership}))});
   return {status:result.status,matches:result.matches??[]};
  });
- const angle=matched.matches?.find(m=>m.directory_id===outlet.id);
+ const angle=matched.matches?.find(m=>m.directory_id===outlet.id)??matched.matches?.find(m=>candidates.some(d=>d.id===m.directory_id));
+ const selected=candidates.find(d=>d.id===angle?.directory_id);
  const written=await step('writing',async()=>{
-  if(!angle)return {status:'SAMPLE_NOT_MATCHED'};
+  if(!angle||!selected)return {status:'SAMPLE_NOT_MATCHED'};
   let rawPitch;
-  const pitch=await draftPitch(formation,{name:outlet.name,readership:angle.readership,fit:angle.fit,language:outlet.language,angle:angle.angle},
+  const pitch=await draftPitch(formation,{name:selected.name,readership:angle.readership,fit:angle.fit,language:selected.language,angle:angle.angle},
     async(kind,instructions,data)=>{rawPitch=await ask(kind,instructions,data);return rawPitch;},{catalog});
   const calls=(await workspace.adapter.read(plan.id))?.value?.research_calls??{};
   const allowed=new Set(Object.values(calls).filter(c=>c.kind==='pitch'&&c.status==='COMPLETE'&&c.result?.body===rawPitch?.body).flatMap(c=>c.learning_plan?.retrieved_ids??[]));
   const applications=(rawPitch?.lesson_applications??[]).filter(a=>allowed.has(a.lesson_id)&&['subject','body'].includes(a.field)&&typeof a.excerpt==='string'&&a.excerpt.length>=12&&pitch?.[a.field]?.includes(a.excerpt)&&a.reason).slice(0,12);
-  return {status:pitch?'WRITTEN':'SKIPPED',pitch,applications};
+  return {status:pitch?'WRITTEN':'SKIPPED',asset_id:selected.id,pitch,applications};
  });
- const check=async(asset)=>{
+ const check=async(asset,target=outlet)=>{
   const fp=fingerprint(asset);
-  const stage={id:plan.id,phase:'PUBLICATION_REVIEW',scan:initial.scan,assets:{[plan.sample]:{asset,fingerprint:fp}},destinations:[outlet],
+  const stage={id:plan.id,phase:'PUBLICATION_REVIEW',scan:initial.scan,assets:{[target.id]:{asset,fingerprint:fp}},destinations:[target],
    preparation_input:{document:{records:[rec]}},decisions:{},deliveries:{},events:[]};
   const isolated=stageWorkspace(workspace,stage);
   const state=await reviewProposals({state:stage,workspace:isolated,ask,correspondence:async()=>[],invite:async()=>{}});
-  const review=state.editorial_review?.[plan.sample],final=state.assets[plan.sample].asset;
+  const review=state.editorial_review?.[target.id],final=state.assets[target.id].asset;
   return {status:review?.status,action:review?.action,reason:review?.reason,criteria:review?.criteria,corrections:review?.learning_corrections??[],claims:review?.claims??[],subject:final.subject,body:final.body};
  };
- await step('original_editorial',()=>check(entry.asset));
- await step('fresh_editorial',()=>written.pitch?check(workspace.formatEmail({...entry.asset,...written.pitch})):Promise.resolve({status:'NOT_WRITTEN'}));
+ await step('original_editorial',()=>prior.diagnostic?.original_editorial??check(entry.asset));
+ await step('fresh_editorial',()=>written.pitch&&selected?check(workspace.formatEmail({...initial.assets[selected.id].asset,...written.pitch}),selected):Promise.resolve({status:'NOT_WRITTEN'}));
  await save('completed_at',new Date().toISOString());
  return {status:'DIAGNOSTIC_COMPLETE',campaignId:plan.id};
 }
@@ -129,7 +130,7 @@ export async function replayCampaign({workspace,pool,plan,askFor,correspondence,
   const initial=(await workspace.adapter.read(plan.id))?.value;
   if(initial?.scan?.snapshot_date!==plan.date||initial.phase!=='PUBLICATION_REVIEW')return {status:'CAMPAIGN_NOT_READY'};
   if(initial.owner_review_replays?.[replayTag]?.completed_at){
-   if(replayPlans.some(p=>p.id===plan.id)&&!initial.owner_review_replays[replayTag].diagnostic?.completed_at)
+   if(replayPlans.some(p=>p.id===plan.id)&&!initial.owner_review_replays[replayTag].diagnostic_v3?.completed_at)
     return await diagnoseReplay({workspace,plan,askFor,initial});
    return {status:'ALREADY_COMPLETE'};
   }

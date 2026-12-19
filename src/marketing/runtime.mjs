@@ -162,7 +162,12 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         if(!recovery&&prior?.id===recoveryCampaign)await reconcileNov30Review(workspace,prior,formatEmail);
         const library=(await adapter.read(libraryKey))?.value;
         const editorialAsk=async(kind,instructions,data)=>{
-          ({instructions,data}=enrichEditorialInput(kind,instructions,data,library?.lessons??[]));
+          // Read the existing retained lessons at each relevant step, so today's corrections can improve the next proposal.
+          let applicable=library?.lessons??[];
+          if(['pitch','outlet-assessment','outlet-research','proposal-verification'].includes(kind)&&data.kind!=='X'){
+            try{applicable=(await adapter.read(libraryKey))?.value?.lessons??applicable;}catch{}
+          }
+          ({instructions,data}=enrichEditorialInput(kind,instructions,data,applicable));
           if(kind==='outlet-assessment' && data.directory?.length && !provided){
             let directory;
             try { directory=await withPublisherHistory(pool,data.directory); }

@@ -91,7 +91,7 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
       if(Object.values(calls).filter(c=>c.kind===kind&&c.status!=='REJECTED').length>=limits[kind]) throw Error('RESEARCH_BUDGET_USED');
       const learningIds=[...(data.required_editorial_rules??[]),...(data.retained_editorial_lessons??[])].map(l=>l.id);
       calls[requestKey]={kind,status:'RESERVED',wire_version:'json-input-v2',at:new Date().toISOString(),
-        ...(learningIds.length?{learning_plan:{retrieved_ids:learningIds,stage:matching?'intelligence':'writing'}}:{}),
+        ...(learningIds.length?{learning_plan:{retrieved_ids:learningIds,stage:matching?'intelligence':kind==='proposal-verification'?'editorial':'writing'}}:{}),
         ...(old?{prior_attempts:[...(old.prior_attempts??[]),{status:old.status,reason:old.reason,at:old.at}]}:{})};
     });
     let reservation;
@@ -173,7 +173,9 @@ export function matchingRecord(f){
     change:short(c.world_change,300),pressure:short(c.pressure,280),constraint:short(c.bottleneck_or_scarcity,280),
     formation:short(c.formation,350),industries:(c.industries??[]).slice(0,8).map(x=>short(x,65)),
     consequences:short(Array.isArray(c.consequences)?c.consequences.join(' '):c.consequences,300),
-    evidence:f.facts.slice(0,10).map(fact=>short(fact.statement,600)),contradictions:r.contradictions,missing_evidence:r.missing_evidence,next:short(f.next,400)};
+    evidence:f.facts.slice(0,10).map(fact=>short(fact.statement,600)),
+    source_evidence:(r.evidence??[]).slice(0,10).map(e=>({source:e.source??e.publisher,date:e.date??e.source_date,url:e.url??e.source_url,fact:e.fact??e.english_summary??e.claim})),
+    contradictions:r.contradictions,missing_evidence:r.missing_evidence,next:short(f.next,400)};
 }
 export const matchBrief=editorialBrief+` Develop an angle for this one discovery. Match only genuine publications with a concrete
 readership and subject/geographic fit. A general interest in infrastructure or business alone is insufficient. Prefer a
