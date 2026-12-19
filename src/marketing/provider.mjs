@@ -5,15 +5,29 @@ import {spending} from './budget.mjs';
 import recipient from '../emradar-v3-recipient.cjs';
 import {mismatchedRoutes} from './nov30-recovery.mjs';
 
-function verificationFormat(data){
+export function verificationFormat(data){
   const string={type:'string'};
   const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
   const claim=object({id:{type:'string',enum:data.evidence.map(e=>e.id)},
     quote:{type:'string',description:'Copy exact text from the cited evidence passages, never the draft. No quotation marks or ellipses.'},
     claim:{type:'string',description:'The factual assertion in the draft supported by this passage.'}});
-  return {type:'json_schema',name:'proposal_verification',strict:true,schema:object({
+  const props={
     id:{type:'string',enum:[data.id]},status:{type:'string',enum:['VERIFIED','HOLD']},
-    reason:string,claims:{type:'array',items:claim}})};
+    reason:string,claims:{type:'array',items:claim}
+  };
+  if(data.kind==='X'){
+    const cards=data.visual?.cards??[];
+    if(!Array.isArray(cards)||!cards.length||cards.some(c=>!c.id||!c.headline))throw Error('X_VERIFICATION_CARDS_REQUIRED');
+    const one=object({
+      id:{type:'string',enum:cards.map(c=>c.id)},
+      headline:{type:'string',enum:cards.map(c=>c.headline)},
+      status:{type:'string',enum:['VERIFIED','HOLD']},
+      evidence_id:{type:'string',enum:data.evidence.map(e=>e.id)},
+      quote:string,reason:string
+    });
+    props.headline_checks={type:'array',items:one};
+  }
+  return {type:'json_schema',name:'proposal_verification',strict:true,schema:object(props)};
 }
 
 function resultFromResponse(response){
@@ -39,7 +53,7 @@ function resultFromResponse(response){
 export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending(adapter)}) {
   return async function ask(kind,instructions,data) {
     const limits={pitch:30,'proposal-verification':31,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':1};
-    const outputLimit=kind==='proposal-verification'?1800:4000;
+    const outputLimit=kind==='proposal-verification'?(data.kind==='X'?3600:1800):4000;
     const search=kind==='outlet-research';
     const matching=search||kind==='outlet-assessment';
     if(!Object.hasOwn(limits,kind)) throw Error('UNKNOWN_RESEARCH_OPERATION');

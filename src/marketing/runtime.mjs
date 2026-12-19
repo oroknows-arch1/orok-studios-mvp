@@ -20,6 +20,7 @@ import {includeProposalIdentity} from '../../vendor/emradar-v3-authoritative/cle
 import {readSource} from './source.mjs';
 import {recoverCitations} from './dec08-corrections.mjs';
 import {reviewProposals,retainedCampaign} from './proposal-review.mjs';
+import {runLiveXProof} from './live-x-proof.mjs';
 import {holdDec17X} from './dec17-x-hold.mjs';
 import {correctDec17X} from './dec17-x-correction.mjs';
 import {makeDec17XImageOnly} from './dec17-x-media-only.mjs';
@@ -122,6 +123,11 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     publishing:{email:{enabled:!releaseModule.distributionPaused(env)},x:{enabled:!releaseModule.distributionPaused(env)&&env.EMRADAR_V3_X_PUBLISH_ENABLED==='true'}}});
   try{
     await adapter.initialize();await integration.initialize();
+    if(!provided){
+      void runLiveXProof({adapter,workspace,openai})
+        .then(result=>console.info('MARKETING_LIVE_X_PROOF',JSON.stringify(result)))
+        .catch(error=>console.warn('MARKETING_LIVE_X_PROOF_FAILED',code(error)));
+    }
     try{console.info('MARKETING_DEC17_X_REVIEW',await holdDec17X(workspace));}
     catch(error){console.warn('MARKETING_DEC17_X_HOLD_PENDING',code(error));}
     try{console.info('MARKETING_DEC17_X_CORRECTION',await correctDec17X(workspace));}
