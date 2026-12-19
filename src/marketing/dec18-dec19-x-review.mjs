@@ -68,7 +68,7 @@ const plans=[
   ]}
 ];
 function replaceExactly(text,before,after) {
- if(!text.includes(before)||text.indexOf(before)!==text.lastIndexOf(before))throw Error('X_REVIEW_BODY_CONFLICT');
+ if(!text.includes(before)||(!before.startsWith('https://')&&text.indexOf(before)!==text.lastIndexOf(before)))throw Error('X_REVIEW_BODY_CONFLICT');
  return text.replace(before,after);
 }
 export function transformDecX(asset,date){
