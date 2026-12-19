@@ -46,7 +46,7 @@ export async function repairDec06X(workspace){
       hold?.status!=='HOLD'||hold.after!==expected||hold.batchId!=='dec06-editorial-review-v1')return 'ORIGINAL_X_CHANGED';
     const next=await buildDec06X(state);
     workspace.save(state,'x',expected,{body:next.body},undefined,next);
-    const record={batchId:repair,action:'REVISE',status:'READY',
+    const record={batchId:repair,action:'REVISE',status:'HOLD',pending:true,
       reason:'Replaced the scan transcription with sourced editorial commentary and the EMRADAR formation card. Owner decision is pending.',
       sources:[...new Set(next.body.match(/https:\/\/[^\s]+/g))],before:expected,after:state.assets.x.fingerprint,at:new Date().toISOString()};
     state.editorial_review.x=record;

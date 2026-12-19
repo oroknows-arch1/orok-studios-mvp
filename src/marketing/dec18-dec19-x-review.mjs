@@ -118,7 +118,7 @@ export async function reviewDec18Dec19X(workspace){
    ((s.editorial_versions??={}).x??=[]).push(structuredClone(s.assets.x));
    s.assets.x={asset,fingerprint:after};
    const at=new Date().toISOString();
-   const review={batchId:p.batch,action:'REVISE',status:'READY',before:p.expected,after,at,
+   const review={batchId:p.batch,action:'REVISE',status:'HOLD',pending:true,before:p.expected,after,at,
     reason:p.remove
      ?'Rechecked all eight original cards against sources; corrected transaction stages, dates and conflicting road investment totals; removed one unverified AXIAN X card while retaining scanner evidence. Rebuilt standalone image, image only. Owner approval pending.'
      :'Rechecked all eight cards against source disclosures, corrected finance-stage descriptions and Bangladesh date; restored official IDB source and regenerated standalone image. Owner approval pending.',

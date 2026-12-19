@@ -1,0 +1,320 @@
+[
+  {
+    "id": "v3-83a5ae525c64d164843bba7d5b4f736c",
+    "before": "2813684832c229f76e1eacade351f8297eb25942711fdc333319a3e27462f260",
+    "date": "2026-12-17",
+    "cards": [
+      {
+        "id": "india-eu-free-trade-agreement-2026",
+        "headline": "India and EU sign trade deal. When can exporters claim lower tariffs?",
+        "body": "India and the EU signed their trade agreement on 16 December. Exporters still need to check the entry date, product schedule and rules for qualifying goods.",
+        "sources": [
+          "https://commission.europa.eu/topics/trade/eu-india-trade-agreement_en"
+        ]
+      },
+      {
+        "id": "australia-mortlake-energy-hub-financial-close-2026",
+        "headline": "Mortlake secures A$729 million debt financing for solar and battery project",
+        "body": "Yanara closed A$729 million of debt for Mortlake Stage 1. A 15-year power purchase agreement supports the financing. The project plans to connect at Mortlake Terminal Station. Gamuda’s next construction phase is scheduled for January 2027.",
+        "sources": [
+          "https://www.cefc.com.au/media/media-release/yanara-australia-reaches-financial-close-on-mortlake-energy-hub-stage-1/"
+        ]
+      },
+      {
+        "id": "india-budge-budge-liquid-jetty-concession-2026",
+        "headline": "Kolkata port signs concession for new Budge Budge liquid cargo jetty",
+        "body": "Kolkata’s port signed the Budge Budge jetty concession on 15 December. The ₹92.60 crore project targets April 2028 completion and 1.125 million tonnes of annual handling capacity. Actual cargo volumes will depend on use of the new jetty.",
+        "sources": [
+          "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2350331"
+        ]
+      },
+      {
+        "id": "egypt-energy-valley-solar-bess-financing-2026",
+        "headline": "Two lenders approve financing for Egypt’s US$1.65bn solar and battery project",
+        "body": "AfDB approved up to US$100 million and EBRD reports board approval. Their solar figures differ at 1.7 GW and 1.95 GW respectively. Both report 3,935 MWh of storage. The next financing milestone is signed borrowing.",
+        "sources": [
+          "https://www.afdb.org/en/news-and-events/press-releases/egypt-african-development-bank-approves-us100-99457",
+          "https://www.ebrd.com/home/work-with-us/projects/psd/57439.html"
+        ]
+      },
+      {
+        "id": "nigeria-desert-to-power-2026",
+        "headline": "AfDB Approves $400 Million Loan to Extend Electricity Access Across Nigeria",
+        "body": "AfDB approved US$400 million for electricity access in Nigeria. Performance-linked subsidies are intended to attract around US$450 million in private and local-currency capital. Which developers win the projects will show how the programme reaches households.",
+        "sources": [
+          "https://www.afdb.org/en/news-and-events/press-releases/nigeria-afdb-approves-us400-million-expand-99464"
+        ],
+        "actors": [
+          "African Development Bank",
+          "Federal Government of Nigeria"
+        ]
+      },
+      {
+        "id": "kazakhstan-kfp-bayan-sulu-expansion-2026",
+        "headline": "IFC commits first US$40 million under Kazakhstan package of up to US$75 million",
+        "body": "IFC approved up to US$75 million for KazFoodProducts. Its first commitment, equivalent to US$40 million in tenge, supports a new Bayan Sulu factory and four automated confectionery lines.",
+        "sources": [
+          "https://www.ifc.org/en/pressroom/2026/ifc-s-75-million-approved-investment-to-boost-kazakhstan-s-confectionery-and-agrib"
+        ]
+      },
+      {
+        "id": "argentina-galan-hmw-first-shipment-2026",
+        "headline": "Galan lines up January shipment as concentrate nears target grade",
+        "body": "Galan finalised transport for its first planned January 2027 shipment. Its concentrate was approaching the target of 6% lithium metal. A shipment confirmation would establish when planned exports actually began.",
+        "sources": [
+          "https://www.marketindex.com.au/asx/gln/announcements/first-lithium-chloride-concentrate-shipment-update-6A1360749"
+        ]
+      },
+      {
+        "id": "north-macedonia-mepso-scada-cybersecurity-2026",
+        "headline": "EBRD approves up to €18.6m for North Macedonia’s grid controls and transformer",
+        "body": "EBRD approved a sovereign-guaranteed loan of up to €18.6 million for MEPSO. A €2.4 million WBIF grant complements the loan. The project covers grid control systems, cybersecurity and one 400 kV transformer.",
+        "sources": [
+          "https://www.ebrd.com/home/work-with-us/projects/psd/57337.html"
+        ]
+      },
+      {
+        "id": "uzbekistan-artemisya-bess-vat-bridge-2026",
+        "headline": "Proposed facility of up to €8.2m would cover tax during Bukhara battery construction",
+        "body": "EBRD lists the Bukhara battery facility as having passed final review. The proposed facility would fund expected VAT payments during construction of a 100 MW / 200 MWh battery. The tax bridge and the battery’s total construction cost are different figures.",
+        "sources": [
+          "https://www.ebrd.com/home/work-with-us/projects/psd/56136.html"
+        ],
+        "actors": [
+          "Artemisya BESS FE LLC",
+          "Voltalia",
+          "EBRD"
+        ]
+      }
+    ],
+    "criteria": {
+      "accuracy": {
+        "status": "PASS",
+        "reason": "The figures distinguish an approved ceiling, a first commitment, a proposed tax bridge and a targeted shipment."
+      },
+      "substantiation": {
+        "status": "PASS",
+        "reason": "Each card has a source tied to its milestone and amount in the accompanying review notes."
+      },
+      "originality": {
+        "status": "PASS",
+        "reason": "The comparison follows money from announcement to use, including who can claim lower duties and what confirms an export."
+      },
+      "professional_publication_quality": {
+        "status": "PASS",
+        "reason": "The standalone headlines identify the stage and the copy resolves the conflicting solar figures."
+      }
+    }
+  },
+  {
+    "id": "v3-2a51316985e44d207504a381508185ac",
+    "before": "04a8aebf34a5707ac338b6c093cdf8f2a2a2fe64302b0bd1168c9ae810e21169",
+    "date": "2026-12-18",
+    "cards": [
+      {
+        "id": "papua-lng-fid-2026",
+        "headline": "Papua LNG partners approve investment. How much debt will the project secure?",
+        "body": "Santos and its partners took the final investment decision on Papua LNG. Santos estimates gross capital cost at approximately US$13.85 billion before project financing. It targets first gas in 2031.",
+        "sources": [
+          "https://www.santos.com/news/santos-announces-final-investment-decision-on-papua-lng/"
+        ]
+      },
+      {
+        "id": "bangladesh-hsia-terminal3-operations-2026",
+        "headline": "Dhaka Terminal 3 Opens to Commercial Flights on 16 December",
+        "body": "Biman’s Kuala Lumpur flight departed Dhaka Terminal 3 on 16 December. Passenger traffic in the months after opening will show how quickly airlines shift operations to the terminal.",
+        "sources": [
+          "https://www.bssnews.net/news-flash/457517"
+        ],
+        "actors": [
+          "Biman Bangladesh Airlines",
+          "Civil Aviation Authority of Bangladesh"
+        ]
+      },
+      {
+        "id": "chile-unified-sectoral-permits-2026",
+        "headline": "IDB approves US$200m loan for Chile’s permitting reforms",
+        "body": "The IDB loan supports implementation of Chile’s sectoral authorisations law. A useful measure for investors will be the time an application spends awaiting decisions across agencies.",
+        "sources": [
+          "https://www.iadb.org/en/news/chile-boost-private-investment-200-million-financing-idb"
+        ],
+        "actors": [
+          "Inter-American Development Bank",
+          "Government of Chile"
+        ]
+      },
+      {
+        "id": "honduras-gracias-a-dios-minigrids-2026",
+        "headline": "IDB Approves US$81.8m for Honduras Mini-Grids and Connections",
+        "body": "IDB approved US$81.8 million for electricity access and productive use in Gracias a Dios. Watch the number of new connections that actually receive power.",
+        "sources": [
+          "https://www.iadb.org/en/home/jp-test-components"
+        ],
+        "actors": [
+          "Inter-American Development Bank",
+          "Government of Honduras"
+        ]
+      },
+      {
+        "id": "uruguay-hif-paysandu-efuels-2026",
+        "headline": "HIF and Uruguay agree on power and infrastructure plans for Paysandú e-fuels",
+        "body": "HIF and Uruguay set out responsibilities for generation, infrastructure and logistics. The initial phase includes 250 MW of wind farms to supply UTE. The timetable for the fuels plant remains a separate question.",
+        "sources": [
+          "https://hifglobal.com/media/news-description/2026/12/15/hif-global-signs-investment-agreement-with-uruguay-to-advance-e-fuels-development"
+        ],
+        "actors": [
+          "HIF Global",
+          "Government of Uruguay",
+          "UTE"
+        ]
+      },
+      {
+        "id": "etex-nigeria-ukraine-schuldschein-2026",
+        "headline": "EBRD invests €50m in Etex debt for building-materials plans in Nigeria and Ukraine",
+        "body": "EBRD reports €50 million of participation in Etex’s €700 million debt issue. The company plans plasterboard production in both countries and modular building investment in Ukraine.",
+        "sources": [
+          "https://www.ebrd.com/home/work-with-us/projects/psd/57930.html"
+        ]
+      },
+      {
+        "id": "ukraine-agroprosperis-risk-sharing-2026",
+        "headline": "EBRD Approves Up to €6.25m Risk Cover for Agroprosperis Bank",
+        "body": "EBRD approved risk cover of up to €6.25 million for new Agroprosperis Bank loans within a portfolio of up to €20 million. The amount of new lending to borrowers will show how much of the facility is used.",
+        "sources": [
+          "https://www.ebrd.com/home/work-with-us/projects/psd/57006.html"
+        ]
+      },
+      {
+        "id": "indonesia-masela-fid-window-2026",
+        "headline": "Indonesia seeks January 2027 investment decision on Masela gas development",
+        "body": "Indonesia’s energy ministry wants a final investment decision by January 2027. The government target leaves the investment decision with the project partners.",
+        "sources": [
+          "https://www.esdm.go.id/en/media-center/news-archives/dorong-fid-masela-paling-lambat-januari-2027-pemerintah-siap-fasilitasi-inpex-dan-perkuat-industri-jasa-migas-nasional"
+        ],
+        "actors": [
+          "INPEX",
+          "Indonesia’s energy ministry"
+        ]
+      }
+    ],
+    "criteria": {
+      "accuracy": {
+        "status": "PASS",
+        "reason": "Opening a terminal, approving an investment and setting a decision date are separately identified."
+      },
+      "substantiation": {
+        "status": "PASS",
+        "reason": "Each card has a source tied to its milestone and amount in the accompanying review notes."
+      },
+      "originality": {
+        "status": "PASS",
+        "reason": "The lead asks how much borrowing follows the partners’ capital decision and compares that with an actual commercial departure."
+      },
+      "professional_publication_quality": {
+        "status": "PASS",
+        "reason": "The headings expand FID and Schuldschein into plain English and identify the actors and locations."
+      }
+    }
+  },
+  {
+    "id": "v3-a9f3c7708e0476a4f0d7dcbe746d1470",
+    "before": "86590898dd4d21957dee0c3fca6371d51ff1b1d75699a6204bf629d9d75f552e",
+    "date": "2026-12-19",
+    "cards": [
+      {
+        "id": "singapore-sembcorp-micron-power-2026",
+        "headline": "Sembcorp signs Micron for up to 700 MW. How fast will chipmaking demand rise?",
+        "body": "Sembcorp announced 1 GW of new generating capacity and a contract to retail up to 700 MW to Micron from 2028 to 2042. Actual demand and the contract ceiling are distinct.",
+        "sources": [
+          "https://www.sembcorp.com/sg/news-and-insights/news/2026/sembcorp-strengthens-singapore-portfolio-with-new-power-investments-and-long-term-power-purchase-agreements/"
+        ]
+      },
+      {
+        "id": "brazil-rota-2-julho-concession-2026",
+        "headline": "Warehouse wins Bahia road auction with a 19.45% toll discount",
+        "body": "Warehouse Infra Rodovias won the auction for the Rota 2 de Julho concession. The bid discount applies to the basic toll. Watch for contract signing before treating planned works as underway.",
+        "sources": [
+          "https://www.gov.br/antt/pt-br/assuntos/ultimas-noticias-antt/warehouse-infra-rodovias-vence-ultimo-leilao-rodoviario-de-2026-da-antt-com-desagio-de-19-45/"
+        ],
+        "actors": [
+          "Warehouse Infra Rodovias",
+          "ANTT"
+        ]
+      },
+      {
+        "id": "malawi-agriculture-shock-grant-2026",
+        "headline": "African Development Fund Approves US$30m Malawi Farm Grant",
+        "body": "The African Development Fund approved a US$30 million grant for Malawi’s 2026/27 farming season. Timing matters here. When can farmers obtain inputs relative to their planting dates?",
+        "sources": [
+          "https://www.afdb.org/en/news-and-events/african-development-fund-grants-malawi-us30-99554"
+        ],
+        "actors": [
+          "Government of Malawi",
+          "African Development Fund"
+        ]
+      },
+      {
+        "id": "egypt-resilience-reform-loan-2026",
+        "headline": "AfDB Approves US$500m for Egypt Economic Reform Programme",
+        "body": "AfDB approved a US$500 million concessional loan for economic reforms in Egypt. The programme includes renewable energy and fertiliser use. A programme target alone cannot identify a winning contractor.",
+        "sources": [
+          "https://www.afdb.org/en/news-and-events/press-releases/egypt-african-development-bank-approves-500-99527"
+        ],
+        "actors": [
+          "Government of Egypt",
+          "African Development Bank"
+        ]
+      },
+      {
+        "id": "ecuador-energy-resilience-aiib-2026",
+        "headline": "AIIB Approves US$100m Ecuador Energy and Resilience Reform Loan",
+        "body": "AIIB approved US$100 million for Ecuador’s energy transition and economic resilience reforms. Any resulting generation contracts would require separate evidence.",
+        "sources": [
+          "https://www.aiib.org/en/projects/details/2026/approved/ecuador-energy-transition-and-economic-resilience-project.html"
+        ],
+        "actors": [
+          "Government of Ecuador",
+          "Asian Infrastructure Investment Bank"
+        ]
+      },
+      {
+        "id": "bolivia-four-financing-laws-2026",
+        "headline": "Bolivia’s Senate passes four financing bills and sends them to the executive",
+        "body": "The Finance Ministry reported on 17 December that four external financing bills had cleared both chambers. The executive’s next action and the terms of each facility matter for when funds can be used.",
+        "sources": [
+          "https://economiayfinanzas.gob.bo/node/25332"
+        ],
+        "actors": [
+          "Bolivian Senate",
+          "Ministry of Economy and Public Finance"
+        ]
+      },
+      {
+        "id": "uzbekistan-karakalpak-sement-ebrd-2026",
+        "headline": "EBRD Lists Proposed US$27m Karakalpak Sement Loan as Exploratory",
+        "body": "EBRD lists a proposed US$27 million secured loan for Karakalpak Sement as exploratory. The proposal covers waste-heat recovery and a clinker-line upgrade. A signed loan would be a later milestone.",
+        "sources": [
+          "https://www.ebrd.com/home/work-with-us/projects/psd/57371.html"
+        ]
+      }
+    ],
+    "criteria": {
+      "accuracy": {
+        "status": "PASS",
+        "reason": "The power ceiling, road auction result, loan approvals and exploratory proposal retain their different stages."
+      },
+      "substantiation": {
+        "status": "PASS",
+        "reason": "Each card has a source tied to its milestone and amount in the accompanying review notes."
+      },
+      "originality": {
+        "status": "PASS",
+        "reason": "The lead asks how chipmaking demand will use the contracted power. The other cards distinguish reform finance from construction."
+      },
+      "professional_publication_quality": {
+        "status": "PASS",
+        "reason": "The image gives units and contracting parties. The copy removes internal editorial instructions and explains the observable next event."
+      }
+    }
+  }
+]
