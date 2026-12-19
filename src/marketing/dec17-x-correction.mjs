@@ -16,7 +16,7 @@ const sources=[
  'https://www.ebrd.com/home/work-with-us/projects/psd/56136.html',
  'https://policy.trade.ec.europa.eu/eu-trade-relationships-country-and-region/countries-and-regions/india_en'
 ];
-function updatedBody(original){
+export function updatedBody(original){
   const changes=[
     ['critical details such as full tariff schedules, rules of origin, and ratification timelines remain undisclosed.',
      'the published agreement text provides details of the trading rules, while ratification and practical implementation remain to be tracked.'],
@@ -36,6 +36,9 @@ function updatedBody(original){
   }
   return result;
 }
+export function updatedCards(cards){
+  return cards.map(card=>({...card,headline:updates[card.id]??card.headline}));
+}
 export async function correctDec17X(workspace){
   const record=await workspace.adapter.read(id);
   if(!record)return 'CAMPAIGN_ABSENT';
@@ -51,7 +54,7 @@ export async function correctDec17X(workspace){
   if(!Array.isArray(originalCards)||originalCards.length!==9)throw Error('DEC17_X_UNEXPECTED_CARDS');
   for(const key of Object.keys(updates))if(originalCards.filter(card=>card.id===key).length!==1)
     throw Error('DEC17_X_CARD_IDENTITY_CHANGED');
-  const cards=originalCards.map(card=>({...card,headline:updates[card.id]??card.headline}));
+  const cards=updatedCards(originalCards);
   const brief={...old.visual_brief,cards};
   const body=updatedBody(old.body);
   const graphic=await renderXGraphic(brief);
