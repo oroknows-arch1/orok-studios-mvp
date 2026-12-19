@@ -23,6 +23,7 @@ import {reviewProposals,retainedCampaign} from './proposal-review.mjs';
 import {holdDec17X} from './dec17-x-hold.mjs';
 import {correctDec17X} from './dec17-x-correction.mjs';
 import {makeDec17XImageOnly} from './dec17-x-media-only.mjs';
+import {reassessSavedX} from './dec17-19-x-reassessment.mjs';
 import {createSandboxVerifier} from './sandbox-auth.mjs';
 import {reconcileLearningEvidence} from './learning-reconciliation.mjs';
 import {verifyRevisionLearning,verifyXPreparationLearning} from './revision-learning-proof.mjs';
@@ -127,6 +128,10 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     catch(error){console.warn('MARKETING_DEC17_X_CORRECTION_PENDING',code(error));}
     try{console.info('MARKETING_DEC17_X_IMAGE_ONLY',await makeDec17XImageOnly(workspace));}
     catch(error){console.warn('MARKETING_DEC17_X_IMAGE_ONLY_PENDING',code(error));}
+    for(const day of ['2026-12-18','2026-12-19']){
+      try{console.info('MARKETING_X_REASSESSMENT',day,await reassessSavedX(workspace,day));}
+      catch(error){console.warn('MARKETING_X_REASSESSMENT_PENDING',day,code(error));}
+    }
     setReviewHandler((req,res,next)=>{
       const path=req.url.split('?')[0];
       if(path==='/review/access'||path.startsWith('/api/review/'))return review.emit('request',req,res);
