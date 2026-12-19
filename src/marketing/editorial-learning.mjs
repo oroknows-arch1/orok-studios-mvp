@@ -1,3 +1,4 @@
+import {lessonApplies} from '../../vendor/emradar-v3-authoritative/clean/editorial-lessons.js';
 import {createHash} from 'node:crypto';
 // Transferable craft rules are not facts about another project. Never treat historic advice as current evidence.
 export const ruleCatalog=[
@@ -33,7 +34,7 @@ const key='editorial-intelligence-library';
 const norm=v=>String(v??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 export function applicableLessons(catalog,record,publisher,stage){
  const subject=norm(JSON.stringify(record??{})),outlet=norm(publisher?.name??publisher);
- return (catalog??[]).filter(l=>l.stages?.includes(stage)&&!ruleIds.includes(l.id)&&
+ return (catalog??[]).filter(l=>lessonApplies(l,'EMAIL',stage)&&l.stages?.includes(stage)&&!ruleIds.includes(l.id)&&
   (!l.publisher||norm(l.publisher)===outlet)&&l.subjects?.some(s=>{const term=norm(s);return term&&(' '+subject+' ').includes(' '+term+' ');}))
   .sort((a,b)=>String(b.observed_at??'').localeCompare(String(a.observed_at??''))).slice(0,6)
   .map(({id,kind,guidance,publisher})=>({id,kind,guidance,...(publisher?{publisher}:{})}));
@@ -66,7 +67,7 @@ export async function retainEditorialLearning(adapter,events=[]){
    entries.set(rule.id,{...rule,kind:'inferred_lesson',stages:['intelligence','writing'],observed_at:'2026-12-19',case_id:'production-owner-review-2026-12-19',source:'owner-approved production evidence',supporting_assets:refs[rule.id],occurrences:0});changed=true;
   }
   for(const e of events){
-   if(!ruleIds.includes(e?.rule_id)||typeof e.id!=='string'||seen.has(e.id)||!e.campaign_id||!e.asset_id||!e.saved_fingerprint||!e.before_fingerprint)continue;
+   if(e?.asset_id==='x'||e?.channel==='X'||!ruleIds.includes(e?.rule_id)||typeof e.id!=='string'||seen.has(e.id)||!e.campaign_id||!e.asset_id||!e.saved_fingerprint||!e.before_fingerprint)continue;
    const prev=entries.get(e.rule_id);seen.add(e.id);changed=true;
    entries.set(e.rule_id,{...prev,occurrences:(prev.occurrences??0)+1,observed_at:e.observed_at?.slice(0,10)??prev.observed_at,
     supporting_assets:[...new Set([...(prev.supporting_assets??[]),e.campaign_id+':'+e.asset_id])].slice(-50),
@@ -89,6 +90,7 @@ ORIGINALITY: Start from the actual change, identify the commercial mechanism (wh
 PROFESSIONAL PUBLICATION QUALITY: Use the real outlet's remit and language; write a natural, direct offer to an editor, not a report about how good the article will be. Lead with the discovery and contribution. Remove audience flattery, repeated questions, generic promises to go beyond headlines, and boilerplate about uncertainty. Keep material qualifications, but no generic inventory of unknowns. Never manufacture readership, coverage or a contact role.`;
 export function enrichEditorialInput(kind,instructions,data,catalog){
  if(!['pitch','outlet-assessment','outlet-research','proposal-verification'].includes(kind)||data.kind==='X')return {instructions,data};
+ if(Array.isArray(data.editorial_lessons))data={...data,editorial_lessons:data.editorial_lessons.filter(l=>lessonApplies((catalog??[]).find(item=>item.id===l.id)??l,'EMAIL'))};
  const record=data.record??data.discovery??data.records??data.evidence;
  const publisher=data.outlet??data.publisher_profile??data.publisher;
  const context=lessonContext(catalog,record,publisher,kind.startsWith('outlet-')?'intelligence':'writing');
@@ -156,7 +158,7 @@ export async function reconcileEditorialLearning(pool,adapter,campaignId){
    CROSS JOIN LATERAL jsonb_each(CASE WHEN jsonb_typeof(c.payload->'editorial_history')='object' THEN c.payload->'editorial_history' ELSE '{}'::jsonb END) a
    CROSS JOIN LATERAL jsonb_array_elements(a.value) r
    CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(r.value->'learning_events')='array' THEN r.value->'learning_events' ELSE '[]'::jsonb END) event
-   WHERE c.campaign_id=$1 AND r.value->>'status'='READY' AND r.value->>'action'='REVISE'
+   WHERE c.campaign_id=$1 AND c.payload->'assets'->a.key->'asset'->>'kind'='EMAIL' AND r.value->>'status'='READY' AND r.value->>'action'='REVISE'
    ORDER BY c.updated_at DESC LIMIT 500`,[campaignId]);
  const {rows:approved}=await pool.query("SELECT c.campaign_id, a.key AS asset_id, a.value->>'fingerprint' AS saved_fingerprint,\n       old.value->>'fingerprint' AS before_fingerprint, jsonb_build_object('subject',old.value->'asset'->>'subject','body',old.value->'asset'->>'body') AS before, jsonb_build_object('subject',a.value->'asset'->>'subject','body',a.value->'asset'->>'body') AS after, c.updated_at AS observed_at\n   FROM public.v3_campaign_state c\n   CROSS JOIN LATERAL jsonb_each(CASE WHEN jsonb_typeof(c.payload->'assets')='object' THEN c.payload->'assets' ELSE '{}'::jsonb END) a\n   JOIN LATERAL (SELECT v.value FROM jsonb_array_elements(CASE WHEN jsonb_typeof(c.payload->'editorial_versions'->a.key)='array' THEN c.payload->'editorial_versions'->a.key ELSE '[]'::jsonb END) WITH ORDINALITY v(value,n)\n      WHERE (v.value->'asset'->>'subject',v.value->'asset'->>'body') IS DISTINCT FROM (a.value->'asset'->>'subject',a.value->'asset'->>'body')\n      ORDER BY v.n DESC LIMIT 1) old ON TRUE\n   WHERE c.campaign_id=$1 AND a.value->'asset'->>'kind'='EMAIL'\n     AND c.payload->'decisions'->a.key->>'authority'='OWNER' AND c.payload->'decisions'->a.key->>'decision'='APPROVE'\n     AND c.payload->'decisions'->a.key->>'asset_sha256'=a.value->>'fingerprint'\n   ORDER BY c.updated_at DESC LIMIT 150",[campaignId]);
  const incidents=approved.flatMap(e=>classifyOwnerCorrection(e.before,e.after).map(rule_id=>({

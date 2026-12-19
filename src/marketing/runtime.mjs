@@ -77,13 +77,19 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       throw Error('INVALID_EDITORIAL_LESSONS');
     const accepted=input.lessons.flatMap(lesson=>{
       if(typeof lesson?.id!=='string'||!/^[a-z0-9][a-z0-9_-]{2,79}$/i.test(lesson.id)||
+        (lesson.channel!=null&&!['EMAIL','X','SHARED'].includes(lesson.channel))||
         !['publisher_feedback','inferred_lesson'].includes(lesson.kind)||!Array.isArray(lesson.stages)||
         !lesson.stages.length||lesson.stages.some(stage=>!['intelligence','writing','visual'].includes(stage))||
         typeof lesson.guidance!=='string'||!lesson.guidance.trim()||lesson.guidance.length>1200||
         !Array.isArray(lesson.subjects)||!lesson.subjects.length||lesson.subjects.length>8||
         lesson.subjects.some(subject=>typeof subject!=='string'||!subject.trim()||subject.length>120)||
         !lesson.supporting_assets?.length)return [];
-      return [{...lesson,case_id:input.campaign_id,observed_at:input.retained_at?.slice(0,10),
+      const xOnly=Array.isArray(lesson.supporting_assets)&&lesson.supporting_assets.every(ref=>{
+        const id=typeof ref==='string'?ref:ref?.asset_id??ref?.destination_id;
+        return id==='x'||id===input.campaign_id+':x';
+      });
+      const channel=lesson.channel??(xOnly?'X':undefined);
+      return [{...lesson,...(channel?{channel}:{}),case_id:input.campaign_id,observed_at:input.retained_at?.slice(0,10),
         source:'testing-room:'+input.snapshot_sha256}];
     });
     for(let attempt=0;attempt<8;attempt++){
@@ -195,7 +201,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
             ...options,researchOnly:publication.id===recoveryCampaign&&researchRecords.has(formation.record_id)
           });
           state=await prepare({publication,adapter,workspace,ask:editorialAsk,findOutlet,
-            email:formatEmail,graphic:renderXGraphic,lessonOptions:{catalog:library?.lessons??[]}});
+            email:formatEmail,graphic:renderXGraphic,readEvidence:readEditorialEvidence,lessonOptions:{catalog:library?.lessons??[]}});
         }
         const ids=Object.keys(state.assets);
         const publisherIds=ids.filter(id=>state.assets[id].asset.kind==='EMAIL');
@@ -349,8 +355,8 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       try{const {raw,input}=await sandboxBody(req);if(!await isSandbox(req,raw))return res.status(403).json({reason:'SANDBOX_AUTH_REQUIRED'});
         if(input.key===libraryKey){
           const row=await adapter.read(libraryKey);
-          const lessons=(row?.value?.lessons??[]).map(({id,kind,stages,subjects,guidance,publisher,case_id,observed_at})=>
-            ({id,kind,stages,subjects,guidance,publisher,case_id,observed_at}));
+          const lessons=(row?.value?.lessons??[]).map(({id,kind,channel,stages,subjects,guidance,publisher,case_id,observed_at})=>
+            ({id,kind,channel,stages,subjects,guidance,publisher,case_id,observed_at}));
           return res.json({row:row?{version:row.version,value:{lessons}}:null});
         }
         if(!sandboxKey(input.key))return res.status(400).json({reason:'INVALID_SANDBOX_KEY'});return res.json({row:await adapter.read(input.key)});

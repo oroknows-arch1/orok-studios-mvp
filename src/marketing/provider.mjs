@@ -78,7 +78,7 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
     if(!Object.hasOwn(limits,kind)) throw Error('UNKNOWN_RESEARCH_OPERATION');
     // Preserve successful response reuse only for the same governing instructions AND actual task inputs.
     // Include the retained lessons, readership and evidence rather than the discovery id alone.
-    const requestKey=fingerprint([kind,instructions,kind==='proposal-verification'&&data.kind==='X'?[data.id,data.fingerprint]:data]);
+    const requestKey=fingerprint([kind,instructions,data]);
     const current=(await adapter.read(campaignId))?.value;
     const old=current?.research_calls?.[requestKey];
     if(old?.status==='COMPLETE') return old.result;
@@ -90,8 +90,10 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
       const calls=s.research_calls??={};
       if(Object.hasOwn(calls,requestKey)&&!(old?.status==='REJECTED'&&calls[requestKey].status==='REJECTED'&&calls[requestKey].at===old.at)) throw Error('RESEARCH_REQUEST_ALREADY_RESERVED');
       if(Object.values(calls).filter(c=>c.kind===kind&&c.status!=='REJECTED').length>=limits[kind]) throw Error('RESEARCH_BUDGET_USED');
-      const learningIds=[...(data.required_editorial_rules??[]),...(data.retained_editorial_lessons??[])].map(l=>l.id);
-      calls[requestKey]={kind,status:'RESERVED',wire_version:'json-input-v2',at:new Date().toISOString(),
+      const channel=kind==='x-editorial'||data.kind==='X'||data.draft?.kind==='X'?'X':'EMAIL';
+      const selected=Array.isArray(data)?data.flatMap(r=>Object.values(r.editorial_lessons??{}).flat()):data.editorial_lessons??[];
+      const learningIds=[...new Set([...(data.required_editorial_rules??[]),...(data.retained_editorial_lessons??[]),...selected].map(l=>l.id))];
+      calls[requestKey]={kind,channel,status:'RESERVED',wire_version:'json-input-v2',at:new Date().toISOString(),
         ...(learningIds.length?{learning_plan:{retrieved_ids:learningIds,stage:matching?'intelligence':kind==='proposal-verification'?'editorial':'writing'}}:{}),
         ...(old?{prior_attempts:[...(old.prior_attempts??[]),{status:old.status,reason:old.reason,at:old.at}]}:{})};
     });

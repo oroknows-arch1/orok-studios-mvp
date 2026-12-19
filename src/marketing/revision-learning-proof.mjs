@@ -2,6 +2,12 @@ import {applyFindings} from '../../vendor/emradar-v3-authoritative/clean/researc
 import {fingerprint,Workspace} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
 import {prepare} from '../../vendor/emradar-v3-authoritative/clean/prepare.js';
 
+// Negative controls stay in the isolated proof inputs, never the live lesson library.
+function channelFixture(options){
+ const controls=['EMAIL','X'].map(channel=>({id:'proof-'+channel,channel,kind:'inferred_lesson',
+   subjects:['BENPRO'],stages:['writing'],guidance:'Channel selection control',observed_at:'2026-12-20'}));
+ return {...options,catalog:[...controls,...(options?.catalog??[])]};
+}
 export async function verifyRevisionLearning({workspace, lessonOptions}) {
   const lessonId = 'benpro-financing-scope';
   const oldBody = 'The entire BENPRO programme is financed through the US$116 million package.';
@@ -11,7 +17,7 @@ export async function verifyRevisionLearning({workspace, lessonOptions}) {
     {id:'unrelated', theme:'Commercial olive oil packaging', body:'This packaging change is provisional.'}
   ];
   for (const control of controls) {
-    const campaignId = 'testing-room:learning:production:revision-proof-v1:' + control.id;
+    const campaignId = 'testing-room:learning:production:revision-proof-channels-v2:' + control.id;
     const asset = workspace.formatEmail({kind:'EMAIL',destination_id:'fixture',subject:control.theme,body:control.body,
       review_status:'READY',formation_ids:['fixture-record']});
     const expected = fingerprint(asset);
@@ -24,9 +30,11 @@ export async function verifyRevisionLearning({workspace, lessonOptions}) {
     if (!prior?.value.owner_revisions?.fixture?.length) {
       await applyFindings({workspace,campaignId,id:'fixture',expected,kind:'REVISE',requestId:campaignId,
         findings:'Compare the scope of financing with the total programme in this controlled example.',
-        lessonOptions,read:async()=>{throw Error('UNEXPECTED_PROOF_NETWORK_READ');},
+        lessonOptions:channelFixture(lessonOptions),read:async()=>{throw Error('UNEXPECTED_PROOF_NETWORK_READ');},
         ask:async (_kind,_instruction,input)=>{
-          const matched=input.editorial_lessons?.some(lesson=>lesson.id===lessonId);
+          const ids=(input.editorial_lessons??[]).map(l=>l.id);
+          if(ids.includes('proof-X')||ids.includes('proof-EMAIL')!==(control.id==='relevant'))throw Error('PROPOSAL_LESSON_ISOLATION_FAILED');
+          const matched=ids.includes(lessonId);
           if (matched !== true && control.id==='relevant') throw Error('PROOF_RELEVANT_GUIDANCE_MISSING');
           if (matched && control.id==='unrelated') throw Error('PROOF_IRRELEVANT_GUIDANCE_SELECTED');
           return {body:matched?newBody:control.body,summary:'Deterministic revision fixture',facts:[],
@@ -45,12 +53,12 @@ export async function verifyRevisionLearning({workspace, lessonOptions}) {
       (revision.before!==revision.after)!==relevant || value.editorial_review.fixture.status!=='HOLD' ||
       Object.keys(value.decisions).length || Object.keys(value.deliveries).length) throw Error('PROOF_READBACK_MISMATCH');
     console.info('MARKETING_REVISION_LEARNING_PROOF',JSON.stringify({campaignId,version:saved.version,
-      lesson_id:lessonId,applied:endorsed,before:revision.before,after:revision.after,provider_calls:0}));
+      channel:'EMAIL',lesson_id:lessonId,applied:endorsed,before:revision.before,after:revision.after,provider_calls:0}));
   }
 }
 
 export async function verifyXPreparationLearning({workspace,lessonOptions,graphic}) {
-  const id='testing-room:learning:production:x-graphic-proof-v1';
+  const id='testing-room:learning:production:x-graphic-proof-channels-v2';
   const lessonId='benpro-financing-scope';
   const adapter={
     async read(key){
@@ -69,9 +77,11 @@ export async function verifyXPreparationLearning({workspace,lessonOptions,graphi
   const unrelated={...record,id:'unrelated-proof',theme:'Commercial olive oil packaging',location:'Portugal'};
   const scan={snapshot_date:'2026-12-07',source_key:'controlled-x-learning-proof'};
   await prepare({publication:{id,scan,document:{records:[record,unrelated]}},adapter,workspace:isolated,
-    email:asset=>asset,graphic,lessonOptions,
+    email:asset=>asset,graphic,lessonOptions:channelFixture(lessonOptions),
     findOutlet:async()=>({status:'NO_FIT',reason:'Isolated X proof',destinations:[]}),
     ask:async (kind,_instruction,inputs)=>{
+      const ids=(inputs[0].editorial_lessons?.writing??[]).map(l=>l.id);
+      if(ids.includes('proof-EMAIL')||!ids.includes('proof-X')||_instruction.includes('Investigate the event'))throw Error('X_LESSON_ISOLATION_FAILED');
       if(kind!=='x-editorial'||!inputs[0].editorial_lessons?.writing.some(item=>item.id===lessonId)||
         inputs[1].editorial_lessons?.writing.some(item=>item.id===lessonId))throw Error('X_PROOF_RETRIEVAL_MISMATCH');
       return {lead:'Financing packages can cover different parts of a programme.',follow:'Follow EMRADAR for implementation updates.',
@@ -86,6 +96,6 @@ export async function verifyXPreparationLearning({workspace,lessonOptions,graphi
     !learning.applications.some(item=>item.lesson_id===lessonId&&item.verification==='EXACT_SAVED_TEXT')||
     !learning.applications.some(item=>item.lesson_id===lessonId&&item.graphic_sha256===asset.visual_sha256)||
     Object.keys(value.decisions).length||Object.keys(value.deliveries).length)throw Error('X_PROOF_READBACK_MISMATCH');
-  console.info('MARKETING_X_LEARNING_PROOF',JSON.stringify({id,version,lessonId,savedFingerprint,
+  console.info('MARKETING_X_LEARNING_PROOF',JSON.stringify({id,version,channel:'X',lessonId,savedFingerprint,
     graphicSha256:asset.visual_sha256,provider_calls:0}));
 }
