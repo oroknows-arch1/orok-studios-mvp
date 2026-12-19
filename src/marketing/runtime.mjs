@@ -21,6 +21,7 @@ import {readSource} from './source.mjs';
 import {recoverCitations} from './dec08-corrections.mjs';
 import {reviewProposals,retainedCampaign} from './proposal-review.mjs';
 import {holdDec17X} from './dec17-x-hold.mjs';
+import {correctDec17X} from './dec17-x-correction.mjs';
 import {createSandboxVerifier} from './sandbox-auth.mjs';
 import {reconcileLearningEvidence} from './learning-reconciliation.mjs';
 import {verifyRevisionLearning,verifyXPreparationLearning} from './revision-learning-proof.mjs';
@@ -121,6 +122,8 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     await adapter.initialize();await integration.initialize();
     try{console.info('MARKETING_DEC17_X_REVIEW',await holdDec17X(workspace));}
     catch(error){console.warn('MARKETING_DEC17_X_HOLD_PENDING',code(error));}
+    try{console.info('MARKETING_DEC17_X_CORRECTION',await correctDec17X(workspace));}
+    catch(error){console.warn('MARKETING_DEC17_X_CORRECTION_PENDING',code(error));}
     setReviewHandler((req,res,next)=>{
       const path=req.url.split('?')[0];
       if(path==='/review/access'||path.startsWith('/api/review/'))return review.emit('request',req,res);
