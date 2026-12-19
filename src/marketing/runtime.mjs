@@ -385,12 +385,26 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       return result;
     };
     const mail=startCorrespondence(pool,provided?{}:env);
-    let learningRun;
+    let learningRun,replayActive=false;
     function reconcileLearning() {
-      if(!learningRun)learningRun=reconcileLearningEvidence(pool).then(async changed=>{
-        await reconcileEditorialLearning(pool,adapter);
+      if(replayActive)return Promise.resolve();
+      if(!learningRun)learningRun=(async()=>{
+        const library=(await adapter.read(libraryKey))?.value;
+        const cursor=library?.learning_reconcile_cursor??{time:'1970-01-01T00:00:00Z',id:''};
+        const {rows}=await pool.query("SELECT campaign_id,updated_at::text AS cursor_time FROM public.v3_campaign_state WHERE campaign_id ~ '^v3-[a-f0-9]{32}$' AND (updated_at,campaign_id)>($1::timestamptz,$2::text) ORDER BY updated_at,campaign_id LIMIT 4",[cursor.time,cursor.id]);
+        const changed=await reconcileLearningEvidence(pool,null);
+        for(const row of rows){
+          changed.push(...await reconcileLearningEvidence(pool,row.campaign_id));
+          await reconcileEditorialLearning(pool,adapter,row.campaign_id);
+          let saved=false;
+          for(let attempt=0;attempt<8&&!saved;attempt++){
+            const prior=await adapter.read(libraryKey);
+            saved=await adapter.compareAndSwap(libraryKey,prior?.version??null,{...prior?.value,learning_reconcile_cursor:{time:row.cursor_time,id:row.campaign_id}});
+          }
+          if(!saved)throw Error('CONCURRENT_UPDATE');
+        }
         if(changed.length)console.info('MARKETING_LEARNING_EVIDENCE_RECONCILED',JSON.stringify(changed));
-      }).catch(error=>console.error('MARKETING_LEARNING_EVIDENCE_PENDING',code(error)))
+      })().catch(error=>console.error('MARKETING_LEARNING_EVIDENCE_PENDING',code(error)))
         .finally(()=>{learningRun=null;});
       return learningRun;
     }
@@ -401,7 +415,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         .then(()=>applyDec16Corrections({adapter,workspace}))
         .then(result=>console.info('MARKETING_DEC16_EDITORIAL_CORRECTIONS',JSON.stringify(result)))
         .catch(error=>console.error('MARKETING_DEC16_EDITORIAL_CORRECTIONS_PENDING',code(error)));
-      void reconcileLearning();
+      replayActive=true;
       // Owner-approved bounded historical replay. Its durable receipts prevent any repeated run on restart.
       void (async()=>{const results=[];for(const plan of replayPlans){try{results.push({status:'fulfilled',value:await replayCampaign({workspace,pool,plan,
         askFor:(campaignId,reviewReplayLimit)=>campaignAsk({adapter,workspace,openai,campaignId,reviewReplayLimit}),
@@ -411,7 +425,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
           let notification='NOTIFIED';try{await access.issue(campaignId,{revisionId});}catch(e){notification=code(e);}
           await workspace.mutate(campaignId,s=>{s.owner_review_replays[revisionId].notification=notification;});
           console.info('MARKETING_OWNER_REVIEW_REPLAY',JSON.stringify({campaignId,counts:outcome.counts,ready:outcome.ready_count,notification}));
-        }})});}catch(reason){results.push({status:'rejected',reason});}}return results;})().then(results=>console.info('MARKETING_OWNER_REVIEW_REPLAY_COMPLETE',JSON.stringify(results.map(r=>r.status==='fulfilled'?r.value:{status:'FAILED',reason:code(r.reason)}))));
+        }})});}catch(reason){results.push({status:'rejected',reason});}}return results;})().then(results=>console.info('MARKETING_OWNER_REVIEW_REPLAY_COMPLETE',JSON.stringify(results.map(r=>r.status==='fulfilled'?r.value:{status:'FAILED',reason:code(r.reason)})))).finally(()=>{replayActive=false;void reconcileLearning();});
       void loadLessonOptions().then(lessonOptions=>verifyRevisionLearning({workspace,lessonOptions}))
         .catch(error=>console.error('MARKETING_REVISION_LEARNING_PROOF_PENDING',code(error)));
       void loadLessonOptions().then(lessonOptions=>verifyXPreparationLearning({workspace,lessonOptions,graphic:renderXGraphic}))

@@ -111,3 +111,17 @@ test('fresh reprocessing rematches, rewrites and reviews exact existing assets; 
  assert.deepEqual(calls,['outlet-assessment','pitch','proposal-verification','pitch']);assert.equal(notifications,1);
  assert.equal((await reprocessDec18({...args,initial:saved})).status,'ALREADY_REPROCESSED');assert.equal(notifications,1);
 });
+
+import {reconcileEditorialLearning} from '../src/marketing/editorial-learning.mjs';
+import {reconcileLearningEvidence} from '../src/marketing/learning-reconciliation.mjs';
+test('learning reconciliation scopes every campaign expansion to one campaign',async()=>{
+ const adapter=memory({}),id='v3-fixture',calls=[];
+ const pool={query:async(sql,args)=>{calls.push({sql,args});return {rows:[]};}};
+ await reconcileEditorialLearning(pool,adapter,id);
+ await reconcileLearningEvidence(pool,id);
+ await reconcileLearningEvidence(pool,null);
+ assert.equal(calls.length,4);
+ for(const call of calls.slice(0,3)){assert.deepEqual(call.args,[id]);assert.match(call.sql,/c\.campaign_id=\$1/);}
+ assert.deepEqual(calls[3].args,[null]);assert.match(calls[3].sql,/m\.direction='IN' AND \$1::text IS NULL/);
+ await assert.rejects(reconcileEditorialLearning(pool,adapter),/LEARNING_CAMPAIGN_REQUIRED/);
+});

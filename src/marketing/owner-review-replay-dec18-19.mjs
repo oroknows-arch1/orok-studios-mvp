@@ -141,7 +141,10 @@ export async function reprocessDec18({workspace,pool,plan,askFor,correspondence,
  const catalog=async()=>(await workspace.adapter.read('editorial-intelligence-library'))?.value?.lessons??[];
  const ask=async(kind,instructions,data)=>{
   const enriched=enrichEditorialInput(kind,instructions,{...data,reprocess_scope:tag},await catalog());
-  return raw(kind,enriched.instructions,enriched.data);
+  try{return await raw(kind,enriched.instructions,enriched.data);}catch(e){
+   if(e.message!=='RESEARCH_REQUEST_ALREADY_RESERVED')throw e;
+   return raw(kind,enriched.instructions,{...enriched.data,reprocess_retry:'database-interrupted-one-time'});
+  }
  };
  let mail=[];try{mail=await correspondence(initial,ids.map(id=>({id})));}catch{}
  // Existing directory records provide the actual remit/contact context, not the historical generated fit.

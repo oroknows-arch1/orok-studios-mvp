@@ -15,7 +15,7 @@ export const learningSources = `
       WHERE o.direction='OUT' AND o.peer=m.peer AND o.message_id=ANY(m.refs)
         AND o.sent_at<=m.sent_at ORDER BY o.sent_at,o.id) AS ids
   ) links
-  WHERE m.direction='IN'
+  WHERE m.direction='IN' AND $1::text IS NULL
   UNION ALL
   SELECT events.kind, c.campaign_id||':'||asset.key||':'||encode(sha256(convert_to(entry.value::text,'UTF8')),'hex'),
     jsonb_build_object('source_table','v3_campaign_state','campaign_id',c.campaign_id,
@@ -28,7 +28,7 @@ export const learningSources = `
     THEN c.payload->events.field ELSE '{}'::jsonb END) asset
   CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(asset.value)='array'
     THEN asset.value ELSE '[]'::jsonb END) entry
-  WHERE c.campaign_id ~ '^v3-[a-f0-9]{32}$'
+  WHERE c.campaign_id=$1 AND c.campaign_id ~ '^v3-[a-f0-9]{32}$'
   UNION ALL
   SELECT CASE WHEN event.value->>'type'='ASSET_REVISED' THEN 'asset_revision' ELSE 'owner_feedback' END,
     c.campaign_id||':'||coalesce(event.value->>'id',encode(sha256(convert_to(event.value::text,'UTF8')),'hex')),
@@ -38,12 +38,12 @@ export const learningSources = `
   FROM public.v3_campaign_state c
   CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(c.payload->'events')='array'
     THEN c.payload->'events' ELSE '[]'::jsonb END) event
-  WHERE c.campaign_id ~ '^v3-[a-f0-9]{32}$'
+  WHERE c.campaign_id=$1 AND c.campaign_id ~ '^v3-[a-f0-9]{32}$'
     AND (event.value->>'type'='ASSET_REVISED' OR (event.value->>'type'='OWNER_ASSET_DECISION'
       AND coalesce(btrim(event.value->>'feedback'),'')<>''))
 `;
 
-export async function reconcileLearningEvidence(pool) {
+export async function reconcileLearningEvidence(pool,campaignId=null) {
   const {rows} = await pool.query(`
     WITH sources AS (${learningSources}), saved AS (
       INSERT INTO public.v3_campaign_state (campaign_id, version, payload, updated_at)
@@ -56,6 +56,6 @@ export async function reconcileLearningEvidence(pool) {
       RETURNING payload->>'kind' AS kind
     )
     SELECT kind,count(*)::integer AS changed FROM saved GROUP BY kind ORDER BY kind
-  `);
+  `,[campaignId]);
   return rows;
 }
