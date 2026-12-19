@@ -81,6 +81,7 @@ export async function commitReplayItem({workspace,campaignId,id,expected,staged,
 }
 export async function replayCampaign({workspace,pool,plan,askFor,correspondence,onComplete=async()=>{}}){
  const lock=await pool.connect();
+ const onLockError=()=>{};lock.on?.('error',onLockError);
  try{
   const result=await lock.query('SELECT pg_try_advisory_lock(hashtext($1)) AS ok',[replayTag+':'+plan.id]);
   if(!result.rows[0].ok)return {status:'IN_PROGRESS'};
@@ -109,7 +110,7 @@ export async function replayCampaign({workspace,pool,plan,askFor,correspondence,
    }catch(e){await workspace.mutate(plan.id,s=>{s.owner_review_replays[replayTag].writer_proof={status:'UNVERIFIED',reason:/^[A-Z0-9_]+$/.test(e.message)?e.message:'WRITER_PROOF_FAILED'};});}
   }
   let mail=[];try{mail=await correspondence(initial,ids.map(id=>({id})));}catch{}
-  // Two bounded workers per campaign. They never mutate a live draft until its isolated review is complete.
+  // One bounded worker per campaign. They never mutate a live draft until its isolated review is complete.
   let index=0;
   const worker=async()=>{while(index<ids.length){
    const id=ids[index++],current=(await workspace.adapter.read(plan.id))?.value;
@@ -129,7 +130,7 @@ export async function replayCampaign({workspace,pool,plan,askFor,correspondence,
     if(events.length)try{await retainEditorialLearning(workspace.adapter,events);}catch{}
    }catch(e){await remember(workspace,plan.id,id,{status:'REPLAY_UNVERIFIED',reason:/^[A-Z0-9_]+$/.test(e.message)?e.message:'REPLAY_ITEM_FAILED'});}
   }};
-  await Promise.all([worker(),worker()]);
+  await worker();
   const done=await workspace.mutate(plan.id,s=>{
    const r=s.owner_review_replays[replayTag];r.completed_at=new Date().toISOString();
    r.counts=Object.values(r.items).reduce((a,x)=>(a[x.status]=(a[x.status]??0)+1,a),{});
@@ -138,5 +139,5 @@ export async function replayCampaign({workspace,pool,plan,askFor,correspondence,
   const receiptData=done.owner_review_replays[replayTag];
   try{await onComplete(plan.id,receiptData);}catch{}
   return {status:'COMPLETE',campaignId:plan.id,counts:receiptData.counts,ready:receiptData.ready_count};
- }finally{await lock.query('SELECT pg_advisory_unlock(hashtext($1))',[replayTag+':'+plan.id]).catch(()=>{});lock.release();}
+ }finally{await lock.query('SELECT pg_advisory_unlock(hashtext($1))',[replayTag+':'+plan.id]).catch(()=>{});lock.removeListener?.('error',onLockError);lock.release();}
 }

@@ -398,14 +398,14 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         .catch(error=>console.error('MARKETING_DEC16_EDITORIAL_CORRECTIONS_PENDING',code(error)));
       void reconcileLearning();
       // Owner-approved bounded historical replay. Its durable receipts prevent any repeated run on restart.
-      void Promise.allSettled(replayPlans.map(plan=>replayCampaign({workspace,pool,plan,
+      void (async()=>{const results=[];for(const plan of replayPlans){try{results.push({status:'fulfilled',value:await replayCampaign({workspace,pool,plan,
         askFor:(campaignId,reviewReplayLimit)=>campaignAsk({adapter,workspace,openai,campaignId,reviewReplayLimit}),
         correspondence:(state,proposals)=>campaignCorrespondence(pool,state,proposals),
         onComplete:async(campaignId,outcome)=>{
           let notification='NOTIFIED';try{await access.issue(campaignId,{revisionId:replayTag});}catch(e){notification=code(e);}
           await workspace.mutate(campaignId,s=>{s.owner_review_replays[replayTag].notification=notification;});
           console.info('MARKETING_OWNER_REVIEW_REPLAY',JSON.stringify({campaignId,counts:outcome.counts,ready:outcome.ready_count,notification}));
-        }}))).then(results=>console.info('MARKETING_OWNER_REVIEW_REPLAY_COMPLETE',JSON.stringify(results.map(r=>r.status==='fulfilled'?r.value:{status:'FAILED',reason:code(r.reason)}))));
+        }})});}catch(reason){results.push({status:'rejected',reason});}}return results;})().then(results=>console.info('MARKETING_OWNER_REVIEW_REPLAY_COMPLETE',JSON.stringify(results.map(r=>r.status==='fulfilled'?r.value:{status:'FAILED',reason:code(r.reason)}))));
       void loadLessonOptions().then(lessonOptions=>verifyRevisionLearning({workspace,lessonOptions}))
         .catch(error=>console.error('MARKETING_REVISION_LEARNING_PROOF_PENDING',code(error)));
       void loadLessonOptions().then(lessonOptions=>verifyXPreparationLearning({workspace,lessonOptions,graphic:renderXGraphic}))
