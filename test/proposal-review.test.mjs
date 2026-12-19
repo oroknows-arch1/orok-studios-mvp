@@ -48,3 +48,20 @@ test('provider constrains citations to this proposal and reuses the reservation 
  assert.equal(format.strict,true);
  assert.deepEqual(format.schema.properties.claims.items.properties.id.enum,['record:0']);
 });
+
+test('X image review requires attributable evidence for every displayed card',async()=>{
+ const {Workspace,fingerprint}=await import('../vendor/emradar-v3-authoritative/clean/workspace.js');
+ const records=['mortlake','kazakhstan'].map(id=>({id,evidence:[{url:'https://example.org/'+id,claim:'Source passage supporting '+id+' finance stage.'}]}));
+ const asset={kind:'X',destination_id:'x',body:'Two reported projects.',formation_ids:records.map(r=>r.id),
+   visual_brief:{date:'2026-12-17',cards:records.map(r=>({id:r.id,headline:'Financing report for '+r.id,location:r.id,status:'FORMING',actors:[]}))},
+   visual_base64:'test-png',evidence_ids:records.map(r=>r.id+':0')};
+ let value={id:'x-card-test',phase:'PUBLICATION_REVIEW',scan:{snapshot_date:'2026-12-17'},
+   assets:{x:{asset,fingerprint:fingerprint(asset)}},decisions:{},deliveries:{},
+   preparation_input:{document:{records}}};
+ const workspace=new Workspace({adapter:{read:async()=>({value}),compareAndSwap:async(k,v,s)=>{value=s;return true;}},
+   checkRecipient(){},checkGraphic(){}});
+ await reviewProposals({state:value,workspace,correspondence:async()=>[],invite:async()=>{},
+   ask:async()=>({id:'x',status:'VERIFIED',claims:[{id:'mortlake:0',quote:'Source passage supporting mortlake',claim:'Mortlake finance is supported.'}]})});
+ assert.equal(value.editorial_review.x.status,'HOLD');
+ assert.equal(Object.keys(value.decisions).length,0);
+});
