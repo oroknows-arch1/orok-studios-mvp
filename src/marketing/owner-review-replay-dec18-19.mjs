@@ -1,7 +1,8 @@
 import {Workspace,fingerprint} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
 import {scannerFormation,draftPitch} from '../../vendor/emradar-v3-authoritative/clean/research.js';
 import {reviewProposals} from './proposal-review.mjs';
-import {enrichEditorialInput,retainEditorialLearning} from './editorial-learning.mjs';
+import {enrichEditorialInput,retainEditorialLearning,routeReason} from './editorial-learning.mjs';
+import {matchingRecord,compactOutlet,directoryAssessmentInstructions} from './provider.mjs';
 import {passedXCriteria} from './x-criteria.mjs';
 
 export const replayTag='dec18-19-learning-review-v1';
@@ -9,23 +10,7 @@ export const replayPlans=[
  {id:'v3-2a51316985e44d207504a381508185ac',date:'2026-12-18',sample:'web-05b578e090febc0b71f5',limit:36},
  {id:'v3-a9f3c7708e0476a4f0d7dcbe746d1470',date:'2026-12-19',sample:'web-ca756f841c4c84a65b46',limit:38}
 ];
-const knownRoutes={
- 'support@finance.ng':'Finance.ng publishes editor@finance.ng for submissions; existing address is the primary media/support contact, not the submission address.',
- 'info@ssfa.org.sg':'Generic association contact, not a verified editorial submission channel.',
- 'membership@infrapppworld.com':'Membership contact, not a verified editorial submission channel.',
- 'bma@bmalaw.com.br':'Law firm client/business contact, not a verified editorial submission channel.',
- 'press@gcfund.org':'Institutional press enquiries and interviews, not an editorial submission channel.',
- 'events@energynet.co.uk':'Events mailbox; the owner previously excluded this same non-editorial destination.',
- 'lingxiao.he@aiib.org':'Institutional media communications officer, not an independently verified editorial recipient.'
-};
-export function routeReason(asset,outlet){
- const address=String(asset.to??'').toLowerCase();
- const role=String(outlet?.contact?.role??'');
- if(knownRoutes[address])return knownRoutes[address];
- if(/\b(?:press enquiries|press inquiries|membership|advertising sales|event enquiries|corporate communications)\b/i.test(role)&&
-    !/\b(?:editorial|editor|submissions)\b/i.test(role))return 'Published contact role is not an editorial submission route.';
- return null;
-}
+export {routeReason};
 function stageWorkspace(workspace,initial){
  let row={version:1,value:structuredClone(initial)};
  const adapter={read:async id=>id===initial.id?structuredClone(row):null,compareAndSwap:async(id,v,next)=>{
@@ -79,6 +64,62 @@ export async function commitReplayItem({workspace,campaignId,id,expected,staged,
   return set({status:'REPLAY_UNVERIFIED',before:expected,after:expected,reason:record?.reason??'REPLAY_RESULT_UNAVAILABLE',prior_status:oldReview?.status??'UNASSESSED'});
  });
 }
+// A targeted diagnostic in the already-completed historical replay, not another owner-review stage.
+// Preserve all owner-facing drafts; test the same live matcher, writer and editorial instructions in memory.
+export async function diagnoseReplay({workspace,plan,askFor,initial}){
+ const prior=initial.owner_review_replays?.[replayTag];
+ if(prior?.diagnostic?.completed_at)return {status:'DIAGNOSTIC_ALREADY_COMPLETE'};
+ const catalog=(await workspace.adapter.read('editorial-intelligence-library'))?.value?.lessons??[];
+ const raw=askFor(plan.id,plan.limit);
+ const ask=async(kind,instructions,data)=>{
+  const input=enrichEditorialInput(kind,instructions+' Production fault retest 2026-12-19 v2.',data,catalog);
+  return raw(kind,input.instructions,input.data);
+ };
+ const entry=initial.assets[plan.sample],outlet=initial.destinations.find(d=>d.id===plan.sample);
+ const rec=entry&&recordFor(initial,entry.asset)[0];
+ if(!entry||!outlet||!rec)return {status:'DIAGNOSTIC_SAMPLE_MISSING'};
+ const save=async (key,value)=>workspace.mutate(plan.id,s=>{
+  const diag=s.owner_review_replays[replayTag].diagnostic??={started_at:new Date().toISOString(),asset_id:plan.sample};
+  diag[key]=value;
+ });
+ let saved=prior.diagnostic??{};
+ const step=async(key,fn)=>{
+  if(saved[key])return saved[key];
+  let result;
+  try{result=await fn();}catch(e){result={status:'UNVERIFIED',reason:/^[A-Z0-9_]+$/.test(e.message)?e.message:'DIAGNOSTIC_FAILED'};}
+  await save(key,result);saved={...saved,[key]:result};return result;
+ };
+ const candidates=[outlet,...initial.destinations.filter(d=>d.id!==outlet.id&&d.record_id===outlet.record_id&&!routeReason({to:d.contact?.email},d)).slice(0,2)];
+ const formation=scannerFormation(rec);
+ const matched=await step('intelligence',async()=>{
+  const result=await ask('outlet-assessment',directoryAssessmentInstructions,{discovery:matchingRecord(formation),directory:candidates.map(d=>compactOutlet(d.id,{...d,readership:d.directory_readership??d.readership}))});
+  return {status:result.status,matches:result.matches??[]};
+ });
+ const angle=matched.matches?.find(m=>m.directory_id===outlet.id);
+ const written=await step('writing',async()=>{
+  if(!angle)return {status:'SAMPLE_NOT_MATCHED'};
+  let rawPitch;
+  const pitch=await draftPitch(formation,{name:outlet.name,readership:angle.readership,fit:angle.fit,language:outlet.language,angle:angle.angle},
+    async(kind,instructions,data)=>{rawPitch=await ask(kind,instructions,data);return rawPitch;},{catalog});
+  const calls=(await workspace.adapter.read(plan.id))?.value?.research_calls??{};
+  const allowed=new Set(Object.values(calls).filter(c=>c.kind==='pitch'&&c.status==='COMPLETE'&&c.result?.body===rawPitch?.body).flatMap(c=>c.learning_plan?.retrieved_ids??[]));
+  const applications=(rawPitch?.lesson_applications??[]).filter(a=>allowed.has(a.lesson_id)&&['subject','body'].includes(a.field)&&typeof a.excerpt==='string'&&a.excerpt.length>=12&&pitch?.[a.field]?.includes(a.excerpt)&&a.reason).slice(0,12);
+  return {status:pitch?'WRITTEN':'SKIPPED',pitch,applications};
+ });
+ const check=async(asset)=>{
+  const fp=fingerprint(asset);
+  const stage={id:plan.id,phase:'PUBLICATION_REVIEW',scan:initial.scan,assets:{[plan.sample]:{asset,fingerprint:fp}},destinations:[outlet],
+   preparation_input:{document:{records:[rec]}},decisions:{},deliveries:{},events:[]};
+  const isolated=stageWorkspace(workspace,stage);
+  const state=await reviewProposals({state:stage,workspace:isolated,ask,correspondence:async()=>[],invite:async()=>{}});
+  const review=state.editorial_review?.[plan.sample],final=state.assets[plan.sample].asset;
+  return {status:review?.status,action:review?.action,reason:review?.reason,criteria:review?.criteria,corrections:review?.learning_corrections??[],claims:review?.claims??[],subject:final.subject,body:final.body};
+ };
+ await step('original_editorial',()=>check(entry.asset));
+ await step('fresh_editorial',()=>written.pitch?check(workspace.formatEmail({...entry.asset,...written.pitch})):Promise.resolve({status:'NOT_WRITTEN'}));
+ await save('completed_at',new Date().toISOString());
+ return {status:'DIAGNOSTIC_COMPLETE',campaignId:plan.id};
+}
 export async function replayCampaign({workspace,pool,plan,askFor,correspondence,onComplete=async()=>{}}){
  const lock=await pool.connect();
  const onLockError=()=>{};lock.on?.('error',onLockError);
@@ -87,7 +128,11 @@ export async function replayCampaign({workspace,pool,plan,askFor,correspondence,
   if(!result.rows[0].ok)return {status:'IN_PROGRESS'};
   const initial=(await workspace.adapter.read(plan.id))?.value;
   if(initial?.scan?.snapshot_date!==plan.date||initial.phase!=='PUBLICATION_REVIEW')return {status:'CAMPAIGN_NOT_READY'};
-  if(initial.owner_review_replays?.[replayTag]?.completed_at)return {status:'ALREADY_COMPLETE'};
+  if(initial.owner_review_replays?.[replayTag]?.completed_at){
+   if(replayPlans.some(p=>p.id===plan.id)&&!initial.owner_review_replays[replayTag].diagnostic?.completed_at)
+    return await diagnoseReplay({workspace,plan,askFor,initial});
+   return {status:'ALREADY_COMPLETE'};
+  }
   const ids=Object.keys(initial.assets).filter(id=>initial.assets[id].asset.kind==='EMAIL').sort();
   if(ids.length>30)throw Error('REPLAY_SIZE_EXCEEDED');
   await workspace.mutate(plan.id,s=>{((s.owner_review_replays??={})[replayTag]??={items:{},started_at:new Date().toISOString(),expected_count:ids.length});});

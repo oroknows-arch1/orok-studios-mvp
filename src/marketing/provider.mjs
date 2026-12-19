@@ -1,5 +1,5 @@
 import {criteria,xInstructions} from './x-criteria.mjs';
-import {ruleIds} from './editorial-learning.mjs';
+import {ruleIds,routeReason} from './editorial-learning.mjs';
 import {fingerprint} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
 import {editorialBrief} from '../../vendor/emradar-v3-authoritative/clean/research.js';
 import {readSource} from './source.mjs';
@@ -38,6 +38,13 @@ export function verificationFormat(data){
   return {type:'json_schema',name:'proposal_verification',strict:true,schema:object(props)};
 }
 
+// Make the writer's existing response contract unambiguous. Internal applications are not publication conditions.
+export function pitchFormat(data){
+ const ids=[...new Set([...(data.required_editorial_rules??[]),...(data.retained_editorial_lessons??[])].map(l=>l.id))];
+ const string={type:'string'},object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
+ return {type:'json_schema',name:'publisher_pitch',strict:true,schema:object({skip:{type:'boolean'},subject:string,body:string,
+   lesson_applications:{type:'array',items:object({lesson_id:ids.length?{type:'string',enum:ids}:string,field:{type:'string',enum:['subject','body']},excerpt:string,reason:string})}})};
+}
 function resultFromResponse(response){
   const output=response.output??[];
   const content=response.output_text||output.flatMap(x=>x.content??[]).map(x=>x.text??'').join('\n');
@@ -68,7 +75,9 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
     const search=kind==='outlet-research';
     const matching=search||kind==='outlet-assessment';
     if(!Object.hasOwn(limits,kind)) throw Error('UNKNOWN_RESEARCH_OPERATION');
-    const requestKey=fingerprint([kind,instructions,matching?data.discovery.id:kind==='proposal-verification'?[data.id,data.fingerprint]:data]);
+    // Preserve successful response reuse only for the same governing instructions AND actual task inputs.
+    // Include the retained lessons, readership and evidence rather than the discovery id alone.
+    const requestKey=fingerprint([kind,instructions,kind==='proposal-verification'&&data.kind==='X'?[data.id,data.fingerprint]:data]);
     const current=(await adapter.read(campaignId))?.value;
     const old=current?.research_calls?.[requestKey];
     if(old?.status==='COMPLETE') return old.result;
@@ -95,7 +104,7 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
     try {
       const response=await openai.responses.create({model:'gpt-4.1-mini',instructions,input:'Return a JSON object.\n'+JSON.stringify(data),
         ...(search?{tools:[{type:'web_search'}],tool_choice:{type:'web_search'},max_tool_calls:1,
-          include:['web_search_call.action.sources']}:{text:{format:kind==='proposal-verification'?verificationFormat(data):{type:'json_object'}}}),
+          include:['web_search_call.action.sources']}:{text:{format:kind==='proposal-verification'?verificationFormat(data):kind==='pitch'&&data.required_editorial_rules?.length?pitchFormat(data):{type:'json_object'}}}),
         max_output_tokens:outputLimit,store:false},{maxRetries:0,timeout:90000});
       const searches=(response.output??[]).filter(item=>item.type==='web_search_call');
       await budget.settle(reservation,response.usage,searches.length);
@@ -136,12 +145,12 @@ const sameHost=(a,b)=>a.hostname.replace(/^www\./i,'')===b.hostname.replace(/^ww
 const overlap=(a,b)=>[...a].filter(word=>b.has(word)).length;
 function verifiedDirectoryEntry(record){
   const contact=record.contact;
-  return record.active===true&&record.destination_class==='EDITORIAL_PUBLICATION'&&record.publication_verified===true&&
+  return !routeReason({to:contact?.email},record)&&record.active===true&&record.destination_class==='EDITORIAL_PUBLICATION'&&record.publication_verified===true&&
     record.contact_verified===true&&contact?.eligible!==false&&recipient.validRecipient(contact?.email)&&
     /^https:\/\//i.test(contact.source_url??'')&&/^[a-f0-9]{64}$/i.test(contact.page_sha256??'');
 }
 
-function compactOutlet(id,r){
+export function compactOutlet(id,r){
   return {id,name:short(r.name,120),website:short(r.website,180),type:short(r.publication_type,64),
     editorial_contact_role:short(r.contact?.role,160),
     readership:short(r.readership,200),language:short(r.language,32),
@@ -158,18 +167,22 @@ function shortlist(rows,record){
     return {outlet,score};
   }).filter(entry=>entry.score>0).sort((a,b)=>b.score-a.score).slice(0,12).map(entry=>entry.outlet);
 }
-function matchingRecord(f){
+export function matchingRecord(f){
   const r=f.scanner_record,c=r.causal_chain??{};
   return {id:f.record_id,theme:short(r.theme,300),location:short(r.location,120),status:r.status,
     change:short(c.world_change,300),pressure:short(c.pressure,280),constraint:short(c.bottleneck_or_scarcity,280),
     formation:short(c.formation,350),industries:(c.industries??[]).slice(0,8).map(x=>short(x,65)),
     consequences:short(Array.isArray(c.consequences)?c.consequences.join(' '):c.consequences,300),
-    evidence:f.facts.slice(0,3).map(fact=>short(fact.statement,280)),next:short(f.next,280)};
+    evidence:f.facts.slice(0,10).map(fact=>short(fact.statement,600)),contradictions:r.contradictions,missing_evidence:r.missing_evidence,next:short(f.next,400)};
 }
-const matchBrief=editorialBrief+` Develop an angle for this one discovery. Match only genuine publications with a concrete
+export const matchBrief=editorialBrief+` Develop an angle for this one discovery. Match only genuine publications with a concrete
 readership and subject/geographic fit. A general interest in infrastructure or business alone is insufficient. Prefer a
 specialist with demonstrable coverage or a relevant geographic editorial desk. Never treat a project participant as a
 publisher. Offer up to three strong options if warranted, without filling a quota.`;
+export const directoryAssessmentInstructions=matchBrief+` Treat directory entries as leads and use only supplied IDs.
+Read the saved contact role and reject corporate communications, press relations and contacts for a different title.
+Choose NEEDS_RESEARCH if no directory lead is strong. Return JSON {status:"MATCHED"|"NEEDS_RESEARCH",
+matches:[{directory_id,angle,language,readership,fit}]}. The fit must explain the angle's concrete value for the audience.`;
 const usable=m=>m&&short(m.angle,500)&&short(m.readership,350)&&short(m.fit,350);
 const assessment=(status,reason,method,destinations=[])=>({status,reason,method,destinations});
 
@@ -186,13 +199,14 @@ export async function createOutletMatcher({pool,ask,read=readSource}){
       known:rows,blocked};
   }
   async function allowed(row){
+    if(routeReason({to:row.contact?.email},row))return false;
     try{recipient.assertRecipientAllowed({to:row.contact.email},row);}catch{return false;}
     const {rows}=await pool.query(`SELECT 1 FROM v3_outlet_directory WHERE
       (outlet_id=$2 OR lower(record->'contact'->>'email')=lower($1)) AND ${optedOut} LIMIT 1`,[row.contact.email,row.id]);
     return !rows.length;
   }
   function destination(row,m,f){
-    return {...row,record_id:f.record_id,readership:short(m.readership,350),fit:short(m.fit,350),
+    return {...row,record_id:f.record_id,directory_readership:row.readership,readership:short(m.readership,350),fit:short(m.fit,350),
       language:row.language??short(m.language,32),angle:short(m.angle,500)};
   }
   return async function matchOutlet(f,{claimed,researchOnly=false}){
@@ -200,10 +214,7 @@ export async function createOutletMatcher({pool,ask,read=readSource}){
     const available=directory.rows.filter(({record})=>!claimed.has(record.contact.email.toLowerCase()));
     const record=matchingRecord(f),outlets=shortlist(available,f.scanner_record);
     if(outlets.length&&!researchOnly){
-      const result=await ask('outlet-assessment',matchBrief+` Treat directory entries as leads and use only supplied IDs.
-Read the saved contact role and reject corporate communications, press relations and contacts for a different title.
-Choose NEEDS_RESEARCH if no directory lead is strong. Return JSON {status:"MATCHED"|"NEEDS_RESEARCH",
-matches:[{directory_id,angle,language,readership,fit}]}. The fit must explain the angle's concrete value for the audience.`,
+      const result=await ask('outlet-assessment',directoryAssessmentInstructions,
       {discovery:record,directory:outlets});
       const destinations=[];
       if(result.status==='MATCHED'&&Array.isArray(result.matches)){
@@ -222,7 +233,7 @@ Give an official coverage URL and an official page that explicitly publishes a r
 Do not guess an email or use a corporate media relations, advertising, support, press release distribution or personal contact. If investigated and
 none fits, state NO_FIT with a concrete reason. If outlets fit but no official editorial contact was located, state
 NO_VERIFIED_RECIPIENT with a reason. Return only JSON {status:"MATCHED"|"NO_FIT"|"NO_VERIFIED_RECIPIENT",
-reason,matches:[{name,website,coverage_url,contact_url,email,language,readership,angle,fit}]}. No citation markup inside JSON.`,
+reason,matches:[{name,website,coverage_url,contact_url,email,editorial_contact_role,language,readership,angle,fit}]}. No citation markup inside JSON.`,
     {discovery:record,unmatched_directory_leads:outlets.map(({name,website})=>({name,website}))});
     if(!result.search_completed)return assessment('INCOMPLETE','PUBLISHER_SEARCH_NOT_COMPLETED','web');
     if(!Array.isArray(result.matches))return assessment('INCOMPLETE','PUBLISHER_SEARCH_RESULT_INVALID','web');
@@ -236,7 +247,7 @@ reason,matches:[{name,website,coverage_url,contact_url,email,language,readership
     for(const m of result.matches.slice(0,3)){
       if(!usable(m)||!short(m.name,120)||!recipient.validRecipient(m.email))continue;
       const address=m.email.toLowerCase();
-      if(claimed.has(address)||directory.blocked.has(address))continue;
+      if(routeReason({to:address},null)||claimed.has(address)||directory.blocked.has(address))continue;
       const saved=available.find(({record:r})=>r.contact.email.toLowerCase()===address);
       let website,contact,coverage;
       try{
@@ -266,7 +277,7 @@ reason,matches:[{name,website,coverage_url,contact_url,email,language,readership
         name:short(m.name,120),website:website.href,readership:short(m.readership,350),language:short(m.language,32),
         relationship:{reason:short(m.fit,350)},destination_class:'EDITORIAL_PUBLICATION',publication_verified:true,
         contact_verified:true,editorial_fit_verified:true,publication_type:'editorial',active:true,
-        coverage_url:coverage.href,contact:{email:m.email,eligible:true,source_url:contact.href,page_sha256:fingerprint(page)}};
+        coverage_url:coverage.href,contact:{email:m.email,eligible:true,source_url:contact.href,page_sha256:fingerprint(page),role:typeof m.editorial_contact_role==='string'&&page.slice(Math.max(0,found.index-140),found.index+140).toLowerCase().includes(m.editorial_contact_role.toLowerCase())?short(m.editorial_contact_role,120):'',source_context:page.slice(Math.max(0,found.index-110),found.index+110)}};
       if(!await allowed(row))continue;
       await pool.query('INSERT INTO v3_outlet_directory(outlet_id,record) VALUES($1,$2::jsonb) ON CONFLICT DO NOTHING',[row.id,JSON.stringify(row)]);
       if(await allowed(row))destinations.push(destination(row,m,f));

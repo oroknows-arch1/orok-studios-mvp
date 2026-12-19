@@ -23,3 +23,38 @@ test('scoped replay reviews original drafts, excludes known non-editorial addres
 test('no inference from a generic publisher contact alone unless exact bad address or clearly non-editorial role',()=>{
  assert.ok(routeReason({to:'events@energynet.co.uk'},{}));assert.equal(routeReason({to:'editor@example.com'},{contact:{role:'Editorial team'}}),null);
 });
+
+import {enrichEditorialInput,validCorrections,ruleIds} from '../src/marketing/editorial-learning.mjs';
+import {campaignAsk,pitchFormat} from '../src/marketing/provider.mjs';
+import {scannerFormation,draftPitch} from '../vendor/emradar-v3-authoritative/clean/research.js';
+
+test('production writer receives one unambiguous four-rule instruction and structured receipt',async()=>{
+ const record={id:'r',theme:'Renewable investment',location:'Africa',status:'FORMING',evidence:[],causal_chain:{}};
+ const catalog=[{id:'sample-lesson',stages:['writing'],subjects:['renewable'],guidance:'Clarify source finance scope.'}];
+ await draftPitch(scannerFormation(record),{name:'Trade journal'},async(kind,instructions,data)=>{
+  const enriched=enrichEditorialInput(kind,instructions,data,catalog);
+  assert.match(enriched.instructions,/ACCURACY:/); assert.match(enriched.instructions,/SUBSTANTIATION:/);
+  assert.match(enriched.instructions,/ORIGINALITY:/); assert.match(enriched.instructions,/PROFESSIONAL PUBLICATION QUALITY:/);
+  assert.doesNotMatch(enriched.instructions,/Return JSON \{subject,body\}|optional craft guidance|Preserve material unknowns and contradictions/);
+  const schema=pitchFormat(enriched.data);assert.deepEqual(schema.schema.required,['skip','subject','body','lesson_applications']);
+  assert.ok(schema.schema.properties.lesson_applications.items.properties.lesson_id.enum.includes('sample-lesson'));
+  return {skip:false,subject:'A specific mechanism',body:'A specific supported article angle',lesson_applications:[]};
+ },{catalog});
+});
+
+test('changed retained intelligence changes cached assessment input; identical call reuses the response',async()=>{
+ const id='campaign',adapter=memory({[id]:{id,scan:{snapshot_date:'2026-12-19'}}}),workspace=new Workspace({adapter});
+ let requests=0;
+ const openai={responses:{create:async request=>{requests++;return {id:'r'+requests,status:'completed',output_text:'{"status":"NEEDS_RESEARCH","matches":[]}',usage:{},output:[]};}}};
+ const ask=campaignAsk({adapter,workspace,openai,campaignId:id,budget:{reserve:async()=>({}),settle:async()=>{}}});
+ const data={discovery:{id:'same'},directory:[{id:'one'}],required_editorial_rules:[{id:ruleIds[0],guidance:'old'}]};
+ await ask('outlet-assessment','instructions',data);await ask('outlet-assessment','instructions',data);
+ assert.equal(requests,1);
+ await ask('outlet-assessment','instructions',{...data,required_editorial_rules:[{id:ruleIds[0],guidance:'corrected'}]});
+ assert.equal(requests,2);
+});
+
+test('qualifier insertion is a genuine retained correction, not discarded as unchanged',()=>{
+ const changes=[{rule_id:'learn-finance-scope-stage',field:'body',before:'700 MW',after:'up to 700 MW',reason:'Scope ceiling'}];
+ assert.equal(validCorrections(changes,{body:'PPA for 700 MW'},{body:'PPA for up to 700 MW'}).length,1);
+});

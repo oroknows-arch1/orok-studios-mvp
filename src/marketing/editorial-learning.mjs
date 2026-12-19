@@ -7,6 +7,24 @@ export const ruleCatalog=[
  {id:'learn-destination-fit',subjects:['publisher','editorial','mining','industry'],guidance:'Match the actual readership and verified editorial channel, not a superficially related industry. Do not manufacture a cross-sector connection to fill a quota. Use the outlet language and a concise professional pitch.'},
  {id:'learn-causal-originality',subjects:['commercial','industry','supply chain','market'],guidance:'Identify one concrete, original commercial mechanism, who buys, supplies or bears its consequences, and how it changes the reader’s understanding. Use hypotheses as investigative opportunities; do not make a list of missing information the article angle.'}
 ];
+const knownRoutes={
+ 'support@finance.ng':'Finance.ng publishes editor@finance.ng for submissions; existing address is the primary media/support contact, not the submission address.',
+ 'info@ssfa.org.sg':'Generic association contact, not a verified editorial submission channel.',
+ 'membership@infrapppworld.com':'Membership contact, not a verified editorial submission channel.',
+ 'bma@bmalaw.com.br':'Law firm client/business contact, not a verified editorial submission channel.',
+ 'press@gcfund.org':'Institutional press enquiries and interviews, not an editorial submission channel.',
+ 'events@energynet.co.uk':'Events mailbox; the owner previously excluded this same non-editorial destination.',
+ 'lingxiao.he@aiib.org':'Institutional media communications officer, not an independently verified editorial recipient.'
+};
+export function routeReason(asset,outlet){
+ const address=String(asset.to??'').toLowerCase();
+ const role=String(outlet?.contact?.role??'');
+ if(knownRoutes[address])return knownRoutes[address];
+ if(/\b(?:press enquiries|press inquiries|membership|advertising sales|event enquiries|corporate communications)\b/i.test(role)&&
+    !/\b(?:editorial|editor|submissions)\b/i.test(role))return 'Published contact role is not an editorial submission route.';
+ return null;
+}
+
 export const ruleIds=ruleCatalog.map(r=>r.id);
 const key='editorial-intelligence-library';
 const norm=v=>String(v??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -25,7 +43,7 @@ export function validCorrections(defects,original,revised){
  return (Array.isArray(defects)?defects:[]).filter(d=>ruleIds.includes(d?.rule_id)&&['subject','body'].includes(d.field)&&
   typeof d.before==='string'&&d.before.trim().length>=3&&typeof d.after==='string'&&
   typeof d.reason==='string'&&d.reason.trim()&&original[d.field]?.includes(d.before)&&
-  !revised[d.field]?.includes(d.before)&&(d.after===''||revised[d.field]?.includes(d.after)))
+  d.before!==d.after&&(d.after===''?!revised[d.field]?.includes(d.before):revised[d.field]?.includes(d.after)&&(!revised[d.field]?.includes(d.before)||d.after.includes(d.before)&&!original[d.field]?.includes(d.after))))
  .slice(0,10).map(({rule_id,field,before,after,reason})=>({rule_id,field,before,after,reason:reason.slice(0,500)}));
 }
 export async function retainEditorialLearning(adapter,events=[]){
@@ -59,13 +77,31 @@ export async function retainEditorialLearning(adapter,events=[]){
  throw Error('CONCURRENT_UPDATE');
 }
 
+// One editorial doctrine shared by Intelligence, Writing and Editorial. These are the existing four criteria, not extra gates.
+export const emailDoctrine=`Apply the four governing criteria as one task:
+ACCURACY: Preserve every material qualifier, source attribution, financing scope, date and transaction status. Do not turn a planned outcome into an achieved one. No unsupported uniqueness, causality or absence claims.
+SUBSTANTIATION: Every factual premise must be supported by an attributable current record. Scanner facts are retained source summaries, not verbatim primary-source quotations. Distinguish established facts from proposed investigative hypotheses; an open hypothesis is not a deficiency or a reason to hold.
+ORIGINALITY: Start from the actual change, identify the commercial mechanism (who buys, supplies, finances, operates or bears costs and risks), then develop one non-obvious consequence or comparison relevant to the intended audience. Explain what the article would investigate and why it changes that reader's understanding. Missing evidence is not a story angle by itself; do not list absent permits, finance or timelines as a substitute for analysis. Do not invent a connection to make an outlet fit.
+PROFESSIONAL PUBLICATION QUALITY: Use the real outlet's remit and language; write a natural, direct offer to an editor, not a report about how good the article will be. Lead with the discovery and contribution. Remove audience flattery, repeated questions, generic promises to go beyond headlines, and boilerplate about uncertainty. Keep material qualifications, but no generic inventory of unknowns. Never manufacture readership, coverage or a contact role.`;
 export function enrichEditorialInput(kind,instructions,data,catalog){
  if(!['pitch','outlet-assessment','outlet-research','proposal-verification'].includes(kind)||data.kind==='X')return {instructions,data};
- const record=data.record??data.discovery??data.evidence;
- const publisher=data.outlet??data.publisher;
+ const record=data.record??data.discovery??data.records??data.evidence;
+ const publisher=data.outlet??data.publisher_profile??data.publisher;
  const context=lessonContext(catalog,record,publisher,kind.startsWith('outlet-')?'intelligence':'writing');
- instructions+=' '+learningInstruction;
- if(kind==='pitch')instructions+=' In your JSON, also return lesson_applications:[{lesson_id,field,excerpt,reason}] for lessons materially applied; excerpt must be an exact substring of the final subject or body. Report only real applications.';
+ if(kind==='pitch'&&Array.isArray(data.editorial_lessons))context.retained_editorial_lessons=[...new Map([...context.retained_editorial_lessons,...data.editorial_lessons.filter(l=>!ruleIds.includes(l.id))].map(l=>[l.id,l])).values()];
+ if(kind==='proposal-verification'){
+  const other=applicableLessons(catalog,record,publisher,'intelligence');
+  context.retained_editorial_lessons=[...new Map([...context.retained_editorial_lessons,...other].map(l=>[l.id,l])).values()];
+ }
+ // Remove contradictions in the pinned writer/angle instructions at the existing production instruction boundary.
+ instructions=instructions.replace(/Establish what is known, what remains unknown, what earlier\s+reporting already covers, and which overlooked fact, contradiction or connection could change a reader's understanding\./,'Establish the supported facts and find the overlooked commercial connection; only discuss previous coverage if it is supplied or verified.')
+  .replace('Use relevant editorial lessons as optional craft guidance.','Use applicable editorial lessons during writing; the four governing criteria always apply.')
+  .replace('Preserve material unknowns and contradictions.','Preserve material factual qualifiers and distinguish genuine contradictions from different scopes. Do not build the pitch around missing information.')
+  .replace(/Return JSON \{subject,body\} with a complete email body,\s*or \{skip:true\} if the reporting would have little to offer this readership\./,'Return JSON with skip, subject, body and lesson_applications. If there is no defensible reader-specific contribution, return skip:true with empty subject/body and applications. Otherwise return skip:false and a complete subject/body.');
+ instructions+=' '+emailDoctrine+' '+learningInstruction;
+ if(kind.startsWith('outlet-'))instructions+=' The angle and fit are the Intelligence handoff to the writer. Give a discovery-specific mechanism, its consequence and one concrete reason it belongs to this actual readership. An associated business or institution is not automatically a publication.';
+ if(kind==='pitch')instructions+=' Write from the supported angle and reader consequence, not from the record’s missing_evidence list. Challenge an unsuitable angle and skip if no real fit exists. In your JSON return lesson_applications:[{lesson_id,field,excerpt,reason}] for lessons materially applied; excerpt must be an exact substring of the final subject or body. The applications are internal metadata only. Report real applications, not invented receipts.';
+ if(kind==='proposal-verification')instructions+=' Review the exact wording against ALL four criteria. A generic list of unknowns or unsupported audience connection fails originality or professional quality even when factual claims pass. When correctable, rewrite the defective sentence or entire short pitch now, retaining factual premises. For each criterion describe a concrete phrase or mechanism in the final text, not a generic assurance. Identify actual corrected spans for the learning cycle. Preserve a genuinely sound draft.';
  return {instructions,data:{...data,...context}};
 }
 // Durable retry of learning after a successful revision even if storage was temporarily unavailable.
