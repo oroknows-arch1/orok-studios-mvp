@@ -52,7 +52,7 @@ function resultFromResponse(response){
 // consumes its slot. An identical completed call reuses its original response.
 export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending(adapter)}) {
   return async function ask(kind,instructions,data) {
-    const limits={pitch:30,'proposal-verification':31,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':1};
+    const limits={pitch:30,'proposal-verification':31,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':2};
     const outputLimit=kind==='proposal-verification'?(data.kind==='X'?3600:1800):4000;
     const search=kind==='outlet-research';
     const matching=search||kind==='outlet-assessment';
