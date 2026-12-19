@@ -68,3 +68,20 @@ test('analytical contradictions never travel as evidence to the writer',()=>{
  assert.match(result.instructions,/proposed angle\/fit and analytical chain are hypotheses/);
  assert.doesNotMatch(result.instructions,/Earlier conflicting instructions/);
 });
+
+import {proposalCore} from '../src/marketing/proposal-review.mjs';
+import {proposalIdentity} from '../vendor/emradar-v3-authoritative/clean/proposal-presentation.js';
+test('fixed proposal identity does not enter an editorial rewrite or become a duplicated offer',()=>{
+ const text='Dear Editor,\n\nAn original evidence-based proposal.';
+ const full=text+'\n\n'+proposalIdentity+'\n\nBest regards,\n\nSean Walker\nEMRADAR | Research & Editorial\nsean@emradar.net\nemradar.net';
+ assert.equal(proposalCore(full),text+'\n\nBest regards,');
+ assert.equal(proposalCore(text),text);
+});
+
+import {observedCorrections} from '../src/marketing/editorial-learning.mjs';
+test('actual source attribution added by editorial is learned even when the model omits the deficiency receipt',()=>{
+ const before={body:'EAAIF announced a facility.'},after={body:'EAAIF announced a facility, as reported by its issuer on 17 December.'};
+ const corrections=observedCorrections(before,after,[]);
+ assert.ok(corrections.some(x=>x.rule_id==='learn-source-precision'&&x.inferred&&x.before===before.body&&x.after===after.body));
+ assert.equal(observedCorrections(before,before,[]).length,0);
+});
