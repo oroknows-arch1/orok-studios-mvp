@@ -7,6 +7,11 @@ const {createV3XAuth,assertScopes}=require('./emradar-v3-x-auth.cjs');
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const fail=code=>{throw Error('V3_X_'+code);};
+// The research body remains in Owner Review; image-only publication omits tweet text.
+function tweetPayload(asset,mediaId){
+ const media={media_ids:[mediaId]};
+ return asset?.x_media_only===true?{media}:{text:asset.body,media};
+}
 
 function graphic(asset){
  if(asset?.kind!=='X'||asset.destination_id!=='x'||typeof asset.body!=='string'||!asset.body.trim())fail('ASSET_INVALID');
@@ -82,7 +87,7 @@ function createV3X({env={},pool,fetcher=fetch,auth:injectedAuth,clock=()=>Date.n
     info=status.data?.processing_info??status.processing_info;
     if(!info)fail('MEDIA_PROCESSING_INCOMPLETE');
    }
-   const post=await request('/2/tweets',auth.access_token,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:asset.body,media:{media_ids:[id]}})});
+   const post=await request('/2/tweets',auth.access_token,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(tweetPayload(asset,id))});
    if(!/^\d+$/.test(post.data?.id||''))fail('POST_RECEIPT_REQUIRED');
    return {accepted:true,receipt_id:post.data.id,post_url:'https://x.com/i/web/status/'+post.data.id,account_id:account.account_id,media_id:id,visual_sha256:asset.visual_sha256,reconciliation};
   }};
@@ -96,4 +101,4 @@ function createV3X({env={},pool,fetcher=fetch,auth:injectedAuth,clock=()=>Date.n
   close:async()=>{}
  };
 }
-module.exports={createV3X,graphic};
+module.exports={createV3X,graphic,tweetPayload};
