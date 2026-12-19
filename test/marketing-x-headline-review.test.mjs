@@ -24,3 +24,14 @@ test('every card must be reviewed; unrelated email approvals remain unchanged',(
  assert.equal(verifyXHeadlineChecks({headline_checks:[check,extraCheck]},[...evidence,extraEvidence],{...asset,visual_brief:{cards:[asset.visual_brief.cards[0],extra]}}),true);
  assert.equal(verifyXHeadlineChecks({},[],{kind:'EMAIL'}),true);
 });
+
+test('verifier rejects a removed upper-bound qualifier even if model marks it VERIFIED',()=>{
+ const e=[{id:'singapore:0',passages:['Sembcorp announced board approval and a Micron PPA of up to 700 MW from 2028.']}];
+ const quote='Sembcorp announced board approval and a Micron PPA of up to 700 MW from 2028.';
+ const c={id:'singapore',headline:'Micron has 700 MW power agreement'};
+ const check={id:'singapore',headline:c.headline,status:'VERIFIED',evidence_id:'singapore:0',quote,reason:'Accurate'};
+ assert.equal(verifyXHeadlineChecks({headline_checks:[check]},e,{kind:'X',visual_brief:{cards:[c]}}),false);
+ const qualified={...c,headline:'Micron has agreement for up to 700 MW'};
+ assert.equal(verifyXHeadlineChecks({headline_checks:[{...check,headline:qualified.headline}]},e,
+ {kind:'X',visual_brief:{cards:[qualified]}}),true);
+});

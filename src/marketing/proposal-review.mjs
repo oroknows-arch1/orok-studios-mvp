@@ -12,6 +12,18 @@ function evidenceFor(state,asset){
       passages:[...new Set([e.english_summary,e.fact,e.claim].map(norm).filter(Boolean))]})))
     .filter(e=>e.passages.length&&/^https:\/\//i.test(e.url));
 }
+export function headlineQualifierMismatch(headline,passages){
+ for(const source of passages){
+  for(const m of source.matchAll(/\b(up to|at least|about|approximately|around|more than)\s+(\d+(?:\.\d+)?)\s*(MW|GW|MWh|GWh|Mtpa)\b/gi)){
+   const number=new RegExp('\\b'+m[2].replace('.','\\.')+'\\s*'+m[3]+'\\b','gi');
+   for(const hit of headline.matchAll(number)){
+    const preceding=headline.slice(Math.max(0,hit.index-28),hit.index).trimEnd().toLowerCase();
+    if(!preceding.endsWith(m[1].toLowerCase()))return true;
+   }
+  }
+ }
+ return false;
+}
 export function verifyXHeadlineChecks(row,evidence,asset){
   if(asset?.kind!=='X')return true;
   const cards=asset.visual_brief?.cards;
@@ -26,6 +38,7 @@ export function verifyXHeadlineChecks(row,evidence,asset){
     const check=matching[0],passage=evidence.find(e=>e.id===check.evidence_id&&e.id.startsWith(card.id+':'));
     const quote=norm(check.quote);
     if(!passage||quote.length<12||!passage.passages.some(p=>p.includes(quote)))return false;
+    if(headlineQualifierMismatch(card.headline,evidence.filter(e=>e.id.startsWith(card.id+':')).flatMap(e=>e.passages)))return false;
   }
   return checks.every(check=>seen.has(check?.id));
 }
