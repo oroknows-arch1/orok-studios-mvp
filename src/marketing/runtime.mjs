@@ -20,6 +20,7 @@ import {includeProposalIdentity} from '../../vendor/emradar-v3-authoritative/cle
 import {readSource} from './source.mjs';
 import {recoverCitations} from './dec08-corrections.mjs';
 import {reviewProposals,retainedCampaign} from './proposal-review.mjs';
+import {holdDec17X} from './dec17-x-hold.mjs';
 import {createSandboxVerifier} from './sandbox-auth.mjs';
 import {reconcileLearningEvidence} from './learning-reconciliation.mjs';
 import {verifyRevisionLearning,verifyXPreparationLearning} from './revision-learning-proof.mjs';
@@ -118,6 +119,8 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     publishing:{email:{enabled:!releaseModule.distributionPaused(env)},x:{enabled:!releaseModule.distributionPaused(env)&&env.EMRADAR_V3_X_PUBLISH_ENABLED==='true'}}});
   try{
     await adapter.initialize();await integration.initialize();
+    try{console.info('MARKETING_DEC17_X_REVIEW',await holdDec17X(workspace));}
+    catch(error){console.warn('MARKETING_DEC17_X_HOLD_PENDING',code(error));}
     setReviewHandler((req,res,next)=>{
       const path=req.url.split('?')[0];
       if(path==='/review/access'||path.startsWith('/api/review/'))return review.emit('request',req,res);
