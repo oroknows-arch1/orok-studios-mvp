@@ -9,7 +9,7 @@ export function verificationFormat(data){
   const string={type:'string'};
   const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
   const claim=object({id:{type:'string',enum:data.evidence.map(e=>e.id)},
-    quote:{type:'string',description:'Copy exact text from the cited evidence passages, never the draft. No quotation marks or ellipses.'},
+    quote:{type:'string',description:'Copy an exact substring of evidence[].passages only. Never quote unknowns, the draft, an explanation or generated source text. No quotation marks or ellipses.'},
     claim:{type:'string',description:'The factual assertion in the draft supported by this passage.'}});
   const props={
     id:{type:'string',enum:[data.id]},status:{type:'string',enum:['VERIFIED','HOLD']},
