@@ -113,15 +113,40 @@ export async function recover21({workspace,access,integration,origin,ask,pool}){
   });
  }
  const batch=state.editorial_batches[revisionId];
- if(batch.notified||batch.digest!==fingerprint(plan))return;
- if(Object.entries(state.assets).some(([id,a])=>state.editorial_review[id]?.after!==a.fingerprint||state.decisions?.[id]||state.deliveries?.[id]))return;
- await access.issue(plan.id,{revisionId});
+ if(batch.digest!==fingerprint(plan))return;
+ if(!batch.notified){
+  if(Object.entries(state.assets).some(([id,a])=>state.editorial_review[id]?.after!==a.fingerprint||state.decisions?.[id]||state.deliveries?.[id]))return;
+  await access.issue(plan.id,{revisionId});
+  await workspace.mutate(plan.id,s=>{s.editorial_batches[revisionId].notified=true;});
+ }
+ // Keep the raw independent card assessments alongside the exact text and rendered PNG reviewed.
+ // This report supplied narrative evidence findings per card, not a single X-level grade.
+ const cardReport=reviewedCards(state);
+ if(cardReport&&!batch.independent?.x){
+  await workspace.mutate(plan.id,s=>{
+   if(s.editorial_review.x.after!==cardReport.fingerprint||s.assets.x.fingerprint!==cardReport.fingerprint)return;
+   s.editorial_batches[revisionId].independent.x=cardReport;
+   s.editorial_review.x.independent_assessment=cardReport;
+   const history=s.editorial_history.x.find(r=>r.batchId===revisionId);
+   if(history)history.independent_assessment=cardReport;
+  });
+ }
  const key='review:'+plan.id,review=(await adapter.read(key)).value;
- if(review.revision_id!==revisionId||review.status!=='NOTIFIED')return;
- await workspace.mutate(plan.id,s=>{s.editorial_batches[revisionId].notified=true;});
+ if(review.revision_id!==revisionId||!['NOTIFIED','CONSUMED'].includes(review.status)||review.mailbox_confirmation?.status==='PASS'||review.mailbox_inspections>=2)return;
  const input={provider_id:review.notification_receipt.provider_id,campaignId:plan.id,reviewOrigin:origin,token_hash:review.token_hash};
  let proof=await integration.inspectOwnerInvitation(input);
  if(proof.status!=='PASS')proof=await integration.inspectOwnerMailbox(input);
- if(proof.status==='PASS')await access.update(key,r=>r.notification_id===review.notification_id?{...r,mailbox_confirmation:proof}:r);
- console.info('DEC21_OWNER_REVIEW',proof.status);
+ await access.update(key,r=>r.notification_id===review.notification_id?{...r,mailbox_inspections:(r.mailbox_inspections??0)+1,mailbox_confirmation:proof}:r);
+ console.info('DEC21_OWNER_REVIEW',proof.status,proof.reason??'');
+}
+
+export function reviewedCards(state){
+ const fingerprint='72bd644e9035c737983a7d10b6dd96133f64465913c9604bb0d2b4edae51b84c';
+ const request='910ada8ff49b1e93f15b3c5fc886b4dd288e7f98b0b24e9170b2f8503ad503d6';
+ if(state.assets.x.fingerprint!==fingerprint)return null;
+ const call=state.research_calls?.[request];
+ if(call?.channel!=='X'||call.kind!=='acceptance-sample'||call.status!=='COMPLETE')return null;
+ const cards=call.result?.items;
+ if(cards?.length!==plan.x.cards.length||plan.x.cards.some(c=>cards.filter(v=>v.id===c.id).length!==1))return null;
+ return {id:'x',fingerprint,request,cards};
 }

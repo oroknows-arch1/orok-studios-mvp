@@ -45,3 +45,14 @@ test('separate X copy and graphic retain all discoveries',async()=>{
  assert.match(asset.body,/up to US\$125m/);
  assert.equal(x.tweetPayload(asset,'media').text,asset.body);
 });
+import {recover21,reviewedCards,revisionId} from '../src/marketing/dec21-recovery.mjs';
+import {fingerprint} from '../vendor/emradar-v3-authoritative/clean/workspace.js';
+test('read-only receiving mailbox recheck cannot reissue an invitation or attach evidence to changed X',async()=>{
+ const state={phase:'PUBLICATION_REVIEW',assets:{x:{fingerprint:'changed'}},editorial_batches:{[revisionId]:{digest:fingerprint(plan),notified:true}}};
+ assert.equal(reviewedCards(state),null);
+ let checks=0;
+ const review={revision_id:revisionId,status:'NOTIFIED',notification_receipt:{provider_id:'example'}};
+ const adapter={read:async key=>({value:key===plan.id?state:review})};
+ await recover21({workspace:{adapter},access:{issue:()=>assert.fail('duplicate'),update:async(k,f)=>Object.assign(review,f(review))},integration:{inspectOwnerInvitation:async()=>{checks++;return {status:'PASS'};}}});
+ assert.equal(checks,1);assert.equal(review.mailbox_confirmation.status,'PASS');
+});
