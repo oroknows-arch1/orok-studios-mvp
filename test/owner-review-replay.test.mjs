@@ -65,7 +65,7 @@ test('analytical contradictions never travel as evidence to the writer',()=>{
  assert.equal(result.data.record.contradictions,undefined);
  assert.equal(result.data.record.missing_evidence,undefined);
  assert.deepEqual(result.data.record.evidence,data.record.evidence);
- assert.match(result.instructions,/proposed angle\/fit and analytical chain are hypotheses/);
+ assert.equal(result.data.analytical_context_not_evidence,undefined);
  assert.doesNotMatch(result.instructions,/Earlier conflicting instructions/);
 });
 
@@ -167,7 +167,8 @@ test('false pass is learned even when no correction exists, with idempotent hist
  await retainObservedProductionFailures(adapter);await retainObservedProductionFailures(adapter);
  const lib=(await adapter.read('editorial-intelligence-library')).value;
  assert.equal(lib.lessons.find(l=>l.id==='learn-source-precision').failed_applications,1);
- assert.match(enrichEditorialInput('pitch','old',{record:{theme:'Investment'}},lib.lessons).data.required_editorial_rules.find(l=>l.id==='learn-source-precision').failed_application.reason,/financial figure/);
+ assert.match(lib.lessons.find(l=>l.id==='learn-source-precision').latest_failed_application.reason,/financial figure/);
+ assert.doesNotMatch(JSON.stringify(enrichEditorialInput('pitch','old',{record:{theme:'Investment'}},lib.lessons).data),/financial figure/);
 });
 
 import {editorialPublisherProfile} from '../src/marketing/provider.mjs';

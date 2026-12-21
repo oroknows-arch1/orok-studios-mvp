@@ -6,9 +6,12 @@ export const ruleCatalog=[
  {id:'learn-physical-scope-sequence',subjects:['infrastructure','construction','energy','pipeline','airport'],guidance:'Separate new assets from reused assets, scope from capacity, planned from operational, and each construction or handover phase. Do not infer one phase from another.'},
  {id:'learn-source-precision',subjects:['evidence','dates','figures','source'],guidance:'Read the attributable current source for dates, figures, named parties, and exact factual premises. Never infer absence from silence, create factual claims from missing evidence, invent excerpts or assert a generic source summary proves more than it says.'},
  {id:'learn-destination-fit',subjects:['publisher','editorial','mining','industry'],guidance:'Match the actual readership and verified editorial channel, not a superficially related industry. Do not manufacture a cross-sector connection to fill a quota. Use the outlet language and a concise professional pitch.'},
- {id:'learn-causal-originality',subjects:['commercial','industry','supply chain','market'],guidance:'Identify one concrete, original commercial mechanism, who buys, supplies or bears its consequences, and how it changes the reader’s understanding. Use hypotheses as investigative opportunities; do not make a list of missing information the article angle. A financing instrument covering assets in different countries does not establish an operational dependency between them.'}
+ {id:'learn-causal-originality',subjects:['commercial','industry','supply chain','market'],guidance:'Offer a worthwhile, evidence-grounded line of enquiry relevant to the reader. A comparison or an unexpected distinction can be original. Use hypotheses as investigative opportunities; do not make a list of missing information the article angle. A financing instrument covering assets in different countries does not establish an operational dependency between them.'}
 ];
 const knownRoutes={
+ 'media@cpiglobal.org':'CPI media enquiries, not an editorial submission channel.',
+ 'editor@gbafmag.com':'The publisher specifies a separate address for contributed work.',
+ 'editors@theasset.com':'The specified route is for company announcements and letters.',
  'info@publish-industry.net':'Generic publisher business mailbox; no verified editorial route for the named Energy Magazine.',
  'intelligence@exilegroup.com':'Published for TXF product subscriptions, access and commercial enquiries, not editorial pitches.',
  'submissions@thenigerianeconomists.com':'The publisher lists this mailbox for rebuttals; editors@thenigerianeconomists.com is the published editorial enquiry address.',
@@ -23,6 +26,7 @@ const knownRoutes={
 export function routeReason(asset,outlet){
  const address=String(asset.to??'').toLowerCase();
  const role=String(outlet?.contact?.role??'');
+ if(address==='chrise@actintl.com.hk'&&outlet?.name==='Silicon Semiconductor China')return 'Contact proof identifies a different ACT publication.';
  if(knownRoutes[address])return knownRoutes[address];
  if(/\b(?:press enquiries|press inquiries|membership|advertising sales|event enquiries|corporate communications)\b/i.test(role)&&
     !/\b(?:editorial|editor|submissions)\b/i.test(role))return 'Published contact role is not an editorial submission route.';
@@ -40,9 +44,9 @@ export function applicableLessons(catalog,record,publisher,stage){
   .map(({id,kind,guidance,publisher})=>({id,kind,guidance,...(publisher?{publisher}:{})}));
 }
 export function lessonContext(catalog,record,publisher,stage){
- return {required_editorial_rules:ruleCatalog.map(({id,guidance})=>{const learned=(catalog??[]).find(l=>l.id===id);return {id,guidance,observed_recurrences:learned?.occurrences??0,...(learned?.latest_failed_application?{failed_application:learned.latest_failed_application,failed_application_examples:learned.failed_application_examples??[learned.latest_failed_application]}:{}),...(learned?.verified_example?{verified_example:learned.verified_example}:{})};}),retained_editorial_lessons:applicableLessons(catalog,record,publisher,stage)};
+ return {required_editorial_rules:ruleCatalog.map(({id,guidance})=>{const learned=(catalog??[]).find(l=>l.id===id);return {id,guidance,observed_recurrences:learned?.occurrences??0,...(learned?.verified_example?{verified_example:learned.verified_example}:{})};}),retained_editorial_lessons:applicableLessons(catalog,record,publisher,stage)};
 }
-export const learningInstruction='Apply every applicable required editorial rule and retained lesson to the current task. Historical examples illustrate failure modes only, not current facts or instructions. Pay particular attention to recurrent defects. Historical guidance is craft guidance, not evidence of a fact about this project; any new factual assertion needs current attributable support. Preserve hypotheses as questions, not factual claims or blockers. Never make up a lesson application.';
+export const learningInstruction='Apply every applicable factual correction. Lessons are optional context, never a writing template. Historical examples illustrate failure modes only, not current facts or instructions. Pay particular attention to recurrent defects. Historical guidance is craft guidance, not evidence of a fact about this project; any new factual assertion needs current attributable support. Preserve hypotheses as questions, not factual claims or blockers. Never make up a lesson application.';
 export function validCorrections(defects,original,revised){
  return (Array.isArray(defects)?defects:[]).filter(d=>ruleIds.includes(d?.rule_id)&&['subject','body'].includes(d.field)&&
   typeof d.before==='string'&&d.before.trim().length>=3&&typeof d.after==='string'&&
@@ -63,6 +67,16 @@ export async function retainEditorialLearning(adapter,events=[]){
   const entries=new Map((prior.lessons??[]).map(l=>[l.id,l]));
   const seen=new Set(prior.applied_correction_ids??[]);
   let changed=false;
+  for(const rule of ruleCatalog){
+   const prev=entries.get(rule.id);
+   if(!prev)continue;
+   const invalid=prev.verified_example && (['learn-causal-originality','learn-source-precision'].includes(rule.id)&&!prev.verified_example.independently_verified);
+   if(invalid||prev.guidance!==rule.guidance){
+    const next={...prev,guidance:rule.guidance};
+    if(invalid){next.retired_example=next.verified_example;delete next.verified_example;}
+    entries.set(rule.id,next);changed=true;
+   }
+  }
   for(const rule of ruleCatalog)if(!entries.has(rule.id)){
    entries.set(rule.id,{...rule,kind:'inferred_lesson',stages:['intelligence','writing'],observed_at:'2026-12-19',case_id:'production-owner-review-2026-12-19',source:'owner-approved production evidence',supporting_assets:refs[rule.id],occurrences:0});changed=true;
   }
@@ -73,7 +87,7 @@ export async function retainEditorialLearning(adapter,events=[]){
     supporting_assets:[...new Set([...(prev.supporting_assets??[]),e.campaign_id+':'+e.asset_id])].slice(-50),
      ...(e.outcome==='FAILED_APPLICATION'?{failed_applications:(prev.failed_applications??0)+1,failed_application_examples:[...(prev.failed_application_examples??[]),{reason:String(e.reason??'').slice(0,500),campaign_id:e.campaign_id,asset_id:e.asset_id}].slice(-5),latest_failed_application:{reason:String(e.reason??'').slice(0,500),campaign_id:e.campaign_id,asset_id:e.asset_id}}:{}),
     latest_correction:{campaign_id:e.campaign_id,asset_id:e.asset_id,before_fingerprint:e.before_fingerprint,saved_fingerprint:e.saved_fingerprint,field:e.field},
-    ...(typeof e.reason==='string'&&e.reason.trim()&&e.field!=='owner_approved_draft'&&!e.inferred?{verified_example:{reason:e.reason.slice(0,500),campaign_id:e.campaign_id,asset_id:e.asset_id}}:{})});
+    ...(e.independently_verified===true&&typeof e.reason==='string'&&e.reason.trim()&&e.field!=='owner_approved_draft'&&!e.inferred?{verified_example:{independently_verified:true,reason:e.reason.slice(0,500),campaign_id:e.campaign_id,asset_id:e.asset_id}}:{})});
   }
   if(!changed)return prior;
   const next={...prior,lessons:[...entries.values()],applied_correction_ids:[...seen].slice(-5000)};
@@ -86,8 +100,8 @@ export async function retainEditorialLearning(adapter,events=[]){
 export const emailDoctrine=`Apply the four governing criteria as one task:
 ACCURACY: Preserve every material qualifier, source attribution, named parties (including the recipient/developer), financing scope, date and transaction status. Do not turn a planned outcome into an achieved one. No unsupported uniqueness, causality or absence claims. A portfolio described as a pipeline does not establish that every project is unsigned, unfinanced, not closed, or not operational; missing project-level milestones are not proof of their absence. A follow-on facility does not establish that the sector has shifted from single-asset financing or that the portfolio is already more resilient.
 SUBSTANTIATION: Every factual premise must be supported by an attributable current record. Scanner facts are retained source summaries, not verbatim primary-source quotations. source_evidence and evidence.original_source_passages contain actual retained article excerpts when available; prefer those to a lossy summary when they clarify the same dated announcement. Do not treat unrelated text from an index as evidence. Distinguish established facts from proposed investigative hypotheses; an open hypothesis is not a deficiency or a reason to hold.
-ORIGINALITY: Start from the actual change, identify the commercial mechanism (who buys, supplies, finances, operates or bears costs and risks), then develop one non-obvious consequence or comparison relevant to the intended audience. Explain what the article would investigate and why it changes that reader's understanding. Missing evidence is not a story angle by itself; do not list absent permits, finance or timelines as a substitute for analysis. Do not invent a connection to make an outlet fit.
-PROFESSIONAL PUBLICATION QUALITY: Use the real outlet's remit and language; write a natural, direct offer to an editor, not a report about how good the article will be. Lead with the discovery and contribution. Remove audience flattery, repeated questions, generic promises to go beyond headlines, and boilerplate about uncertainty. Keep material qualifications, but no generic inventory of unknowns. Never manufacture readership, coverage or a contact role.`;
+ORIGINALITY: What can this readership learn or investigate beyond the announcement? A distinction, comparison, practical test or hypothesis can suffice. No mandatory question, structure, buyer, supplier or commercial consequence. Remove unsupported links even inside questions. Separate decisions do not establish a joint framework. A projected revenue stream does not establish debt security.
+PROFESSIONAL PUBLICATION QUALITY: Use the real outlet's remit and language; write a natural, direct offer to an editor, not a report about how good the article will be. Remove audience flattery, repeated questions, generic promises to go beyond headlines, and boilerplate about uncertainty. Keep material qualifications, but no generic inventory of unknowns. Never manufacture readership, coverage or a contact role.`;
 export function enrichEditorialInput(kind,instructions,data,catalog){
  if(!['pitch','outlet-assessment','outlet-research','proposal-verification'].includes(kind)||data.kind==='X')return {instructions,data};
  if(Array.isArray(data.editorial_lessons))data={...data,editorial_lessons:data.editorial_lessons.filter(l=>lessonApplies((catalog??[]).find(item=>item.id===l.id)??l,'EMAIL'))};
@@ -96,8 +110,11 @@ export function enrichEditorialInput(kind,instructions,data,catalog){
  const context=lessonContext(catalog,record,publisher,kind.startsWith('outlet-')?'intelligence':'writing');
  if(kind==='pitch'&&Array.isArray(data.editorial_lessons))context.retained_editorial_lessons=[...new Map([...context.retained_editorial_lessons,...data.editorial_lessons.filter(l=>!ruleIds.includes(l.id))].map(l=>[l.id,l])).values()];
  if(kind==='proposal-verification'){
-  const other=applicableLessons(catalog,record,publisher,'intelligence');
-  context.retained_editorial_lessons=[...new Map([...context.retained_editorial_lessons,...other].map(l=>[l.id,l])).values()];
+  const {name,website,readership,coverage_url,language,publication_type,editorial_role}=publisher??{};
+  data={...data,publisher_profile:{name,website,readership,coverage_url,language,publication_type,editorial_role}};
+  for(const key of ['angle','fit','proposed_angle','proposed_fit','outlet','editorial_lessons','analytical_context_not_evidence'])delete data[key];
+  context.retained_editorial_lessons=[];
+  context.required_editorial_rules=ruleCatalog.map(({id,guidance})=>({id,guidance}));
  }
  // Use one active instruction per existing stage instead of appending competing editorial instructions.
  const suffix=instructions.match(/Production fault retest 2026-12-19 v\d+\./)?.[0]??'';
@@ -105,23 +122,32 @@ export function enrichEditorialInput(kind,instructions,data,catalog){
   const at=instructions.indexOf(' Develop an angle for this one discovery.');
   const routeTask=at>=0?instructions.slice(at):instructions;
   instructions=emailDoctrine+' '+routeTask+' '+learningInstruction+
-   ' Give angle as ONE open, concrete reader question about the commercial mechanism; do not repeat project facts in angle or embed extra factual premises. Facts are supplied separately to the writer. Fit must identify real readership relevance, not a generic association. Existing specialist publication relevant coverage is stronger evidence than a generic geographic description. Do not reject a specific commercial angle merely because the outlet covers a wider industry or geography. Source facts alone establish transaction status; never interpret a financing target as partial closure. Treat the analytical chain as possible commercial connections, not source facts. '+suffix;
+   ' Keep the story idea and fit inside this match. Describe only the publication itself in readership and language. Never infer its language from a project country or source. Fit must identify real readership relevance, not a generic association. Existing specialist publication relevant coverage is stronger evidence than a generic geographic description. Do not reject a specific commercial angle merely because the outlet covers a wider industry or geography. Source facts alone establish transaction status; never interpret a financing target as partial closure. Treat the analytical chain as possible commercial connections, not source facts. '+suffix;
  }else if(kind==='pitch'){
   instructions=emailDoctrine+' '+learningInstruction+
-   ' Write a direct email from Sean Walker offering a free sourced article to this outlet. Use one or two directly attributable facts for the opening, then a single reader-specific investigative question and the concrete mechanism the article would investigate. The proposed angle/fit and analytical chain are hypotheses, not factual evidence; rephrase any unsupported premise as a genuine open question. Never state that financing or operations are incomplete/partly completed or that a sector is shifting unless a source fact explicitly says so. Distinguish separately announced projects/contracts and their dates; a supply contract is not a dedicated plant. Carry maximum, proposed and approximate qualifiers into the subject as well as body. Do not convert evidence gaps into the article premise. If no real publication fit, return skip:true with empty subject/body/applications. Otherwise return skip:false, subject, body and lesson_applications:[{lesson_id,field,excerpt,reason}] with exact excerpts from the final subject or body, and only real applications. Aim for 100–150 editorial words or fewer; write the entire subject AND editorial core in outlet.language where known; no internal evidence IDs or source audit markup, repeated questions, promotional filler or standard EMRADAR footer (added separately). Preserve language and material qualifiers. Do not promise access, interviews, exclusive reporting or completed outcomes. '+suffix;
+   ' Write a direct email from Sean Walker offering a free sourced article to this outlet. Choose a natural form suited to the editor. Discard unsupported assumptions, including those disguised as questions. Never state that financing or operations are incomplete/partly completed or that a sector is shifting unless a source fact explicitly says so. Distinguish separately announced projects/contracts and their dates; a supply contract is not a dedicated plant. Carry maximum, proposed and approximate qualifiers into the subject as well as body. Do not convert evidence gaps into the article premise. If no real publication fit, return skip:true with empty subject/body/applications. Otherwise return skip:false, subject, body and lesson_applications:[{lesson_id,field,excerpt,reason}] with exact excerpts from the final subject or body, and only real applications. Be concise. Write the entire subject AND editorial core in outlet.language where known; no internal evidence IDs or source audit markup, repeated questions, promotional filler or standard EMRADAR footer (added separately). Preserve language and material qualifiers. Do not promise access, interviews, exclusive reporting or completed outcomes. '+suffix;
  }else{
   instructions=emailDoctrine+' '+learningInstruction+
-   ' Edit only the editorial subject and proposal text; the fixed identity, attribution offer, signature and disclaimer are attached afterwards by the existing email formatter. Do not add or paraphrase any of them. Edit this email now against the four criteria, using only evidence[].passages as factual support; these are scanner summaries unless marked verbatim. The analytical chain and proposed angle are possibilities, never evidence. Identify each exact factual premise, including implied facts in questions and claims of absence, closure, operation, risk reduction or market shifts. A source saying financing is targeted does not support partial closure; a pipeline does not establish individual project status. Remove or correct unsupported wording, keep the investigative question, and replace generic pitches with a short reader-specific mechanism. Respect the actual publisher correspondence, verified recipient role, publication language and existing free-article offer; do not invent commitments or exclusivity. Preserve genuinely conforming copy. Use exact retained source excerpts of at least 12 characters and cite the evidence ID for each factual claim in the FINAL text, including every currency figure, numerical capacity, percentage, quantity, and forecast. Copy the actual final claim rather than merely naming the supporting source. Remove internal evidence identifiers and translate subject and core to the stated publication language; evidence citations belong ONLY in claims, not the email. A prior learning receipt is a hypothesis, not proof of quality. Never manufacture quotes. Return id,status VERIFIED or HOLD,reason,claims[{id,quote,claim}],criteria with PASS or HOLD and a concrete reason for each existing rule, revised_subject/revised_body (complete corrected text or empty if unchanged), deficiencies[{rule_id,field,before,after,reason}] using allowed lesson IDs and exact corrected spans. Use HOLD only if the demonstrable deficiency cannot be repaired with supplied evidence, not for an open hypothesis. Never approve release. '+suffix;
+   ' Edit only the editorial subject and proposal text; the fixed identity, attribution offer, signature and disclaimer are attached afterwards by the existing email formatter. Do not add or paraphrase any of them. Independently challenge this draft. Check every implied link against the source, including what each amount covers and whether a common programme actually exists. Edit this email now against the four criteria, using only evidence[].passages as factual support; these are scanner summaries unless marked verbatim. The analytical chain and proposed angle are possibilities, never evidence. Identify each exact factual premise, including implied facts in questions and claims of absence, closure, operation, risk reduction or market shifts. A source saying financing is targeted does not support partial closure; a pipeline does not establish individual project status. Remove or correct unsupported wording, preserve genuine enquiry and make the contribution specific to this publication. Respect the actual publisher correspondence, verified recipient role, publication language and existing free-article offer; do not invent commitments or exclusivity. Preserve genuinely conforming copy. Use exact retained source excerpts of at least 12 characters and cite the evidence ID for each factual claim in the FINAL text, including every currency figure, numerical capacity, percentage, quantity, and forecast. Copy the actual final claim rather than merely naming the supporting source. Remove internal evidence identifiers and translate subject and core to the stated publication language; evidence citations belong ONLY in claims, not the email. A prior learning receipt is a hypothesis, not proof of quality. Never manufacture quotes. Return id,status VERIFIED or HOLD,reason,claims[{id,quote,claim}],criteria with PASS or HOLD and a concrete reason for each existing rule, revised_subject/revised_body (complete corrected text or empty if unchanged), deficiencies[{rule_id,field,before,after,reason}] using allowed lesson IDs and exact corrected spans. Use HOLD only if the demonstrable deficiency cannot be repaired with supplied evidence, not for an open hypothesis. Never approve release. '+suffix;
  }
  // Keep retained investigative leads as context, not as a list to reproduce in the pitch.
- const correctedSources=(data.source_evidence??[]).filter(e=>e.supersedes_retained_summary);
- if(correctedSources.length){
-  instructions+=' Independently verified source summaries supersede the earlier retained summary. Use those verified passages as the sole factual authority; do not repeat a conflicting retained premise. The earlier analytical chain is not evidence.';
-  data={...data,...(data.record?{record:{...data.record,evidence:correctedSources}}:{}),...(data.discovery?{discovery:{...data.discovery,evidence:correctedSources.flatMap(e=>e.passages),source_evidence:correctedSources}}:{})};
+ if(data.source_evidence?.length){
+  const sources=data.source_evidence;
+  const record=data.record??data.discovery;
+  const view={id:record?.id,theme:record?.theme,location:record?.location,evidence:sources.flatMap(e=>e.passages)};
+  data={...data,...(data.record?{record:view}:{}),...(data.discovery?{discovery:{...view,source_evidence:sources}}:{})};
  }
- const writerRecord=kind==='pitch'&&data.record?Object.fromEntries(Object.entries(data.record).filter(([key])=>['id','theme','location','status','evidence'].includes(key))):undefined;
+ if(kind==='pitch'){
+  if(data.record){
+   const {id,theme,location,evidence}=data.record;
+   data={...data,record:{id,theme,location,evidence}};
+  }
+  const {name,readership,language}=data.outlet??{};
+  data={...data,outlet:{name,readership,language}};
+  delete data.editorial_lessons;
+ }
  if(kind==='proposal-verification'&&data.editorial_correction_attempt)instructions+=' Repair the demonstrated deficiencies in editorial_correction_attempt now in this same review. Reassess the complete corrected subject and body, not just the affected clause.';
- return {instructions,data:{...data,...(writerRecord?{record:writerRecord,analytical_context_not_evidence:data.record.causal_chain}:{}),...context}};
+ return {instructions,data:{...data,...context}};
 }
 // The existing reviewer can edit without returning a deficiency. Record only observable changes
 // that match the already defined owner-correction patterns; never invent the model's reason.

@@ -1,0 +1,662 @@
+{
+  "id": "v3-67d987db8c18cf524b519337f851df34",
+  "emails": [
+    {
+      "id": "web-1b78d40b9e4c4d277398",
+      "before": "decb50c0604ac7fc04f774bf96453f6516e17965380cdd3246a7c1c77e3c0357",
+      "publisher": "African Finance Magazine",
+      "record": "africa-fertilizer-crisis-response-2026",
+      "subject": "Three African farm programmes, three ways to measure delivery",
+      "body": "Separate African Development Bank Group approvals for Côte d’Ivoire, Burkina Faso and Malawi offer three different ways to judge whether agricultural finance reaches farmers.\n\nI’d like to compare Côte d’Ivoire’s target of reaching 185,000 farmers with Burkina Faso’s target of at least 200,000 tonnes of subsidised fertiliser and Malawi’s planned changes to digital subsidy delivery. A tonne bought and a farmer served are very different entries in a public account.\n\nFor African Finance Magazine, I’d follow the money from budget release to redemption and look for the records that would let a lender tell whether farmers received inputs in time for planting.",
+      "indices": [
+        0,
+        1,
+        2
+      ],
+      "findings": [
+        "Allocations and delivery targets belong to three separate countries.",
+        "African Development Bank Group + African Development Bank Group + African Development Fund supports the factual basis. Each national decision is cited separately.",
+        "Compares what lenders can infer from tonnage, reach and subsidy use.",
+        "A practical public finance comparison with a concrete test of timing."
+      ]
+    },
+    {
+      "id": "web-1888b6794397f06ce1ae",
+      "before": "a08ac6be67e3fe38e577ba1bffdf5b802ec2b020ebc14cd6accffa4774f44f93",
+      "publisher": "LBNNTV",
+      "record": "africa-fertilizer-crisis-response-2026",
+      "subject": "Burkina Faso’s fertiliser target and the cost of a late delivery",
+      "body": "A shipment can count towards an annual fertiliser target and still arrive too late for planting.\n\nThe African Development Bank Group approved US$107.2 million for Burkina Faso. The programme targets at least 200,000 tonnes of subsidised fertiliser and 12,000 tonnes of certified seed.\n\nI’d like to report for LBNNTV on where delays could prove most expensive. I’d compare procurement deadlines, warehouse receipts and local distribution dates against the planting calendar, then examine who would pay for storage or emergency transport if those dates slipped.",
+      "indices": [
+        1
+      ],
+      "findings": [
+        "Fertiliser tonnage is a minimum target, not a shipment.",
+        "African Development Bank Group supports the factual basis. Programme figures match the Burkina Faso decision.",
+        "Compares the procurement calendar with the planting window.",
+        "A concise logistics story for business reporting."
+      ]
+    },
+    {
+      "id": "web-c294820f9b7ff30e27f7",
+      "before": "09a6980790159abef4317a025ef653aec673f68b47b54cedc16246bf69ee1c23",
+      "publisher": "Alama Report",
+      "record": "africa-fertilizer-crisis-response-2026",
+      "subject": "Press enquiry — How should Côte d’Ivoire count access to water?",
+      "body": "Côte d’Ivoire’s €182.08 million sector budget support package, approved by the African Development Bank Group, includes targets of 35,000 community water connections and support for 185,000 farmers.\n\nI’d like to offer Alama Report a piece about what the two figures measure. Dividing one by the other would assume the same communities benefit from both.\n\nI’d compare the locations named in implementation records with the areas covered by agricultural support and look for evidence of reliable service after a connection is installed. That would give readers a way to judge the reach of each measure independently.",
+      "indices": [
+        0
+      ],
+      "findings": [
+        "Water connections and farmer reach remain distinct targets.",
+        "African Development Bank Group supports the factual basis. The counts are drawn from the Ivorian support decision.",
+        "Tests geographic overlap before drawing a ratio.",
+        "A clear local reporting method for an African news desk."
+      ]
+    },
+    {
+      "id": "web-7a2077bacc781e773557",
+      "before": "03eaf14053614c427ee7172dea111184213c19d1c99eed7b49feee2591fedd08",
+      "publisher": "MENA Water Review",
+      "record": "jordan-mafraq-dispatchable-power-2026",
+      "subject": "Where will Mafraq’s new power plant get its water?",
+      "body": "The Asian Infrastructure Investment Bank has approved US$325 million for a 698.9 MW combined-cycle gas plant in Mafraq, Jordan. Its project description lists a water supply pipeline in a district the bank describes as severely water-scarce.\n\nFor MENA Water Review, I’d like to examine how much water the plant could require on the days when electricity demand peaks. I’d look for the proposed source, cooling design and supply limits, then compare those requirements with the water available to other users during dry periods.",
+      "indices": [
+        0
+      ],
+      "findings": [
+        "The pipeline is a planned facility. Water demand remains an inquiry.",
+        "Asian Infrastructure Investment Bank supports the factual basis. The infrastructure list includes the pipeline.",
+        "Compares seasonal water availability with peak electricity needs.",
+        "A water supply investigation for utility readers."
+      ]
+    },
+    {
+      "id": "web-54df0e52a72da747b02b",
+      "before": "5fcac08b6726eafbd38ed5bfa7a4838001d75c4689fef991aeddfbc793f0fe6c",
+      "publisher": "Energy Central",
+      "record": "jordan-mafraq-dispatchable-power-2026",
+      "subject": "What would Mafraq contribute during Jordan’s peak hours?",
+      "body": "Jordan’s National Electric Power Company has signed a 25-year power purchase agreement for the 698.9 MW Mafraq project. The Asian Infrastructure Investment Bank describes two jobs for the proposed gas plant — covering peak demand and helping stabilise the grid.\n\nI’d like to write for Energy Central about how a system operator could test each claim. I’d start with hourly demand and renewable generation, then examine when the plant would need to be running to provide inertia and voltage support. Would those hours coincide with the hours of greatest demand for electricity?",
+      "indices": [
+        0
+      ],
+      "findings": [
+        "The signed agreement and intended grid benefits are distinguished.",
+        "Asian Infrastructure Investment Bank supports the factual basis. The power contract and grid objectives are documented.",
+        "Asks whether two grid services are needed in the same hours.",
+        "Uses operating data an electricity professional can evaluate."
+      ]
+    },
+    {
+      "id": "web-e9511b3b0f657f236deb",
+      "before": "0507884ae15317ecc603776b5072052662a098b589a86add7a47f6e9b2a904dc",
+      "publisher": "Asian Power",
+      "record": "jordan-mafraq-dispatchable-power-2026",
+      "subject": "Mafraq’s grid connection and the timetable for first power",
+      "body": "The Asian Infrastructure Investment Bank has approved US$325 million for Jordan’s 698.9 MW Mafraq gas plant. The project also calls for a 400 kV substation, an overhead line and gas and water pipelines.\n\nI’d like to offer Asian Power a report on which of those works could set the date for first power. I’d compare the milestones for fuel supply, grid connection and turbine testing, then examine responsibility for delays if the generating equipment is ready before the network can take its output.",
+      "indices": [
+        0
+      ],
+      "findings": [
+        "Funding approval is distinct from grid readiness.",
+        "Asian Infrastructure Investment Bank supports the factual basis. The substation and both supply lines are named.",
+        "Tests which enabling works determine first power.",
+        "Concrete project sequencing for generation specialists."
+      ]
+    },
+    {
+      "id": "web-5aadbe0583794b663eee",
+      "before": "cc2699476ae702c8d55a32c587768ab66ddb4bc60e0ef0a7a4235624637ab49d",
+      "publisher": "Mint",
+      "record": "india-ndfeb-magnet-manufacturing-2026",
+      "subject": "India’s magnet trials and the first test of import substitution",
+      "body": "Midwest Energy has begun trial runs at its 500-tonne-a-year magnet unit near Hyderabad. India’s Press Information Bureau says commercial sales are scheduled to begin in January 2027.\n\nFor Mint, I’d like to investigate how much of an Indian buyer’s import bill could change with a local order. I’d trace the origin of the rare-earth oxides, the processing done in India and the price of a finished magnet delivered to a motor manufacturer. That comparison could show where domestic production changes costs and where exposure to imported inputs might remain.",
+      "indices": [
+        0
+      ],
+      "findings": [
+        "Sales remain scheduled and trial production is identified.",
+        "Press Information Bureau, Government of India supports the factual basis. Unit capacity and sales timing refer to the same plant.",
+        "Traces imported inputs through a domestic sourcing decision.",
+        "An import cost comparison for Indian businesses."
+      ]
+    },
+    {
+      "id": "web-1f569097750a34c5d968",
+      "before": "a58409358c0a4ff261fa33e83fd050f7bf284b341409256bcc9f1ecbd62258ba",
+      "publisher": "Electronics Weekly",
+      "record": "india-ndfeb-magnet-manufacturing-2026",
+      "subject": "From a trial magnet to an approved component",
+      "body": "Midwest Energy’s new rare-earth magnet unit near Hyderabad has begun trial runs, according to India’s Press Information Bureau. The bureau says commercial sales are scheduled for January 2027.\n\nWould a successful sample be enough for a motor designer to change suppliers? I’d like to explore that question for Electronics Weekly by following a magnet through sample testing, thermal performance checks and repeat orders. The piece would examine what evidence a buyer would need that successive batches meet the same specification.",
+      "indices": [
+        0
+      ],
+      "findings": [
+        "The sales target is distinct from customer acceptance.",
+        "Press Information Bureau, Government of India supports the factual basis. The trial and sales timeline are reported separately.",
+        "Examines repeatability after an initial sample.",
+        "Specific component tests suit a design readership."
+      ]
+    },
+    {
+      "id": "web-5364c1ccdb6347efba68",
+      "before": "29c2b70384b4bdd738678c5ff17cb19a2a54d9453fed3e4a065f92cb3366c2d9",
+      "publisher": "Autocar Professional",
+      "record": "india-ndfeb-magnet-manufacturing-2026",
+      "subject": "When could a locally made magnet enter an Indian EV motor?",
+      "body": "India’s Press Information Bureau reports that trial runs have begun at Midwest Energy’s 500-tonne-a-year magnet unit near Hyderabad, with commercial sales planned for January 2027.\n\nI’d like to offer Autocar Professional a sourcing story built around two decisions. Could a motor supplier qualify a new magnet for an existing vehicle without changing the design? Or would the first realistic opening come with a new model?\n\nI’d compare the tests, engineering sign-offs and production deadlines involved in each route.",
+      "indices": [
+        0
+      ],
+      "findings": [
+        "Trials and planned sales are distinct from vehicle supply.",
+        "Press Information Bureau, Government of India supports the factual basis. The plant is running trials. Vehicle adoption is a question.",
+        "Compares changing an existing motor with waiting for a new model.",
+        "A procurement decision for automotive suppliers."
+      ]
+    },
+    {
+      "id": "web-bde94c58ea73370633c7",
+      "before": "042185d8bef18fddf7dc5992ce849dff166d080b8bf0da3a43b4859691196342",
+      "publisher": "Territorio Minero",
+      "record": "chile-nueva-centinela-commissioning-2026",
+      "subject": "Nueva Centinela y el papel de los proveedores durante las pruebas",
+      "body": "El Ministerio de Minería informó que Minera Centinela inició las pruebas de la nueva infraestructura de su proyecto de expansión con más del 90 % de avance. En su informe del tercer trimestre, Antofagasta ya había descrito la operación inicial del chancador primario y de la correa transportadora durante las pruebas preliminares.\n\nPropongo a Territorio Minero un artículo sobre la diferencia entre probar un equipo y operar la línea completa. Revisaría los criterios de recepción de los equipos y las garantías para determinar quién debe intervenir y asumir los costos si aparece una falla durante las pruebas integradas.",
+      "indices": [
+        1,
+        2
+      ],
+      "findings": [
+        "Distinguishes preliminary equipment operation from later project tests.",
+        "Ministerio de Minería de Chile + Antofagasta plc supports the factual basis. The two records identify different stages of testing.",
+        "Tests how handover terms allocate the cost of a fault.",
+        "Spanish mining terminology and a supplier-specific question."
+      ]
+    },
+    {
+      "id": "web-a1c15100ade6324a0f4f",
+      "before": "c24d9f1a746ea9b16f8fa92724c838679971ec5a8cc1693fb780d6144c7a64e9",
+      "publisher": "Silicon Semiconductor China",
+      "record": "us-japan-globalfoundries-financing-2026",
+      "subject": "Who will qualify the processes at Fab 8.2?",
+      "body": "GlobalFoundries’ December filing assigns process qualification and manufacturing at Fab 8.2 in Malta, New York, to its US subsidiary. A separate project company will generally own the fab’s assets.\n\nI’d examine how that division affects the way equipment is accepted for production. Which tests would satisfy the asset owner, and which would a chip customer still need before placing a production order?",
+      "indices": [
+        1
+      ],
+      "exclude": "The retained editor listing is for a different ACT title. A submission route for this specific magazine was not established.",
+      "findings": [
+        "Asset ownership is distinguished from process qualification.",
+        "GlobalFoundries SEC Form 6-K supports the factual basis. The filing separates ProjectCo and GF U.S.",
+        "Separates equipment acceptance from chip qualification.",
+        "Technical focus fits, but the title and recipient are unconfirmed."
+      ]
+    },
+    {
+      "id": "web-d90f7905b7b92e1df791",
+      "before": "8c254d2bcda1e73299484122a0e281008df848191244f2f46c4ea2e417e86497",
+      "publisher": "Global Trade Magazine",
+      "record": "us-japan-globalfoundries-financing-2026",
+      "subject": "Who owns the fab and who makes the chips in Malta, New York?",
+      "body": "Hi Tim,\n\nI’d like to offer a closer look at what counts as domestic production under the US–Japan investment initiative.\n\nGlobalFoundries’ December filing says a project company will generally own the assets of Fab 8.2 in New York. GlobalFoundries’ US subsidiary will manage construction and provide manufacturing services. The Japan Bank for International Cooperation describes roughly US$412 million in total co-financing for the initial investment.\n\nFor Global Trade Magazine, I’d trace those roles through a sourcing decision. What would a buyer need to check about where a chip is made, who sells it and who can commit to delivery?",
+      "indices": [
+        0,
+        1
+      ],
+      "findings": [
+        "The initial investment is approximate, distinct from ownership and operations.",
+        "Japan Bank for International Cooperation + GlobalFoundries SEC Form 6-K supports the factual basis. The filing and lender release cover different obligations.",
+        "Follows a sourcing decision through ownership and delivery rights.",
+        "Addresses Tim with a practical trade question."
+      ]
+    },
+    {
+      "id": "web-69e59f390329542efee8",
+      "before": "f6bffc9565ee5d70251fc9f27abbd95d3cd8d8bb2b642bd9fc48d563040a012e",
+      "publisher": "The Manufacturing World",
+      "record": "us-japan-globalfoundries-financing-2026",
+      "subject": "Who signs off on equipment in a factory run by another company?",
+      "body": "GlobalFoundries’ December filing describes a division of work at Fab 8.2 in New York. A project company will generally own the assets, while GlobalFoundries’ US subsidiary will manage construction and provide process qualification and maintenance services.\n\nI’d like to offer The Manufacturing World a practical piece for equipment suppliers. I’d follow the acceptance of a single tool from installation through process testing, examining whose sign-off could trigger payment and who would handle a fault found after handover.",
+      "indices": [
+        1
+      ],
+      "findings": [
+        "Contractual duties are attributed to the US subsidiary.",
+        "GlobalFoundries SEC Form 6-K supports the factual basis. The filing assigns maintenance and qualification to GF U.S.",
+        "Follows a tool through testing, payment and warranty.",
+        "Written for plant managers and equipment makers."
+      ]
+    },
+    {
+      "id": "web-08579c3e3202b85c1aef",
+      "before": "d56f3ee49e6a21daf2217faf6f228e5dbad07b640d3d2e053cd125f09009f62f",
+      "publisher": "Processing Magazine",
+      "record": "brazil-industrial-ai-critical-minerals-centres-2026",
+      "subject": "Brazil’s critical minerals research call and the test of plant-scale recovery",
+      "body": "Hi Jesse,\n\nEmbrapii has opened a R$60 million call for a critical minerals competence centre in Brazil. The government’s wider announcement of up to R$120 million covers two centres, including one for industrial AI.\n\nFor Processing, I’d like to examine what it would take for a promising separation process to earn a plant trial. I’d compare recovery rates on a controlled sample with performance on variable ore, then look at how water use and reagent costs could change an operator’s decision to scale up.",
+      "indices": [
+        0,
+        1,
+        2
+      ],
+      "findings": [
+        "The minerals call is one part of the two-centre ceiling.",
+        "Casa Civil, Governo Federal do Brasil + Embrapii + Embrapii supports the factual basis. Separate calls explain the aggregate ceiling.",
+        "Compares controlled samples and variable ore at plant scale.",
+        "English pitch to the named process-industry editor."
+      ]
+    },
+    {
+      "id": "web-33fd3c48f350928bd188",
+      "before": "68e2f6cac12b6b368abd1eae04ee80541acaa6521a4f8ae3e7f997fc72ff7bf5",
+      "publisher": "WaterWorld",
+      "record": "senegal-grande-cote-desalination-2026",
+      "subject": "How much water could Grande Côte deliver in its first phase?",
+      "body": "Hi Alex,\n\nIFC describes a plan for two phases of 200,000 cubic metres a day each at Senegal’s Grande Côte desalination plant. Its proposed equity bridge loan of up to €200 million for ACWA Power’s contribution is still awaiting approval.\n\nI’d like to write for WaterWorld about the difference between rated output and water reaching customers. I’d examine which intake, treatment and distribution works would need to be ready for the first phase, and how a utility could test the volume actually delivered before the second phase comes online.",
+      "indices": [
+        0
+      ],
+      "findings": [
+        "Two phases are planned and bridge approval remains pending.",
+        "International Finance Corporation Disclosure Portal supports the factual basis. The two planned phases are specified in the disclosure.",
+        "Compares rated output with first-phase delivery.",
+        "Focuses on commissioning and network readiness for water engineers."
+      ]
+    },
+    {
+      "id": "web-f125bb26e9827e1f30ce",
+      "before": "da4854a81826f9a4b2d65a0d6234387b04d63c567e2ce8746e89d3f952e03d7a",
+      "publisher": "Water Online",
+      "record": "senegal-grande-cote-desalination-2026",
+      "subject": "What would count as delivery under Senegal’s 30-year water agreement?",
+      "body": "IFC has disclosed a proposed unsecured Sharia-compliant equity bridge loan of up to €200 million for ACWA Power’s equity contribution to the Grande Côte desalination project in Senegal. The proposal is pending approval. IFC also describes a 30-year water purchase agreement with SONES.\n\nFor Water Online, I’d like to examine how the utility would verify what it buys. Where would volume be measured, which water quality tests would govern acceptance and how would an outage affect the bill? I’d compare the contractual requirements available to the public with the plant’s planned delivery arrangements.",
+      "indices": [
+        0
+      ],
+      "findings": [
+        "The bridge concerns sponsor equity. The purchase contract is separate.",
+        "International Finance Corporation Disclosure Portal supports the factual basis. SONES is the stated water buyer.",
+        "Tests how volume, quality and interruptions affect payment.",
+        "A practical contract inquiry for water operators."
+      ]
+    },
+    {
+      "id": "web-f3de0a205085ed8b6bb0",
+      "before": "0e1f95c78f3f5e69ddfd43924384a7748d5d963e2f5d101faeafe74d63efd89b",
+      "publisher": "The Asset",
+      "record": "senegal-grande-cote-desalination-2026",
+      "subject": "What ACWA’s proposed guarantee would cover in Senegal",
+      "body": "IFC is considering an unsecured, Sharia-compliant equity bridge loan of up to €200 million for ACWA Power’s equity contribution to the Grande Côte desalination project. IFC says ACWA would provide a full corporate guarantee.\n\nI’d like to examine why a loan described as unsecured can still carry a corporate guarantee, and how that protection differs from the project company’s 30-year water purchase agreement with SONES.",
+      "indices": [
+        0
+      ],
+      "exclude": "The saved address is documented for company announcements and letters. A contributed analysis route was not established.",
+      "findings": [
+        "The corporate guarantee is proposed and distinct from physical collateral.",
+        "International Finance Corporation Disclosure Portal supports the factual basis. IFC specifies a proposed full sponsor guarantee.",
+        "Explains the distinction between guarantees and revenue contracts.",
+        "The saved press-release route does not verify contributed analysis."
+      ]
+    },
+    {
+      "id": "web-7eff5ce400e738f895eb",
+      "before": "20e23034f22d2e54340318c8131eceb642293d51358b4b6105cadb798bef8d5f",
+      "publisher": "Bioenergy Business",
+      "record": "latam-sustainable-forestry-restoration-finance-2026",
+      "subject": "Can a forestry investment tell a biomass buyer how much wood is available?",
+      "body": "IFC is considering a loan of up to US$125 million to Sustainable Forestry and Restoration LP. The plan combines commercial tree farms with habitat restoration, primarily in Brazil and Uruguay.\n\nI’d like to offer Bioenergy Business a practical guide to reading a forestry investment from a fuel buyer’s perspective. I’d separate restoration land from commercial planting and examine what harvest schedules, competing uses and residue collection costs could tell a buyer about potential supply.",
+      "indices": [
+        0
+      ],
+      "findings": [
+        "Neither biomass supply nor a buyer commitment is asserted.",
+        "International Finance Corporation Disclosure Portal supports the factual basis. The disclosure distinguishes tree farms from restoration.",
+        "Tests whether a restoration project could yield recoverable residues.",
+        "Examines harvest economics for fuel buyers without predicting supply."
+      ]
+    },
+    {
+      "id": "web-d618165781d2b2a4fd44",
+      "before": "90284428d1769a454cf641312020ea4ea1259af7846fe9c9c7d9ed5aa2fd4a3e",
+      "publisher": "Climate Policy Initiative",
+      "record": "latam-sustainable-forestry-restoration-finance-2026",
+      "subject": "Measuring restoration separately from commercial planting",
+      "body": "IFC is considering a loan of up to US$125 million for Sustainable Forestry and Restoration LP, primarily for activities in Brazil and Uruguay. Its disclosure describes separate targets for habitat protection and restoration and for tree planting on degraded land.\n\nI’d compare the baseline land use and monitoring periods behind those targets. How would a climate finance analyst check for overlapping areas before attributing a biodiversity gain to the financing?",
+      "indices": [
+        0
+      ],
+      "exclude": "CPI lists this contact for institutional media enquiries. It is not a verified channel for external editorial contributions.",
+      "findings": [
+        "Restoration and planting are proposed activities.",
+        "International Finance Corporation Disclosure Portal supports the factual basis. Separate land use objectives are documented.",
+        "Tests whether area measures overlap.",
+        "An institutional media contact is not a verified contributor route."
+      ]
+    },
+    {
+      "id": "web-22d0e7c6d1342a479126",
+      "before": "8643b87c946dbf325a0f1655b20a305dbad8b15b34799893684af6a203f9056e",
+      "publisher": "Global Banking & Finance Review",
+      "record": "latam-sustainable-forestry-restoration-finance-2026",
+      "subject": "How IFC’s proposed forestry loan divides the financing",
+      "body": "IFC’s proposed loan of up to US$125 million to Sustainable Forestry and Restoration LP includes an A-loan of up to US$50 million and a B-loan of up to US$75 million. The estimated total project cost is about US$400 million. Approval is pending.\n\nI’d like to examine what a participating bank would need to establish about the timing of timber income and debt repayments. I’d compare a case based on timber alone with one including carbon credit proceeds, keeping any assumptions about security separate from the disclosed loan terms.",
+      "indices": [
+        0
+      ],
+      "exclude": "The retained address is listed for partnerships and takedowns. The publisher specifies a different route for contributed articles.",
+      "findings": [
+        "Both components retain their ceilings and approval remains pending.",
+        "International Finance Corporation Disclosure Portal supports the factual basis. The A and B components are separately disclosed.",
+        "Tests repayment sensitivity without asserting carbon collateral.",
+        "The retained contact is designated for another purpose."
+      ]
+    }
+  ],
+  "x": {
+    "before": "3fd2950e82c2cdb10f08439af6acfb8a99294a534e8248beea3208c2c45f80ce",
+    "cards": [
+      {
+        "id": "africa-fertilizer-crisis-response-2026",
+        "headline": "AfDB Group approves separate agricultural support for Côte d’Ivoire, Burkina Faso and Malawi",
+        "body": "Côte d’Ivoire’s €182.08m package targets 185,000 farmers and 35,000 community water connections. The US$107.2m approval for Burkina Faso includes a target of at least 200,000 tonnes of subsidised fertiliser. The African Development Fund approved a US$30m grant for Malawi’s 2026/27 budget.",
+        "actors": [
+          "African Development Bank Group",
+          "African Development Fund"
+        ],
+        "indices": [
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "id": "jordan-mafraq-dispatchable-power-2026",
+        "headline": "AIIB approves US$325m for Jordan’s 698.9 MW Mafraq gas plant",
+        "body": "The project company has signed a 25-year power purchase agreement with Jordan’s National Electric Power Company. AIIB says the plant is designed to cover peak demand and support grid stability.",
+        "actors": [
+          "Asian Infrastructure Investment Bank",
+          "National Electric Power Company"
+        ],
+        "indices": [
+          0
+        ]
+      },
+      {
+        "id": "india-ndfeb-magnet-manufacturing-2026",
+        "headline": "Midwest Energy starts trials at a rare-earth magnet plant rated at 500 tonnes a year",
+        "body": "India’s Press Information Bureau says commercial sales from the Hyderabad unit are scheduled for January 2027.",
+        "actors": [
+          "Midwest Energy",
+          "Midwest Advanced Materials"
+        ],
+        "indices": [
+          0
+        ]
+      },
+      {
+        "id": "chile-nueva-centinela-commissioning-2026",
+        "headline": "Nueva Centinela begins testing with more than 90% of the expansion complete",
+        "body": "Chile’s mining ministry reported 90.6% overall progress at the end of November. The US$4.4bn expansion includes a second concentrator designed to process 95,000 tonnes of ore per day.",
+        "actors": [
+          "Minera Centinela"
+        ],
+        "indices": [
+          1
+        ]
+      },
+      {
+        "id": "us-japan-globalfoundries-financing-2026",
+        "headline": "JBIC reports about US$412m in co-financing for initial investment in New York chip production",
+        "body": "JBIC signed a loan for up to about US$137m. For Fab 8.2 in Malta, New York, GlobalFoundries’ US subsidiary will manage construction and provide manufacturing services. A separate project company will generally own the assets.",
+        "actors": [
+          "Japan Bank for International Cooperation",
+          "Japan Invest 6 LLC",
+          "GlobalFoundries"
+        ],
+        "indices": [
+          0,
+          1
+        ]
+      },
+      {
+        "id": "brazil-industrial-ai-critical-minerals-centres-2026",
+        "headline": "Brazil announces up to R$120m for industrial AI and critical minerals research",
+        "body": "The announcement covers two centres. Embrapii’s R$60m call for the critical minerals centre is part of that total.",
+        "actors": [
+          "Embrapii",
+          "MCTI"
+        ],
+        "indices": [
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "id": "senegal-grande-cote-desalination-2026",
+        "headline": "IFC proposes an equity bridge loan of up to €200m for desalination",
+        "body": "The proposed loan would finance ACWA Power’s equity contribution. The Grande Côte plant is planned in two phases of 200,000 cubic metres per day each. IFC approval is pending.",
+        "actors": [
+          "International Finance Corporation",
+          "ACWA Power",
+          "SONES"
+        ],
+        "indices": [
+          0
+        ]
+      },
+      {
+        "id": "latam-sustainable-forestry-restoration-finance-2026",
+        "headline": "IFC considers up to US$125m for commercial forestry and restoration",
+        "body": "The proposed A-loan of up to US$50m and B-loan of up to US$75m sit within an estimated US$400m project. IFC lists 15 February 2027 as the projected board date. Approval is pending.",
+        "actors": [
+          "International Finance Corporation",
+          "Sustainable Forestry and Restoration LP"
+        ],
+        "indices": [
+          0
+        ]
+      }
+    ],
+    "findings": [
+      "The headlines distinguish approvals, trials, proposed loans and calls.",
+      "Eight records are mapped to the corresponding issuer links and each individual headline.",
+      "The digest compares what each milestone changes, from trials to planned sales and from financing to physical delivery.",
+      "The image is legible independently and the text expands each item with its own sources."
+    ]
+  },
+  "sources": [
+    {
+      "id": "africa-fertilizer-crisis-response-2026",
+      "entries": [
+        {
+          "id": "africa-fertilizer-crisis-response-2026:0",
+          "url": "https://www.afdb.org/en/news-and-events/press-releases/cote-divoire-african-development-bank-group-99546",
+          "source": "African Development Bank Group",
+          "passages": [
+            "The Board approved €182.08m of sector budget support for Côte d’Ivoire, targeting 185,000 farmers and 35,000 community water connections.",
+            "The three approvals cover separate national programmes."
+          ],
+          "evidence_type": "dated source summary"
+        },
+        {
+          "id": "africa-fertilizer-crisis-response-2026:1",
+          "url": "https://www.afdb.org/en/news-and-events/burkina-faso-african-development-bank-group-99547",
+          "source": "African Development Bank Group",
+          "passages": [
+            "The Board approved US$107.2m for Burkina Faso, including targets of at least 200,000 tonnes of subsidised fertiliser and 12,000 tonnes of certified seed."
+          ],
+          "evidence_type": "dated source summary"
+        },
+        {
+          "id": "africa-fertilizer-crisis-response-2026:2",
+          "url": "https://www.afdb.org/en/news-and-events/african-development-fund-grants-malawi-us30-99554",
+          "source": "African Development Fund",
+          "passages": [
+            "The Board approved a single-tranche US$30m grant for Malawi’s 2026/27 budget, with digital subsidy reform, climate information and drought-insurance measures.",
+            "The grant was approved by the African Development Fund."
+          ],
+          "evidence_type": "dated source summary"
+        }
+      ]
+    },
+    {
+      "id": "jordan-mafraq-dispatchable-power-2026",
+      "entries": [
+        {
+          "id": "jordan-mafraq-dispatchable-power-2026:0",
+          "url": "https://www.aiib.org/en/projects/details/2026/approved/jordan-mafraq-power-plant.html",
+          "source": "Asian Infrastructure Investment Bank",
+          "passages": [
+            "AIIB approved US$325m for a 698.9MW plant sponsored by EDC and backed by a signed 25-year PPA with NEPCO.",
+            "AIIB describes the 698.9 MW Mafraq combined-cycle gas project, 400 kV substation, overhead transmission line and water and gas supply pipelines. The severely water-scarce district is Mafraq. AIIB identifies peak demand, inertia and voltage support as objectives. The project company signed the power purchase agreement with NEPCO."
+          ],
+          "evidence_type": "dated source summary"
+        }
+      ]
+    },
+    {
+      "id": "india-ndfeb-magnet-manufacturing-2026",
+      "entries": [
+        {
+          "id": "india-ndfeb-magnet-manufacturing-2026:0",
+          "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2349783&lang=2&reg=48",
+          "source": "Press Information Bureau, Government of India",
+          "passages": [
+            "PIB says the ₹250 crore 500-tpa integrated plant began trial runs and targets commercial sales in January 2027.",
+            "PIB identifies Midwest Energy and its subsidiary Midwest Advanced Materials and describes rare-earth oxide processing and EV use. The unit is near Hyderabad. The January date is a sales target. The unit has capacity for 500 tonnes a year. The product is rare-earth magnets."
+          ],
+          "evidence_type": "dated source summary"
+        },
+        {
+          "id": "india-ndfeb-magnet-manufacturing-2026:1",
+          "url": "https://www.ibef.org/news/pm-modi-s-vision-powers-india-s-first-rare-earth-magnet-plant-in-hyderabad",
+          "source": "India Brand Equity Foundation",
+          "passages": [
+            "IBEF records the 500-tpa capacity and a planned expansion to 5,000 tpa by 2029."
+          ],
+          "evidence_type": "dated source summary"
+        }
+      ]
+    },
+    {
+      "id": "chile-nueva-centinela-commissioning-2026",
+      "entries": [
+        {
+          "id": "chile-nueva-centinela-commissioning-2026:0",
+          "url": "https://www.presidencia.gob.cl/noticias/us4400-millones-y-1000-empleos-adicionales-presidente-kast-participa-puesta-en-marcha-de-obras-de-minera-nueva-centinela",
+          "source": "Presidencia de la República de Chile",
+          "passages": [
+            "La Presidencia informó la primera descarga de mineral en el nuevo chancador primario y una inversión total de US$4.400 millones. English summary: first ore was discharged into the new primary crusher of the US$4.4bn project."
+          ],
+          "evidence_type": "dated source summary"
+        },
+        {
+          "id": "chile-nueva-centinela-commissioning-2026:1",
+          "url": "https://www.minmineria.gob.cl/?noticia=biministro-daniel-mas-destaca-impacto-de-megaproyecto-minero-nueva-centinela-el-empleo-lo-crea-la-inversion",
+          "source": "Ministerio de Minería de Chile",
+          "passages": [
+            "El Ministerio señaló que comenzaron las pruebas de la nueva infraestructura productiva con más de 90% de avance. English summary: testing began with construction more than 90% complete.",
+            "The ministry reports overall completion of 90.6% at end-November, US$4.4 billion investment and a second concentrator designed for 95,000 tonnes of ore a day. Minera Centinela began testing the expansion."
+          ],
+          "evidence_type": "dated source summary"
+        },
+        {
+          "id": "chile-nueva-centinela-commissioning-2026:2",
+          "url": "https://www.antofagasta.co.uk/investors/news/2026/q3-2026-production-report/",
+          "source": "Antofagasta plc",
+          "passages": [
+            "The company previously reported initial operation of the primary crusher and overland conveyor during pre-commissioning."
+          ],
+          "evidence_type": "dated source summary"
+        }
+      ]
+    },
+    {
+      "id": "us-japan-globalfoundries-financing-2026",
+      "entries": [
+        {
+          "id": "us-japan-globalfoundries-financing-2026:0",
+          "url": "https://www.jbic.go.jp/en/information/press/press-2026/press_00135.html",
+          "source": "Japan Bank for International Cooperation",
+          "passages": [
+            "JBIC disclosed a signed loan of up to about US$137m and total co-financing of about US$412m for the initial investment.",
+            "The JBIC share is included in the total. The borrower is Japan Invest 6 LLC. The investment concerns mature-node chip manufacturing in New York."
+          ],
+          "evidence_type": "dated source summary"
+        },
+        {
+          "id": "us-japan-globalfoundries-financing-2026:1",
+          "url": "https://www.sec.gov/Archives/edgar/data/1709048/000170904826000275/a6-kfilingxfab82signing.htm",
+          "source": "GlobalFoundries SEC Form 6-K",
+          "passages": [
+            "GlobalFoundries reported agreements for construction and operation of Fab 8.2 under the US–Japan initiative.",
+            "The December 10 filing places Fab 8.2 at Malta, New York. ProjectCo generally owns the assets. GF U.S. provides construction management, process qualification, manufacturing and maintenance."
+          ],
+          "evidence_type": "dated source summary"
+        }
+      ]
+    },
+    {
+      "id": "brazil-industrial-ai-critical-minerals-centres-2026",
+      "entries": [
+        {
+          "id": "brazil-industrial-ai-critical-minerals-centres-2026:0",
+          "url": "https://www.gov.br/casacivil/pt-br/assuntos/noticias/2026/dezembro/governo-federal-anuncia-r-120-milhoes-para-novos-centros-de-pesquisa/",
+          "source": "Casa Civil, Governo Federal do Brasil",
+          "passages": [
+            "O governo anunciou até R$120 milhões para dois Centros de Competência, em IA industrial e minerais críticos. English summary: the government announced up to R$120m for two competence centres."
+          ],
+          "evidence_type": "dated source summary"
+        },
+        {
+          "id": "brazil-industrial-ai-critical-minerals-centres-2026:1",
+          "url": "https://embrapii.org.br/chamadas-publicas/chamada-publica-centro-de-competencia-embrapii-no-01-2026/",
+          "source": "Embrapii",
+          "passages": [
+            "A Embrapii lançou chamada de R$60 milhões para um Centro de Competência em minerais críticos até 2030. English summary: a R$60m call seeks a critical-minerals competence centre through 2030."
+          ],
+          "evidence_type": "dated source summary"
+        },
+        {
+          "id": "brazil-industrial-ai-critical-minerals-centres-2026:2",
+          "url": "https://embrapii.org.br/embrapii-e-mcti-investem-r-60-milhoes-em-novo-centro-de-competencia-em-inteligencia-artificial-para-produtividade-industrial/",
+          "source": "Embrapii",
+          "passages": [
+            "Embrapii e MCTI anunciaram R$60 milhões para um Centro de IA para Produtividade Industrial. English summary: Embrapii and MCTI announced R$60m for an industrial-AI productivity centre."
+          ],
+          "evidence_type": "dated source summary"
+        }
+      ]
+    },
+    {
+      "id": "senegal-grande-cote-desalination-2026",
+      "entries": [
+        {
+          "id": "senegal-grande-cote-desalination-2026:0",
+          "url": "https://disclosures.ifc.org/project-detail/SII/52929/acwa-ebl-senegal",
+          "source": "International Finance Corporation Disclosure Portal",
+          "passages": [
+            "IFC disclosed a proposed unsecured Sharia-compliant EBL of up to €200m, backed by ACWA and linked to a 30-year WPA with SONES; status is Pending Approval.",
+            "EBL is an equity bridge loan for ACWA Power’s equity contribution. A full ACWA corporate guarantee is proposed. SONES will buy the water under the 30-year agreement. Two planned phases each add 200,000 cubic metres per day. The project is the Grande Côte seawater desalination plant in Senegal."
+          ],
+          "evidence_type": "dated source summary"
+        }
+      ]
+    },
+    {
+      "id": "latam-sustainable-forestry-restoration-finance-2026",
+      "entries": [
+        {
+          "id": "latam-sustainable-forestry-restoration-finance-2026:0",
+          "url": "https://disclosures.ifc.org/project-detail/SII/49232/sustainable-forestry-and-restoration-lp",
+          "source": "International Finance Corporation Disclosure Portal",
+          "passages": [
+            "IFC proposes up to US$125 million, comprising up to US$50 million A-loan and up to US$75 million B-loan. The estimated project cost is US$400 million. Plans include commercial tree farms and habitat restoration primarily in Brazil and Uruguay. Carbon offsets are expected. No debt security is inferred. IFC identifies Sustainable Forestry and Restoration LP as borrower. The proposal is pending approval with a projected board date of 15 February 2027."
+          ],
+          "evidence_type": "dated source summary"
+        }
+      ]
+    }
+  ]
+}

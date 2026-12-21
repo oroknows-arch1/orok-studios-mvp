@@ -139,7 +139,7 @@ export function editorialSourceReader(read=readSource){
   if(cache.has(key))return cache.get(key);
   const job=(async()=>{
    const base=(record.evidence??[]).slice(0,10).map((e,i)=>({id:record.id+':'+i,url:e.url??e.source_url,source:e.publisher??e.source,date:e.source_date??e.date,status:record.status,
-    passages:[...new Set([e.english_summary,e.fact,e.claim].map(norm).filter(Boolean))]})).filter(e=>e.passages.length&&/^https:\/\//i.test(e.url));
+    original_source_passages:[...new Set([...(Array.isArray(e.original_source_passages)?e.original_source_passages:[]),e.verbatim_excerpt].map(norm).filter(Boolean))],passages:[...new Set([e.english_summary,e.fact,e.claim].map(norm).filter(Boolean))]})).filter(e=>(e.passages.length||e.original_source_passages.length)&&/^https:\/\//i.test(e.url));
    const stop=new Set(['with','from','that','this','will','year','project','million','billion','investment','financing','approved','reported','announced','government','development','december','november','2026','2027']);
    const terms=new Set((String(record.theme??'')+' '+String(record.location??'')+' '+base.map(e=>e.passages.join(' ')).join(' ')).toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)?.filter(w=>!stop.has(w))??[]);
    const specific=e=>{try{return !/(?:\/news-search\/?$|\/noticias\/?$|\/home\/jp-test-components\/?$)/i.test(new URL(e.url).pathname);}catch{return false;}};
@@ -151,16 +151,17 @@ export function editorialSourceReader(read=readSource){
    }[record.id];
    const original=recovered&&!base.some(e=>e.url===recovered[1])?{id:record.id+':original',url:recovered[1],source:recovered[0],date:base[0]?.date,status:record.status,passages:[]}:null;
    const chosen=[...(original?[original]:[]),...base.filter(specific),...base.filter(e=>!specific(e))].slice(0,2);
-   await Promise.all(chosen.map(async e=>{
+   for(const e of base)if(e.original_source_passages.length)e.passages=e.original_source_passages;
+   await Promise.all(chosen.filter(e=>!e.original_source_passages?.length).map(async e=>{
     try{
      const page=await read(e.url,{samePublisher:true});
      const blocks=String(page).split(/\n+/).flatMap(x=>x.length>1200?x.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g)??[x]:[x]).map(norm).filter(x=>x.length>=45&&x.length<=1600&&!/cookie policy|privacy policy|all rights reserved/i.test(x));
      const ranked=blocks.map((text,i)=>({text,i,score:[...new Set(text.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)??[])].filter(w=>terms.has(w)).length})).filter(x=>x.score>=(specific(e)?2:4)).sort((a,b)=>b.score-a.score||a.i-b.i);
      let size=0;const picked=ranked.filter(x=>{if(size+x.text.length>3200)return false;size+=x.text.length;return true;}).sort((a,b)=>a.i-b.i).map(x=>x.text);
-     if(picked.length){e.original_source_passages=picked;e.passages=[...new Set([...e.passages,...picked])];}
+     if(picked.length){e.original_source_passages=picked;e.passages=picked;}
     }catch{}
    }));
-   return original?.passages.length?[...base,original]:base;
+   return original?.passages.length?[original,...base]:base;
   })();
   cache.set(key,job);return job;
  };

@@ -48,7 +48,7 @@ test('one campaign, separate prompts and lessons, one corrected evidence source 
  const social=calls.find(x=>x.kind==='x-editorial'),pitch=calls.find(x=>x.kind==='pitch');
  assert.doesNotMatch(social.instructions,/investigate the event|overlooked fact|pitch|commercial mechanism/i);
  assert.match(social.data[0].evidence[0].statement,/authority approved/);
- assert.match(pitch.instructions,/commercial mechanism/);
+ assert.doesNotMatch(pitch.instructions,/commercial mechanism|one or two directly attributable facts/);
  assert.doesNotMatch(JSON.stringify(social.data),/EMAIL-only/);
  assert.doesNotMatch(JSON.stringify(pitch.data),/X-only/);
  for(const item of [social,pitch])assert.match(JSON.stringify(item.data),/SHARED-only/);

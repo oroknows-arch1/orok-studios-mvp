@@ -1,3 +1,4 @@
+import {recover21} from './dec21-recovery.mjs';
 import pg from 'pg';
 import {campaignCorrespondence,startCorrespondence,withPublisherHistory} from './correspondence.mjs';
 import {createHash,timingSafeEqual} from 'node:crypto';
@@ -20,7 +21,7 @@ import {renderXGraphic} from './x-graphic.mjs';
 import {includeProposalIdentity} from '../../vendor/emradar-v3-authoritative/clean/proposal-presentation.js';
 import {readSource,editorialSourceReader} from './source.mjs';
 import {recoverCitations} from './dec08-corrections.mjs';
-import {reviewProposals,retainedCampaign} from './proposal-review.mjs';
+import {reviewProposals,retainedCampaign,proposalCore} from './proposal-review.mjs';
 import {replayCampaign,replayPlans,replayTag} from './owner-review-replay-dec18-19.mjs';
 import {returnReviewedX} from './dec17-19-x-return.mjs';
 import {runLiveXProof} from './live-x-proof.mjs';
@@ -32,7 +33,7 @@ import {createSandboxVerifier} from './sandbox-auth.mjs';
 import {reconcileLearningEvidence} from './learning-reconciliation.mjs';
 import {enrichEditorialInput,retainEditorialLearning,reconcileEditorialLearning,retainObservedProductionFailures} from './editorial-learning.mjs';
 import {verifyRevisionLearning,verifyXPreparationLearning} from './revision-learning-proof.mjs';
-import {applyDec16Corrections,commercialIntelligence,intelligenceFor} from './dec16-editorial-corrections.mjs';
+import {applyDec16Corrections,commercialIntelligence} from './dec16-editorial-corrections.mjs';
 
 import {recoveryCampaign,researchRecords,reconcileNov30Review} from './nov30-recovery.mjs';
 const code=e=>/^[A-Z0-9_]{3,75}$/.test(e?.message)?e.message:'MARKETING_OPERATION_FAILED';
@@ -128,11 +129,34 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       distributionEnabled:!releaseModule.distributionPaused(env),results};
   }
   const loadLessonOptions=async()=>({catalog:(await adapter.read(libraryKey))?.value?.lessons??[]});
-  const ownerAction=createOwnerActions({workspace,access,read:readSource,askFor,release,transferEditorial,loadLessonOptions});
+  const standardAction=createOwnerActions({workspace,access,read:readSource,askFor,release,transferEditorial,loadLessonOptions});
+  const ownerAction=async(path,input,session)=>{
+    // Literal owner edits use the existing authenticated, version-checked edit route.
+    if(path==='revision'&&input.kind==='REVISE'&&typeof input.findings==='string'){
+      const match=input.findings.trim().match(/^replace (subject|body) "([^"\n]+)" with "([^"\n]*)"\.?$/i);
+      if(match){
+        const field=match[1].toLowerCase(),id=input.campaignId;
+        await access.authenticate(id,session.id,session.secret);
+        const state=(await adapter.read(id))?.value,entry=state?.assets?.[input.destinationId];
+        if(state?.phase!=='PUBLICATION_REVIEW'||entry?.fingerprint!==input.fingerprint||entry.asset.kind!=='EMAIL')throw Error('STALE_ASSET_REVISION');
+        const text=field==='body'?proposalCore(entry.asset.body):entry.asset.subject;
+        if(text.split(match[2]).length!==2||match[2]===match[3])throw Error('REVISION_SPAN_NOT_UNIQUE');
+        const summary='Applied the specified '+field+' edit.';
+        await workspace.apply(id,{destinationId:input.destinationId,fingerprint:entry.fingerprint,action:'EDIT',changes:{[field]:text.replace(match[2],()=>match[3])},record:{summary,kind:input.kind,findings:input.findings,request_id:input.requestId,sources:[],unknowns:[],unavailable:[],unexamined_links:[]}});
+        return {summary};
+      }
+    }
+    return standardAction(path,input,session);
+  };
   const review=createReviewServer({workflow:access,ownerAction,xAuth:integration.xAuth,
     publishing:{email:{enabled:!releaseModule.distributionPaused(env)},x:{enabled:!releaseModule.distributionPaused(env)&&env.EMRADAR_V3_X_PUBLISH_ENABLED==='true'}}});
   try{
     await adapter.initialize();await integration.initialize();
+    if(!provided){
+      await retainEditorialLearning(adapter).catch(error=>console.warn('LEARNING_REFRESH',code(error)));
+      void recover21({pool,workspace,access,integration,origin,ask:askFor('v3-67d987db8c18cf524b519337f851df34')})
+        .catch(error=>console.error('DEC21_RECOVERY',code(error)));
+    }
     if(!provided)await retainObservedProductionFailures(adapter).catch(error=>console.warn('MARKETING_LEARNING_FAILURE_HISTORY_PENDING',code(error)));
     if(!provided){
       void runLiveXProof({adapter,workspace,openai})
@@ -187,11 +211,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
             catch { directory=data.directory; }
             return ask(kind,instructions+' Previous reply counts provide relationship context only. Assess current readership and evidence independently.',{...data,directory});
           }
-          if(kind==='pitch'){
-            const recovered=intelligenceFor(data.record);
-            if(recovered.length)return ask(kind,instructions+' Use the supplied retained commercial intelligence as established context where its cited sources support it. Carry the relevant facts and commercial mechanism into this publisher-specific proposal; do not substitute a generic list of unknowns.',
-              {...data,retained_commercial_intelligence:recovered});
-          }
+
           return ask(kind,instructions,data);
         };
         let state=prior;

@@ -68,11 +68,11 @@ function resultFromResponse(response){
 export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending(adapter),reviewReplayLimit}) {
   return async function ask(kind,instructions,data) {
     if(kind==='x-editorial')instructions+=' '+xInstructions+' Apply all four to the image headlines and copy before returning.';
-    const limits={pitch:30,'proposal-verification':61,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':2};
+    const limits={...(campaignId==='v3-67d987db8c18cf524b519337f851df34'?{'acceptance-sample':9}:{}),pitch:30,'proposal-verification':61,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':2};
     // Only the two owner-authorized historical replay campaigns receive a bounded extra review allowance. Financial caps remain unchanged.
     if((campaignId==='v3-2a51316985e44d207504a381508185ac'&&reviewReplayLimit===37)||(campaignId==='v3-a9f3c7708e0476a4f0d7dcbe746d1470'&&reviewReplayLimit===38))limits['proposal-verification']=reviewReplayLimit;
     if(['v3-2a51316985e44d207504a381508185ac','v3-a9f3c7708e0476a4f0d7dcbe746d1470'].includes(campaignId)&&[53,55,58].includes(reviewReplayLimit)){limits['proposal-verification']=reviewReplayLimit;limits.pitch=reviewReplayLimit===58?39:37;}
-    const outputLimit=kind==='proposal-verification'?(data.kind==='X'?3600:2600):4000;
+    const outputLimit=kind==='acceptance-sample'?1200:kind==='proposal-verification'?(data.kind==='X'?3600:2600):4000;
     const search=kind==='outlet-research';
     const matching=search||kind==='outlet-assessment';
     if(!Object.hasOwn(limits,kind)) throw Error('UNKNOWN_RESEARCH_OPERATION');
@@ -159,6 +159,98 @@ function verifiedDirectoryEntry(record){
 // Authoritative publisher self-descriptions/coverage recovered during the approved December investigation.
  // Legacy directory relationships are generated descriptions, not proof of remit.
  const observedPublisherCoverage={
+  ...{
+  "web-1b78d40b9e4c4d277398": {
+    "readership": "African banking and public finance",
+    "language": "English",
+    "coverage_url": "https://africanfinancemag.com/contact-us/"
+  },
+  "web-1888b6794397f06ce1ae": {
+    "readership": "African business and markets",
+    "language": "English",
+    "coverage_url": "https://lbnntv.com/contact"
+  },
+  "web-c294820f9b7ff30e27f7": {
+    "readership": "African economic reporting",
+    "language": "English",
+    "coverage_url": "https://www.alamareport.com/press/"
+  },
+  "web-7a2077bacc781e773557": {
+    "readership": "Water systems and utility planning in the Middle East",
+    "language": "English",
+    "coverage_url": "https://menawaterreview.com/about"
+  },
+  "web-54df0e52a72da747b02b": {
+    "readership": "Electric utility operators and power engineers",
+    "language": "English",
+    "coverage_url": "https://www.energycentral.com/energy-biz/post/an-introduction-from-the-new-energy-central-editor-WI617j2Yao55BZk?utm_source=openai"
+  },
+  "web-e9511b3b0f657f236deb": {
+    "readership": "Power generation and utility investment",
+    "language": "English",
+    "coverage_url": "https://asian-power.com/contact-us?utm_source=openai"
+  },
+  "web-5aadbe0583794b663eee": {
+    "readership": "Indian business and industrial policy",
+    "language": "English",
+    "coverage_url": "https://www.livemint.com/contact-us?utm_source=openai"
+  },
+  "web-1f569097750a34c5d968": {
+    "readership": "Electronic component design and procurement",
+    "language": "English",
+    "coverage_url": "https://www.electronicsweekly.com/contact-us/"
+  },
+  "web-5364c1ccdb6347efba68": {
+    "readership": "Automotive suppliers and vehicle manufacturers",
+    "language": "English",
+    "coverage_url": "https://www.autocarpro.in/contactus"
+  },
+  "web-bde94c58ea73370633c7": {
+    "readership": "Minería y proveedores en Chile",
+    "language": "Spanish",
+    "coverage_url": "https://territoriominero.cl/contacto/"
+  },
+  "web-d90f7905b7b92e1df791": {
+    "readership": "International trade and supply chains",
+    "language": "English",
+    "coverage_url": "https://www.globaltrademag.com/contact-us/"
+  },
+  "web-69e59f390329542efee8": {
+    "readership": "Industrial manufacturing and plant management",
+    "language": "English",
+    "coverage_url": "https://themanufacturingworld.com/contact-us/"
+  },
+  "web-08579c3e3202b85c1aef": {
+    "readership": "Process engineering and plant operations",
+    "language": "English",
+    "coverage_url": "https://www.processingmagazine.com/authors/contact/21115221/jesse-osborne"
+  },
+  "web-33fd3c48f350928bd188": {
+    "readership": "Water infrastructure and treatment",
+    "language": "English",
+    "coverage_url": "https://www.waterworld.com/home/contact/14310753/alex-cossin"
+  },
+  "web-f125bb26e9827e1f30ce": {
+    "readership": "Water treatment and utility operations",
+    "language": "English",
+    "coverage_url": "https://www.wateronline.com/"
+  },
+  "web-f3de0a205085ed8b6bb0": {
+    "readership": "Asian and international capital markets",
+    "language": "English",
+    "coverage_url": "https://stories.theasset.com/about-us"
+  },
+  "web-d618165781d2b2a4fd44": {
+    "readership": "Climate finance research",
+    "language": "English",
+    "coverage_url": "https://www.climatepolicyinitiative.org/about-cpi/offices/"
+  },
+  "web-22d0e7c6d1342a479126": {
+    "readership": "Banking and financial services",
+    "language": "English",
+    "coverage_url": "https://www.globalbankingandfinance.com/editorial-code-of-ethics/?utm_source=openai"
+  }
+},
   'web-34517b6897d0567d1c65':{readership:'Sub-Saharan African entrepreneurs, SMEs, founders, investors and ecosystem operators.',coverage_url:'https://dailyentrepreneur.co.za/contact/'},
   'web-4fe1ea184afb54885d7c':{readership:'Pipeline and gas transport professionals; midstream and distribution infrastructure.',coverage_url:'https://www.pgjonline.com/pages/about-pipeline-gas-journal'},
   'web-bf1b645045279be22a45':{readership:'US solar contractors, installers, EPCs and developers; explicitly US market focused.',coverage_url:'https://www.solarpowerworldonline.com/contact-us/'},
@@ -169,8 +261,15 @@ function verifiedDirectoryEntry(record){
   'web-678ac37567d5b50cd3ae':{readership:'International mining professionals, from executives to equipment operators. The publisher is an institute of mining, metallurgy and petroleum; the magazine identifies its readership as mining professionals.',coverage_url:'https://magazine.cim.org/en/about-the-magazine/'},
   'web-067e3c1d6114b1670444':{readership:'Mining industry professionals and investors; published direct coverage of Chilean mining permits.',coverage_url:'https://www.northernminer.com/news/chile-targets-faster-permits-to-unlock-100b-pipeline/1003890176/'}
  };
+ function inferLanguage(text=''){
+  if(/consultas editoriales|redacción|envío de comunicados|contáctenos/i.test(text))return 'Spanish';
+  if(/redação|fale conosco|envie sua|imprensa brasileira/i.test(text))return 'Portuguese';
+  if(/editor|contact us|press release|submissions|enquiries|write to/i.test(text))return 'English';
+  return '';
+ }
  export function editorialPublisherProfile(id,r){
-  return {...r,...observedPublisherCoverage[id]};
+  const {relationship,angle,fit,readership,language,directory_readership,story_match,discovery_status,editorial_fit_verified,...identity}=r;
+  return {...identity,readership:r.publisher_profile?.readership??'',language:r.publisher_profile?.language||inferLanguage(r.contact?.published_excerpt??r.contact?.source_context),...observedPublisherCoverage[id]};
  }
  export function compactOutlet(id,r){
   r=editorialPublisherProfile(id,r);
@@ -178,16 +277,16 @@ function verifiedDirectoryEntry(record){
   return {id,name:short(r.name,120),website:short(r.website,180),type:short(r.publication_type,64),
     editorial_contact_role:short(r.contact?.role,160),
     readership:short(r.readership,200),language:short(r.language,32),
-    prior_generated_fit_not_evidence:short(r.relationship?.reason??r.relationship,300),coverage_url:short(r.coverage_url,350),contact_source_context:short(r.contact?.source_context,350)};
+    coverage_url:short(r.coverage_url,350),contact_source_context:short(r.contact?.source_context,350)};
 }
 function shortlist(rows,record){
   const location=words(record.location);
   const topics=words([record.theme,record.causal_chain?.industries,record.causal_chain?.bottleneck_or_scarcity]);
   return rows.map(({outlet_id:id,record:r})=>{
     const outlet=compactOutlet(id,r);
-    const coverage=words([outlet.name,outlet.website,outlet.readership,outlet.prior_generated_fit_not_evidence]);
-    const score=6*overlap(location,coverage)+3*overlap(topics,coverage)+
-      Math.min(2,overlap(topics,words(r.relationship?.industries)));
+    // Prior topic tags are retrieval hints only and never leave the directory search.
+    const coverage=words([outlet.name,outlet.website,outlet.readership]);
+    const score=6*overlap(location,coverage)+3*overlap(topics,coverage)+Math.min(2,overlap(topics,words([r.category,r.relationship?.industries])));
     return {outlet,score};
   }).filter(entry=>entry.score>0).sort((a,b)=>b.score-a.score).slice(0,12).map(entry=>entry.outlet);
 }
@@ -247,8 +346,9 @@ export async function createOutletMatcher({pool,ask,read=readSource}){
   }
   function destination(row,m,f){
     row=editorialPublisherProfile(row.id,row);
-    return {...row,record_id:f.record_id,directory_readership:row.readership,readership:row.readership||short(m.readership,350),fit:short(m.fit,350),
-      language:row.language??short(m.language,32),angle:short(m.angle,500)};
+    const publisher_profile={name:row.name,website:row.website,readership:row.readership||'',language:row.language||inferLanguage(row.contact?.published_excerpt??row.contact?.source_context),coverage_url:row.coverage_url};
+    return {...row,...publisher_profile,publisher_profile,record_id:f.record_id,directory_readership:publisher_profile.readership,
+      story_match:{record_id:f.record_id,fit:short(m.fit,350),angle:short(m.angle,500)}};
   }
   return async function matchOutlet(f,{claimed,researchOnly=false}){
     directory??=await loadDirectory();
@@ -316,8 +416,8 @@ reason,matches:[{name,website,coverage_url,contact_url,email,editorial_contact_r
         /editor|newsroom|pitch|submission|reporter|rédaction|редакц|редактор/i.test(page.slice(Math.max(0,entry.index-140),entry.index+140)));
       if(!found)continue;
       const row={id:'web-'+fingerprint([website.origin.replace('://www.','://'),address]).slice(0,20),
-        name:short(m.name,120),website:website.href,readership:short(m.readership,350),language:short(m.language,32),
-        relationship:{reason:short(m.fit,350)},destination_class:'EDITORIAL_PUBLICATION',publication_verified:true,
+        name:short(m.name,120),website:website.href,
+        destination_class:'EDITORIAL_PUBLICATION',publication_verified:true,
         contact_verified:true,editorial_fit_verified:true,publication_type:'editorial',active:true,
         coverage_url:coverage.href,contact:{email:m.email,eligible:true,source_url:contact.href,page_sha256:fingerprint(page),role:typeof m.editorial_contact_role==='string'&&page.slice(Math.max(0,found.index-140),found.index+140).toLowerCase().includes(m.editorial_contact_role.toLowerCase())?short(m.editorial_contact_role,120):'',source_context:page.slice(Math.max(0,found.index-110),found.index+110)}};
       if(!await allowed(row))continue;
