@@ -1,6 +1,7 @@
 // Pricing checked 26 November 2026 against the OpenAI GPT-4.1 mini and web search pricing pages.
 // The upper bound charges input at full rate, tool blocks independently, and all output tokens.
-export function modelCostUsd(inputTokens,outputTokens,searchCalls){
+export function modelCostUsd(inputTokens,outputTokens,searchCalls,model='gpt-4.1-mini'){
+  if(model==='gpt-6-luna')return inputTokens*0.1/1e6+outputTokens*0.5/1e6+0.01*searchCalls;
   return (inputTokens+8000*searchCalls)*0.4/1e6 +outputTokens*1.6/1e6 +0.01*searchCalls;
 }
 let currency;
@@ -25,10 +26,10 @@ export function spending(adapter,{exchange=usdPerAud,now=()=>new Date()}={}){
     throw Error('BUDGET_CONCURRENT_UPDATE');
   }
   return {
-    async reserve(campaignId,requestKey,input,searchCalls,kind,scanDate,outputLimit=4000){
+    async reserve(campaignId,requestKey,input,searchCalls,kind,scanDate,outputLimit=4000,model='gpt-4.1-mini'){
       const date=now(),month=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit'}).format(date);
       const rate=await exchange();
-      const bound=modelCostUsd(Buffer.byteLength(input,'utf8')+4096,outputLimit,searchCalls)/rate;
+      const bound=modelCostUsd(Buffer.byteLength(input,'utf8')+4096,outputLimit,searchCalls,model)/rate;
       const key='clean-marketing-spend', id=campaignId+':'+requestKey;
       await change(key,ledger=>{
         if(ledger.reservations[id]&&ledger.reservations[id].status!=='REJECTED')throw Error('COST_ALREADY_RESERVED');
@@ -51,7 +52,7 @@ export function spending(adapter,{exchange=usdPerAud,now=()=>new Date()}={}){
         }
         ledger.reservations[id]={month,build_verification:build,campaign_id:campaignId,status:'RESERVED',amount_aud:bound,usd_per_aud:rate,at:date.toISOString()};
       });
-      return {key,id,rate};
+      return {key,id,rate,model};
     },
     async rejected(campaignId,requestKey){
       await change('clean-marketing-spend',ledger=>{
@@ -59,11 +60,11 @@ export function spending(adapter,{exchange=usdPerAud,now=()=>new Date()}={}){
         if(row?.status==='RESERVED'){row.status='REJECTED';row.amount_aud=0;}
       });
     },
-    async settle({key,id,rate},usage,searchCalls){
+    async settle({key,id,rate,model},usage,searchCalls){
       if(!Number.isSafeInteger(usage?.input_tokens)||!Number.isSafeInteger(usage?.output_tokens))return;
       await change(key,ledger=>{
         const row=ledger.reservations[id];
-        row.status='USAGE_RECORDED';row.amount_aud=modelCostUsd(usage.input_tokens,usage.output_tokens,searchCalls)/rate;
+        row.status='USAGE_RECORDED';row.amount_aud=modelCostUsd(usage.input_tokens,usage.output_tokens,searchCalls,model)/rate;
       });
     }
   };
