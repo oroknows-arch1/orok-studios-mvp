@@ -1,4 +1,5 @@
 import {recover21} from './dec21-recovery.mjs';
+import {recover22} from './dec22-recovery.mjs';
 import pg from 'pg';
 import {campaignCorrespondence,startCorrespondence,withPublisherHistory} from './correspondence.mjs';
 import {createHash,timingSafeEqual} from 'node:crypto';
@@ -156,6 +157,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       await retainEditorialLearning(adapter).catch(error=>console.warn('LEARNING_REFRESH',code(error)));
       void recover21({pool,workspace,access,integration,origin,ask:askFor('v3-67d987db8c18cf524b519337f851df34')})
         .catch(error=>console.error('DEC21_RECOVERY',code(error)));
+      void recover22({workspace,access,integration,origin}).catch(error=>console.error('DEC22_RECOVERY',code(error)));
     }
     if(!provided)await retainObservedProductionFailures(adapter).catch(error=>console.warn('MARKETING_LEARNING_FAILURE_HISTORY_PENDING',code(error)));
     if(!provided){
