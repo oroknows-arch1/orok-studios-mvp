@@ -5,7 +5,7 @@ import {campaignAsk,editorialPublisherProfile} from './reliability-provider.mjs'
 import {reviewProposals,proposalCore} from './reliability-review.mjs';
 import {enrichEditorialInput} from './reliability-candidate.mjs';
 import {editorialSourceReader,readSource} from './reliability-source.mjs';
-export const probeKey='testing-room:editorial-reliability-20261222-v5';
+export const probeKey='testing-room:editorial-reliability-20261222-v6';
 const cases=[
  ['v3-2a51316985e44d207504a381508185ac','web-13d05e6302aa9746dc21'],
  ['v3-a9f3c7708e0476a4f0d7dcbe746d1470','web-9532986bdfe06dcb3fc1'],
@@ -26,7 +26,7 @@ export async function runReliabilityProbe({adapter,workspace,openai,formatEmail}
   destinations.push({...dest,publisher_profile:{readership:profile.readership,language:profile.language,coverage_url:profile.coverage_url,coverage_evidence:profile.coverage_evidence},readership:profile.readership,language:profile.language,story_match:undefined,angle:undefined,fit:undefined});
  }
  const scan={snapshot_date:'2026-12-22',source_key:probeKey};
- const initial={id:probeKey,phase:'PUBLICATION_REVIEW',scan,preparation_input:{document:{records:sources}},destinations,assets:{},decisions:{},deliveries:{},events:[],probe:{status:'RUNNING',cases,started_at:new Date().toISOString(),candidate:'0ff1f08b21fb9850633b7b6616656812d4953130',trace:[],skipped:[],errors:[]}};
+ const initial={id:probeKey,phase:'PUBLICATION_REVIEW',scan,preparation_input:{document:{records:sources}},destinations,assets:{},decisions:{},deliveries:{},events:[],probe:{status:'RUNNING',cases,started_at:new Date().toISOString(),candidate:'6c344502a810435fe874df8d3267a8e5c687148a',trace:[],skipped:[],errors:[]}};
  if(!await adapter.compareAndSwap(probeKey,null,initial))return;
  const raw=campaignAsk({adapter,workspace,openai,campaignId:probeKey}),reader=editorialSourceReader(readSource);
  const catalog=(await adapter.read('editorial-intelligence-library'))?.value?.lessons??[];
