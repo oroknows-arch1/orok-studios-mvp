@@ -33,8 +33,8 @@ test('production writer receives one unambiguous four-rule instruction and struc
  const catalog=[{id:'sample-lesson',stages:['writing'],subjects:['renewable'],guidance:'Clarify source finance scope.'}];
  await draftPitch(scannerFormation(record),{name:'Trade journal'},async(kind,instructions,data)=>{
   const enriched=enrichEditorialInput(kind,instructions,data,catalog);
-  assert.match(enriched.instructions,/Preserve source qualifiers and status/); assert.match(enriched.instructions,/Use source_evidence for facts/);
-  assert.match(enriched.instructions,/reporting beyond the issuer announcement/); assert.match(enriched.instructions,/professional offer in the publication language/);
+  assert.match(enriched.instructions,/Preserve who did what, the exact named parties, quantity qualifiers and stage/); assert.match(enriched.instructions,/Use source_evidence for facts/);
+  assert.match(enriched.instructions,/reporting beyond the issuer announcement/); assert.match(enriched.instructions,/direct natural offer to a real editor.*in the publication language/);
   assert.doesNotMatch(enriched.instructions,/Assess the actual proposal text/); // writer receives a writing task, not the reviewer's task
   assert.doesNotMatch(enriched.instructions,/Return JSON \{subject,body\}|optional craft guidance|Preserve material unknowns and contradictions/);
   const schema=pitchFormat(enriched.data);assert.deepEqual(schema.schema.required,['skip','subject','body','lesson_applications']);
