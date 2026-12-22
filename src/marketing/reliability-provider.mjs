@@ -3,7 +3,7 @@ import {ruleIds,routeReason} from './reliability-candidate.mjs';
 import {fingerprint} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
 import {editorialBrief} from '../../vendor/emradar-v3-authoritative/clean/research.js';
 import {readSource} from './reliability-source.mjs';
-import {spending} from './budget.mjs';
+import {spending} from './reliability-budget.mjs';
 import recipient from '../emradar-v3-recipient.cjs';
 import {mismatchedRoutes} from './nov30-recovery.mjs';
 
@@ -72,7 +72,9 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
     // Only the two owner-authorized historical replay campaigns receive a bounded extra review allowance. Financial caps remain unchanged.
     if((campaignId==='v3-2a51316985e44d207504a381508185ac'&&reviewReplayLimit===37)||(campaignId==='v3-a9f3c7708e0476a4f0d7dcbe746d1470'&&reviewReplayLimit===38))limits['proposal-verification']=reviewReplayLimit;
     if(['v3-2a51316985e44d207504a381508185ac','v3-a9f3c7708e0476a4f0d7dcbe746d1470'].includes(campaignId)&&[53,55,58].includes(reviewReplayLimit)){limits['proposal-verification']=reviewReplayLimit;limits.pitch=reviewReplayLimit===58?39:37;}
-    const outputLimit=kind==='acceptance-sample'?1200:kind==='proposal-verification'?(data.kind==='X'?3600:2600):4000;
+    const publisherReasoning=(kind==='pitch'&&data.required_editorial_rules?.length>0)||(kind==='proposal-verification'&&data.kind==='EMAIL');
+    const model=publisherReasoning?'gpt-6-luna':'gpt-4.1-mini';
+    const outputLimit=publisherReasoning?6000:kind==='acceptance-sample'?1200:kind==='proposal-verification'?(data.kind==='X'?3600:2600):4000;
     const search=kind==='outlet-research';
     const matching=search||kind==='outlet-assessment';
     if(!Object.hasOwn(limits,kind)) throw Error('UNKNOWN_RESEARCH_OPERATION');
@@ -81,7 +83,7 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
     // A missing mailbox history and an empty one convey the same information.
     const keyData=kind==='proposal-verification'&&Array.isArray(data.correspondence)&&!data.correspondence.length
       ?{...data,correspondence:undefined}:data;
-    const requestKey=fingerprint([kind,instructions,keyData]);
+    const requestKey=fingerprint(publisherReasoning?[kind,model,instructions,keyData]:[kind,instructions,keyData]);
     const current=(await adapter.read(campaignId))?.value;
     const old=current?.research_calls?.[requestKey];
     if(old?.status==='COMPLETE') return old.result;
@@ -96,19 +98,19 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
       const channel=kind==='x-editorial'||data.kind==='X'||data.draft?.kind==='X'?'X':'EMAIL';
       const selected=Array.isArray(data)?data.flatMap(r=>Object.values(r.editorial_lessons??{}).flat()):data.editorial_lessons??[];
       const learningIds=[...new Set([...(data.required_editorial_rules??[]),...(data.retained_editorial_lessons??[]),...selected].map(l=>l.id))];
-      calls[requestKey]={kind,channel,status:'RESERVED',wire_version:'json-input-v2',at:new Date().toISOString(),
+      calls[requestKey]={kind,channel,model,status:'RESERVED',wire_version:'json-input-v2',at:new Date().toISOString(),
         ...(learningIds.length?{learning_plan:{retrieved_ids:learningIds,stage:matching?'intelligence':kind==='proposal-verification'?'editorial':'writing'}}:{}),
         ...(old?{prior_attempts:[...(old.prior_attempts??[]),{status:old.status,reason:old.reason,at:old.at}]}:{})};
     });
     let reservation;
     try {
-      reservation=await budget.reserve(campaignId,requestKey,instructions+JSON.stringify(data),Number(search),kind,current?.scan?.snapshot_date,outputLimit);
+      reservation=await budget.reserve(campaignId,requestKey,instructions+JSON.stringify(data),Number(search),kind,current?.scan?.snapshot_date,outputLimit,model);
     } catch(error){
       await workspace.mutate(campaignId,s=>{delete s.research_calls[requestKey];});
       throw error;
     }
     try {
-      const response=await openai.responses.create({model:'gpt-4.1-mini',instructions,input:'Return a JSON object.\n'+JSON.stringify(data),
+      const response=await openai.responses.create({model,...(publisherReasoning?{reasoning:{effort:'medium'}}:{}),instructions,input:'Return a JSON object.\n'+JSON.stringify(data),
         ...(search?{tools:[{type:'web_search'}],tool_choice:{type:'web_search'},max_tool_calls:1,
           include:['web_search_call.action.sources']}:{text:{format:kind==='proposal-verification'?verificationFormat(data):kind==='pitch'&&data.required_editorial_rules?.length?pitchFormat(data):{type:'json_object'}}}),
         max_output_tokens:outputLimit,store:false},{maxRetries:0,timeout:90000});
