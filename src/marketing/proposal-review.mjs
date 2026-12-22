@@ -101,11 +101,11 @@ export function emailJudgementIssues(copy,claims,language){
   [/\b(?:underpin\w*|back\w*|secur\w*)\b[^.!?]{0,65}carbon[- ]credit (?:revenues?|rights)/i,'Carbon targets alone do not evidence security for debt.']
  ]){const match=copyText.match(pattern);if(match&&!pattern.test(support))issues.push({rule_id:'learn-source-precision',field:copy.subject.includes(match[0])?'subject':'body',before:match[0],reason});}
  for(const field of ['subject','body'])for(const q of quantitativeMentions(copy[field])){
-  if(!claims.some(c=>textHasQuantity(c.claim,q)&&textHasQuantity(c.quote,q)))issues.push({rule_id:'learn-source-precision',field,before:q.raw,reason:'Final numerical premise omitted from the supported claim inventory or its exact evidence: '+q.raw});
+  if(!claims.some(c=>textHasQuantity(c.quote,q)))issues.push({rule_id:'learn-source-precision',field,before:q.raw,reason:'Final numerical premise omitted from the supported claim inventory or its exact evidence: '+q.raw});
   else {
    // The amount and its limit are a single factual premise. Do not let a bare number in
    // a subject line pass simply because the body or a claim preserves the source qualifier.
-   const matched=claims.flatMap(c=>textHasQuantity(c.claim,q)?quantitativeMentions(c.quote).filter(v=>v.category===q.category&&(!v.currency||!q.currency||v.currency===q.currency)&&Math.abs(v.value-q.value)<=Math.max(0.000001,Math.abs(q.value)*1e-9)):[]);
+   const matched=claims.flatMap(c=>quantitativeMentions(c.quote).filter(v=>v.category===q.category&&(!v.currency||!q.currency||v.currency===q.currency)&&Math.abs(v.value-q.value)<=Math.max(0.000001,Math.abs(q.value)*1e-9)));
    const bounds=[...new Set(matched.map(v=>v.qualifier).filter(v=>['MAX','MIN','MORE','APPROX','NEAR'].includes(v)))];
    if(bounds.length===1&&q.qualifier!==bounds[0])issues.push({rule_id:'learn-source-precision',field,before:q.raw,reason:'The supporting evidence qualifies this quantity as '+bounds[0]+'; the exact subject/body must preserve that source scope rather than present a bare or different number: '+q.raw});
   }
