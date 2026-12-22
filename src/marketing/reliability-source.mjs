@@ -61,6 +61,24 @@ export async function readSource(raw,{samePublisher=false}={}) {
 // No Scanner mutation, new search or extra model call; unavailable pages leave their retained summaries intact.
 export function editorialSourceReader(read=readSource){
  const verifiedHistoricalEvidence={
+ "vietnam-reach1-transmission": {
+  "source": "World Bank",
+  "url": "https://www.worldbank.org/en/news/press-release/2026/12/18/world-bank-supports-viet-nam-in-advancing-sustainable-growth-and-job-creation",
+  "passages": [
+   "On 18 December 2026 the World Bank approved a US$183.5 million loan for REACH1. The project will finance a planned 330 km, 500 kV double-circuit transmission line from Dak Lak to Tay Ninh. The line is expected to add 2,500 MW of transmission capacity and enable nearly 2,000 MW of privately developed wind and solar capacity to connect.",
+   "The total project cost is US$441.4 million. Government of Canada cofinancing is US$48.7 million and National Power Transmission Corporation will mobilise US$209.2 million in commercial financing. The World Bank says the project could unlock US$1.77 billion in private investment."
+  ]
+ },
+ "egypt-energy-valley-solar-storage": {
+  "source": "African Development Bank Group",
+  "url": "https://www.afdb.org/en/news-and-events/press-releases/egypt-african-development-bank-approves-us100-99457",
+  "passages": [
+   "AfDB's 16 December 2026 announcement describes approval of up to US$100 million in financing for the Energy Valley project, estimated total cost US$1.65 billion. Its package comprises a US$80 million senior loan and US$20 million in concessional financing.",
+   "The main solar-plus-storage site at Minya is designed to provide at least 100 MW of firm round-the-clock clean capacity to support a nearby green industrial zone. Standalone battery facilities at Abu Qir and Nagaa Hammadi are designed for peak demand, grid services and resilience.",
+   "Egyptian Electricity Transmission Company will buy the generated electricity under a 25-year take-or-pay power purchase agreement backed by a sovereign guarantee. Total project design is 1.7 GW solar and 3,935 MWh of battery storage across the sites."
+  ]
+ },
+
  "uruguay-hif-paysandu-efuels-2026": {
   "source": "Presidencia Uruguay",
   "url": "https://www.gub.uy/presidencia/comunicacion/noticias/uruguay-avanza-inversion-estrategica-para-desarrollo-del-interior-generacion",
