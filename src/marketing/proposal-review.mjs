@@ -192,7 +192,7 @@ export async function reviewProposals({state,workspace,ask,correspondence,invite
         kind:asset.kind,x_media_only:asset.x_media_only,subject:asset.subject,body:asset.kind==='EMAIL'?proposalCore(asset.body):asset.body,visual:asset.visual_brief,
         evidence,...(asset.kind==='EMAIL'?{publisher:outlet?.name,readership:outlet?.readership,correspondence:mail.filter(m=>m.id===id),
         publisher_profile:{name:outlet?.name,website:outlet?.website,publication_type:outlet?.publication_type,editorial_role:outlet?.contact?.role,
-          coverage_url:outlet?.coverage_url,readership:outlet?.readership,language:outlet?.language},
+          coverage_url:outlet?.coverage_url,coverage_evidence:outlet?.coverage_evidence,readership:outlet?.readership,language:outlet?.language},
         records:(state.preparation_input?.document?.records??[]).filter(r=>asset.formation_ids?.includes(r.id)).map(r=>({id:r.id,theme:r.theme,location:r.location,status:r.status,context:'Only evidence passages support factual assertions.'}))
         }:{})};
       if(asset.kind==='EMAIL')Object.assign(input,localCopy=routineCopy(input,evidence));
