@@ -3,6 +3,7 @@ import {recover22} from './dec22-recovery.mjs';
 import {runReliabilityProbe} from './reliability-probe.mjs';
 import pg from 'pg';
 import {campaignCorrespondence,startCorrespondence,withPublisherHistory} from './correspondence.mjs';
+import {articleServiceStatus,forwardArticleHandoff,makeArticleHandoff,processArticleReplies} from './article-handoff.mjs';
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {PostgresAdapter} from '../../vendor/emradar-v3-authoritative/clean/postgres.js';
 import {OwnerAccess} from '../../vendor/emradar-v3-authoritative/clean/access.js';
@@ -426,7 +427,12 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       }
       return result;
     };
-    const mail=startCorrespondence(pool,provided?{}:env);
+    const mail=startCorrespondence(pool,provided?{}:env,{after:async()=>{
+      if(!env.EMRADAR_ARTICLE_SERVICE_URL||!env.EMRADAR_ARTICLE_SERVICE_TOKEN)return;
+      try{const result=await processArticleReplies(pool,env);console.info('V3_ARTICLE_HANDOFF_RESULT',JSON.stringify(result));}
+      catch(error){console.warn('V3_ARTICLE_HANDOFF_PENDING',code(error));}
+    }});
+    if(!provided&&env.EMRADAR_ARTICLE_SERVICE_URL&&env.EMRADAR_ARTICLE_SERVICE_TOKEN)void articleServiceStatus(env).then(()=>{console.info('V3_ARTICLE_SERVICE_AUTHENTICATED');return mail.retrieve();}).catch(()=>console.warn('V3_ARTICLE_SERVICE_AUTH_FAILED'));
     let learningRun,replayActive=false;
     function reconcileLearning() {
       if(replayActive)return Promise.resolve();
@@ -473,6 +479,13 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       void loadLessonOptions().then(lessonOptions=>verifyXPreparationLearning({workspace,lessonOptions,graphic:renderXGraphic}))
         .catch(error=>console.error('MARKETING_X_LEARNING_PROOF_PENDING',code(error)));
     }
+    app.post('/emradar/v3/article-handoff',async(req,res)=>{
+      if(!isInternal(req))return res.status(403).json({reason:'V3_API_AUTH_REQUIRED'});
+      try{const {campaignId,proposalId,reply}=req.body??{};const state=(await adapter.read(campaignId))?.value;
+        const handoff=makeArticleHandoff(state,proposalId,{text:reply,received_at:new Date().toISOString()},{ownerSupplied:true});
+        return res.json(await forwardArticleHandoff(env,handoff));
+      }catch(error){return res.status(409).json({reason:code(error)});}
+    });
     app.post('/emradar/v3/correspondence/retrieve',async(req,res)=>{
       if(!isInternal(req))return res.status(403).json({reason:'V3_API_AUTH_REQUIRED'});
       const result=await mail.retrieve();

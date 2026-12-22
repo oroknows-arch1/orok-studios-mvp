@@ -129,13 +129,13 @@ export function nextCorrespondenceCheck(now=Date.now()) {
   const guess=target-(local-Math.floor(now/1000)*1000);
   return guess+target-sydneyTimeAsUTC(guess);
 }
-export function startCorrespondence(pool,env,{now=Date.now,schedule=setTimeout,cancel=clearTimeout,run=sync}={}) {
+export function startCorrespondence(pool,env,{now=Date.now,schedule=setTimeout,cancel=clearTimeout,run=sync,after=async()=>{}}={}) {
   if(env.RENDER_SERVICE_ID!=='srv-d79k9os50q8c73fkeqig'||env.EDITORIAL_SMTP_USER!==sender||env.EDITORIAL_IMAP_HOST!=='imap.purelymail.com')
     return {retrieve:async()=>({status:'DISABLED',model_api_calls:0}),close:async()=>{}};
   let running,timer,closed=false;
   function retrieve() {
     if(closed)return Promise.resolve({status:'DISABLED',model_api_calls:0});
-    if(!running)running=run(pool,env).catch(()=>{
+    if(!running)running=run(pool,env).then(result=>{if(result.status==='COMPLETE')void Promise.resolve().then(after).catch(()=>console.warn('V3_ARTICLE_HANDOFF_PENDING'));return result;}).catch(()=>{
       console.warn('V3_EDITORIAL_MAIL_SYNC_INCOMPLETE');
       return {status:'INCOMPLETE',model_api_calls:0};
     }).finally(()=>{running=null;});
