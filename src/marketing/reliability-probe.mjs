@@ -1,11 +1,11 @@
 // Isolated live test of actual writing and existing editorial review, no production campaign mutation.
 import {scannerFormation,draftPitch} from '../../vendor/emradar-v3-authoritative/clean/research.js';
 import {fingerprint} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
-import {campaignAsk,editorialPublisherProfile} from './provider.mjs';
-import {reviewProposals,proposalCore} from './proposal-review.mjs';
+import {campaignAsk,editorialPublisherProfile} from './reliability-provider.mjs';
+import {reviewProposals,proposalCore} from './reliability-review.mjs';
 import {enrichEditorialInput} from './reliability-candidate.mjs';
 import {editorialSourceReader,readSource} from './reliability-source.mjs';
-export const probeKey='testing-room:editorial-reliability-20261222-v2';
+export const probeKey='testing-room:editorial-reliability-20261222-v3';
 const cases=[
  ['v3-2a51316985e44d207504a381508185ac','web-13d05e6302aa9746dc21'],
  ['v3-a9f3c7708e0476a4f0d7dcbe746d1470','web-9532986bdfe06dcb3fc1'],
@@ -23,10 +23,10 @@ export async function runReliabilityProbe({adapter,workspace,openai,formatEmail}
   if(!dest?.contact_verified||!dest?.publication_verified||!record)throw Error('TEST_SOURCE_MISSING');
   const profile=editorialPublisherProfile(id,dest);
   sources.push(record);
-  destinations.push({...dest,readership:profile.readership,language:profile.language,story_match:undefined,angle:undefined,fit:undefined});
+  destinations.push({...dest,publisher_profile:{readership:profile.readership,language:profile.language,coverage_url:profile.coverage_url,coverage_evidence:profile.coverage_evidence},readership:profile.readership,language:profile.language,story_match:undefined,angle:undefined,fit:undefined});
  }
  const scan={snapshot_date:'2026-12-22',source_key:probeKey};
- const initial={id:probeKey,phase:'PUBLICATION_REVIEW',scan,preparation_input:{document:{records:sources}},destinations,assets:{},decisions:{},deliveries:{},events:[],probe:{status:'RUNNING',cases,started_at:new Date().toISOString(),candidate:'c7d16f49d58666cd605c199a11a02b94ad811e6b',trace:[],skipped:[],errors:[]}};
+ const initial={id:probeKey,phase:'PUBLICATION_REVIEW',scan,preparation_input:{document:{records:sources}},destinations,assets:{},decisions:{},deliveries:{},events:[],probe:{status:'RUNNING',cases,started_at:new Date().toISOString(),candidate:'93b7aaffdceb1bb89fa587468e9664f908176c2d',trace:[],skipped:[],errors:[]}};
  if(!await adapter.compareAndSwap(probeKey,null,initial))return;
  const raw=campaignAsk({adapter,workspace,openai,campaignId:probeKey}),reader=editorialSourceReader(readSource);
  const catalog=(await adapter.read('editorial-intelligence-library'))?.value?.lessons??[];
@@ -34,6 +34,8 @@ export async function runReliabilityProbe({adapter,workspace,openai,formatEmail}
   if(kind==='pitch'){
    const rec=sources.find(r=>r.id===data.record?.id);
    if(rec)data={...data,source_evidence:await reader(rec)};
+   const dest=destinations.find(d=>d.record_id===data.record?.id&&d.name===data.outlet?.name);
+   if(dest){const profile=editorialPublisherProfile(dest.id,dest);data={...data,outlet:{name:profile.name,readership:profile.readership,language:profile.language,coverage_url:profile.coverage_url,coverage_evidence:profile.coverage_evidence}};}
   }
   ({instructions,data}=enrichEditorialInput(kind,instructions,data,catalog));
   // Save exactly what the actual model receives, as an isolated test artifact.
