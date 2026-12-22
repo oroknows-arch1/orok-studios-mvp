@@ -61,27 +61,7 @@ export async function processArticleReplies(pool,env,{forward=forwardArticleHand
   SELECT c.campaign_id,d.key AS proposal_id,d.value->'receipt' AS receipt,
     lower(c.payload::jsonb->'assets'->d.key->'asset'->>'to') AS peer
   FROM public.v3_campaign_state c CROSS JOIN LATERAL jsonb_each(COALESCE(c.payload::jsonb->'deliveries','{}'::jsonb)) d
-  WHERE c.campaign_id ~ '^v3-[a-f0-9]{32}`);
-  const results=[];
-  for(const row of rows){
-   if(!requestedKind(row.body))continue;
-   let payload;
-   try{payload=makeArticleHandoff(row.payload,row.proposal_id,{text:row.body,received_at:row.sent_at,from:row.peer,message_id:row.message_id,refs:row.refs,sent_item:row.sent_item});}
-   catch{continue;}
-   await db.query("INSERT INTO public.v3_article_handoff(handoff_id,campaign_id,proposal_id,mail_id,status) VALUES($1,$2,$3,$4,'PENDING') ON CONFLICT DO NOTHING",[payload.handoff_id,row.campaign_id,row.proposal_id,row.id]);
-   try{
-    const result=await forward(env,payload);
-    await db.query("UPDATE public.v3_article_handoff SET status=$2,article_id=$3,updated_at=now() WHERE handoff_id=$1",[payload.handoff_id,result.status,result.article_id]);
-    results.push({handoff_id:payload.handoff_id,...result});
-   }catch{
-    await db.query("UPDATE public.v3_article_handoff SET status='RETRY_REQUIRED',updated_at=now() WHERE handoff_id=$1",[payload.handoff_id]);
-    results.push({handoff_id:payload.handoff_id,status:'RETRY_REQUIRED'});
-   }
-  }
-  return {status:'COMPLETE',results};
- }finally{try{await db.query("SELECT pg_advisory_unlock(hashtext('v3_article_handoff'))");}finally{db.release();}}
-}
- AND d.value->>'status'='ACCEPTED'
+  WHERE c.campaign_id ~ '^v3-[a-f0-9]{32}$' AND d.value->>'status'='ACCEPTED'
 ), matched AS (
   SELECT DISTINCT ON (m.id,r.campaign_id,r.proposal_id) m.id,m.message_id,m.peer,m.body,m.refs,m.sent_at,r.campaign_id,r.proposal_id,
    CASE WHEN m.sent_id IS NOT NULL AND m.source_uid::text=r.receipt->'sent_folder'->>'uid' AND m.uid_validity=r.receipt->'sent_folder'->>'uid_validity' AND m.source_folder=r.receipt->'sent_folder'->>'folder'
