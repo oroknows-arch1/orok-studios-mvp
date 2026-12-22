@@ -160,6 +160,33 @@ function verifiedDirectoryEntry(record){
  // Legacy directory relationships are generated descriptions, not proof of remit.
  const observedPublisherCoverage={
   ...{
+  "web-13d05e6302aa9746dc21": {
+    "readership": "Global clean-energy, renewable-energy and industrial-decarbonisation research readers.",
+    "language": "English",
+    "coverage_url": "https://www.greenfueljournal.com/editorial-standards"
+  },
+  "web-9532986bdfe06dcb3fc1": {
+    "readership": "Malaysian business readers; published direct coverage of Micron and Sembcorp power investment in Singapore.",
+    "language": "English",
+    "coverage_url": "https://www.thestar.com.my/business/business-news/2023/08/11/micron-to-install-36000-solar-panels-at-singapore-facility"
+  },
+  "web-4bf259895d687767fdfb": {
+    "readership": "International business and UAE business readers, including food-security and rice-processing economics.",
+    "language": "English",
+    "coverage_url": "https://www.thenationalnews.com/business/abu-dhabis-al-dahra-to-boost-food-security-with-dh140-million-rice-plant-in-kizad-1.201197"
+  },
+  "web-14c466ae38a7286ea7d5": {
+    "readership": "Electric utility professionals involved in transmission and distribution planning, design, construction and operations.",
+    "language": "English",
+    "coverage_url": "https://www.tdworld.com/about-us"
+  },
+  "web-fa58a91d82bad969d2a8": {
+    "readership": "Egyptian energy industry professionals and investors; directly covered Energy Valley solar and storage.",
+    "language": "English",
+    "coverage_url": "https://egyptoil-gas.com/news/egypt-seals-1-8bn-solar-power-battery-storage-projects-with-scatec-sungrow/"
+  }
+},
+  ...{
   "web-1b78d40b9e4c4d277398": {
     "readership": "African banking and public finance",
     "language": "English",
@@ -269,7 +296,7 @@ function verifiedDirectoryEntry(record){
  }
  export function editorialPublisherProfile(id,r){
   const {relationship,angle,fit,readership,language,directory_readership,story_match,discovery_status,editorial_fit_verified,...identity}=r;
-  return {...identity,readership:r.publisher_profile?.readership??'',language:r.publisher_profile?.language||inferLanguage(r.contact?.published_excerpt??r.contact?.source_context),...observedPublisherCoverage[id]};
+  return {...identity,readership:r.publisher_profile?.readership??'',language:r.publisher_profile?.language||inferLanguage(r.contact?.published_excerpt??r.contact?.source_context),coverage_url:r.publisher_profile?.coverage_url??r.coverage_url,coverage_evidence:r.publisher_profile?.coverage_evidence,...observedPublisherCoverage[id]};
  }
  export function compactOutlet(id,r){
   r=editorialPublisherProfile(id,r);
@@ -344,9 +371,9 @@ export async function createOutletMatcher({pool,ask,read=readSource}){
       (outlet_id=$2 OR lower(record->'contact'->>'email')=lower($1)) AND ${optedOut} LIMIT 1`,[row.contact.email,row.id]);
     return !rows.length;
   }
-  function destination(row,m,f){
+  function destination(row,m,f,coverageEvidence){
     row=editorialPublisherProfile(row.id,row);
-    const publisher_profile={name:row.name,website:row.website,readership:row.readership||'',language:row.language||inferLanguage(row.contact?.published_excerpt??row.contact?.source_context),coverage_url:row.coverage_url};
+    const publisher_profile={name:row.name,website:row.website,readership:row.readership||'',language:row.language||inferLanguage(row.contact?.published_excerpt??row.contact?.source_context),coverage_url:row.coverage_url,...(coverageEvidence?.length?{coverage_evidence:coverageEvidence}:row.coverage_evidence?{coverage_evidence:row.coverage_evidence}:{})};
     return {...row,...publisher_profile,publisher_profile,record_id:f.record_id,directory_readership:publisher_profile.readership,
       story_match:{record_id:f.record_id,fit:short(m.fit,350),angle:short(m.angle,500)}};
   }
@@ -364,7 +391,7 @@ export async function createOutletMatcher({pool,ask,read=readSource}){
           if(!usable(m)||!outlets.some(o=>o.id===m.directory_id))continue;
           const saved=available.find(r=>r.outlet_id===m.directory_id);
           const row={...saved.record,id:saved.outlet_id};
-          if(await allowed(row))destinations.push(destination(row,m,f));
+          if(await allowed(row))destinations.push(destination(row,m,f,checked.find(o=>o.id===m.directory_id)?.actual_coverage));
         }
       }
       if(destinations.length)return assessment('MATCHED','VERIFIED_DIRECTORY_MATCH','directory',destinations);
@@ -405,10 +432,10 @@ reason,matches:[{name,website,coverage_url,contact_url,email,editorial_contact_r
       }catch{continue;}
       // An existing directory address must retain its original identity and eligibility.
       if(directory.known.some(({record:r})=>r.contact?.email?.toLowerCase()===address))continue;
-      let page;
+      let page,coveragePage;
       try{
         const pages=await Promise.all([read(contact.href,{samePublisher:true}),read(coverage.href,{samePublisher:true})]);
-        page=pages[0];
+        page=pages[0];coveragePage=pages[1];
         if(!pages[1]?.trim())continue;
       }catch{inaccessible=true;continue;}
       const emailPattern=/[a-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi;
@@ -419,7 +446,7 @@ reason,matches:[{name,website,coverage_url,contact_url,email,editorial_contact_r
         name:short(m.name,120),website:website.href,
         destination_class:'EDITORIAL_PUBLICATION',publication_verified:true,
         contact_verified:true,editorial_fit_verified:true,publication_type:'editorial',active:true,
-        coverage_url:coverage.href,contact:{email:m.email,eligible:true,source_url:contact.href,page_sha256:fingerprint(page),role:typeof m.editorial_contact_role==='string'&&page.slice(Math.max(0,found.index-140),found.index+140).toLowerCase().includes(m.editorial_contact_role.toLowerCase())?short(m.editorial_contact_role,120):'',source_context:page.slice(Math.max(0,found.index-110),found.index+110)}};
+        coverage_url:coverage.href,publisher_profile:{coverage_url:coverage.href,coverage_evidence:String(coveragePage).split(/\n+/).map(l=>l.trim()).filter(l=>l.length>=45&&l.length<=900).map(l=>({l,score:overlap(words([record.theme,record.location,record.source_evidence]),words(l))})).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>x.l)},contact:{email:m.email,eligible:true,source_url:contact.href,page_sha256:fingerprint(page),role:typeof m.editorial_contact_role==='string'&&page.slice(Math.max(0,found.index-140),found.index+140).toLowerCase().includes(m.editorial_contact_role.toLowerCase())?short(m.editorial_contact_role,120):'',source_context:page.slice(Math.max(0,found.index-110),found.index+110)}};
       if(!await allowed(row))continue;
       await pool.query('INSERT INTO v3_outlet_directory(outlet_id,record) VALUES($1,$2::jsonb) ON CONFLICT DO NOTHING',[row.id,JSON.stringify(row)]);
       if(await allowed(row))destinations.push(destination(row,m,f));
