@@ -72,7 +72,7 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
     // Only the two owner-authorized historical replay campaigns receive a bounded extra review allowance. Financial caps remain unchanged.
     if((campaignId==='v3-2a51316985e44d207504a381508185ac'&&reviewReplayLimit===37)||(campaignId==='v3-a9f3c7708e0476a4f0d7dcbe746d1470'&&reviewReplayLimit===38))limits['proposal-verification']=reviewReplayLimit;
     if(['v3-2a51316985e44d207504a381508185ac','v3-a9f3c7708e0476a4f0d7dcbe746d1470'].includes(campaignId)&&[53,55,58].includes(reviewReplayLimit)){limits['proposal-verification']=reviewReplayLimit;limits.pitch=reviewReplayLimit===58?39:37;}
-    const publisherReasoning=kind==='pitch'||(kind==='proposal-verification'&&data.kind==='EMAIL');
+    const publisherReasoning=(kind==='pitch'&&data.required_editorial_rules?.length>0)||(kind==='proposal-verification'&&data.kind==='EMAIL');
     const model=publisherReasoning?'gpt-6-luna':'gpt-4.1-mini';
     const outputLimit=publisherReasoning?6000:kind==='acceptance-sample'?1200:kind==='proposal-verification'?(data.kind==='X'?3600:2600):4000;
     const search=kind==='outlet-research';
