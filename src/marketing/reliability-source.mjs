@@ -162,14 +162,14 @@ export function editorialSourceReader(read=readSource){
   // Owner-authorised source recovery: verified issuer summaries supersede inaccurate or dead-link
   // Scanner summaries in editorial reasoning only. Signed Scanner data stays unchanged.
   const recoveredTruth=verifiedHistoricalEvidence[record.id];
-  if(recoveredTruth)return [{id:record.id+':verified-primary',url:recoveredTruth.url,source:recoveredTruth.source,date:record.evidence?.[0]?.date,status:record.status,passages:recoveredTruth.passages,independently_verified_summary:true,supersedes_retained_summary:true}];
+
   const key=JSON.stringify([record.id,record.evidence??[]]);
   if(cache.has(key))return cache.get(key);
   const job=(async()=>{
    const base=(record.evidence??[]).slice(0,10).map((e,i)=>({id:record.id+':'+i,url:e.url??e.source_url,source:e.publisher??e.source,date:e.source_date??e.date,status:record.status,
     original_source_passages:[...new Set([...(Array.isArray(e.original_source_passages)?e.original_source_passages:[]),e.verbatim_excerpt].map(norm).filter(Boolean))],passages:[...new Set([e.english_summary,e.fact,e.claim].map(norm).filter(Boolean))]})).filter(e=>(e.passages.length||e.original_source_passages.length)&&/^https:\/\//i.test(e.url));
    const stop=new Set(['with','from','that','this','will','year','project','million','billion','investment','financing','approved','reported','announced','government','development','december','november','2026','2027']);
-   const terms=new Set((String(record.theme??'')+' '+String(record.location??'')+' '+base.map(e=>e.passages.join(' ')).join(' ')).toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)?.filter(w=>!stop.has(w))??[]);
+   const terms=new Set((String(recoveredTruth?.passages?.join(' ')??'')+' '+String(record.theme??'')+' '+String(record.location??'')+' '+base.map(e=>e.passages.join(' ')).join(' ')).toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)?.filter(w=>!stop.has(w))??[]);
    const specific=e=>{try{return !/(?:\/news-search\/?$|\/noticias\/?$|\/home\/jp-test-components\/?$)/i.test(new URL(e.url).pathname);}catch{return false;}};
    // Already independently recovered original issuer releases from the owner-approved historical investigation.
    // They supplement the retained Scanner summary; they do not alter the signed record.
@@ -177,7 +177,8 @@ export function editorialSourceReader(read=readSource){
      'uruguay-hif-paysandu-efuels-2026':['HIF Global','https://hifglobal.com/media/news-description/2026/12/15/hif-global-signs-investment-agreement-with-uruguay-to-advance-e-fuels-development'],
      'chile-unified-sectoral-permits-2026':['Inter-American Development Bank','https://www.iadb.org/en/news/chile-boost-private-investment-200-million-financing-idb']
    }[record.id];
-   const original=recovered&&!base.some(e=>e.url===recovered[1])?{id:record.id+':original',url:recovered[1],source:recovered[0],date:base[0]?.date,status:record.status,passages:[]}:null;
+   const recoveredSource=recoveredTruth?[recoveredTruth.source,recoveredTruth.url]:recovered;
+   const original=recoveredSource?{id:record.id+':original',url:recoveredSource[1],source:recoveredSource[0],date:base[0]?.date,status:record.status,passages:[],original_source_passages:[]}:null;
    const chosen=[...(original?[original]:[]),...base.filter(specific),...base.filter(e=>!specific(e))].slice(0,2);
    for(const e of base)if(e.original_source_passages.length)e.passages=e.original_source_passages;
    await Promise.all(chosen.filter(e=>!e.original_source_passages?.length).map(async e=>{
@@ -189,7 +190,9 @@ export function editorialSourceReader(read=readSource){
      if(picked.length){e.original_source_passages=picked;e.passages=picked;}
     }catch{}
    }));
-   return original?.passages.length?[original,...base]:base;
+   if(original?.original_source_passages?.length)return [{...original,supersedes_retained_summary:true},...base.filter(e=>e.url!==original.url)];
+   if(recoveredTruth)return [{id:record.id+':verified-summary',url:recoveredTruth.url,source:recoveredTruth.source,date:base[0]?.date,status:record.status,passages:recoveredTruth.passages,original_source_passages:[],independently_verified_summary:true,supersedes_retained_summary:true},...base.filter(e=>e.url!==recoveredTruth.url)];
+   return base;
   })();
   cache.set(key,job);return job;
  };
