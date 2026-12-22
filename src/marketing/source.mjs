@@ -61,6 +61,16 @@ export async function readSource(raw,{samePublisher=false}={}) {
 // No Scanner mutation, new search or extra model call; unavailable pages leave their retained summaries intact.
 export function editorialSourceReader(read=readSource){
  const verifiedHistoricalEvidence={
+ "uruguay-hif-paysandu-efuels-2026": {
+  "source": "Presidencia Uruguay",
+  "url": "https://www.gub.uy/presidencia/comunicacion/noticias/uruguay-avanza-inversion-estrategica-para-desarrollo-del-interior-generacion",
+  "passages": [
+   "On 15 December 2026 Uruguay announced an agreement with HIF Uruguay for the Paysandú project. Phase 0 commits HIF to install a 250 MW wind park additional to those planned for the future industrial plant, with works able to start in 2027. UTE will purchase the wind electricity.",
+   "The agreement links UTE's energy commitments to effective industrial development, with guarantees and penalties if the plant is not operational within five years, and allows renegotiation if viability conditions change.",
+   "HIF will build renewable parks and new transmission infrastructure to be transferred to the public power company. The proposed industrial site is ANCAP property; environmental studies and approvals remain conditional. Public rail investment is conditional on the industrial final investment decision."
+  ]
+ },
+
  "singapore-sembcorp-micron-power-2026": {
   "source": "Sembcorp Industries",
   "url": "https://www.sembcorp.com/sg/news-and-insights/news/2026/sembcorp-strengthens-singapore-portfolio-with-new-power-investments-and-long-term-power-purchase-agreements/",
