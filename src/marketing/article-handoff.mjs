@@ -12,7 +12,9 @@ export function makeArticleHandoff(state,proposalId,reply,{ownerSupplied=false}=
  if(!asset||asset.kind!=='EMAIL'||delivery?.status!=='ACCEPTED'||!receipt?.accepted||!asset.body||!entry.fingerprint)throw Error('DISTRIBUTED_PROPOSAL_REQUIRED');
  const deliverable=requestedKind(reply?.text);
  if(!deliverable)throw Error('EXPLICIT_EDITORIAL_REQUEST_REQUIRED');
- if(!ownerSupplied&&(!reply.message_id||String(reply.from).toLowerCase()!==String(asset.to).toLowerCase()||!reply.refs?.includes(receipt.receipt_id)))throw Error('MATCHED_PUBLISHER_REPLY_REQUIRED');
+ const sent=reply?.sent_item,folder=receipt.sent_folder;
+ const sentMatch=sent?.direction==='OUT'&&sent.peer===String(asset.to).toLowerCase()&&folder?.status==='APPENDED'&&String(sent.source_uid)===String(folder.uid)&&String(sent.uid_validity)===String(folder.uid_validity)&&sent.source_folder===folder.folder&&reply.refs?.includes(sent.message_id);
+ if(!ownerSupplied&&(!reply.message_id||String(reply.from).toLowerCase()!==String(asset.to).toLowerCase()||!(reply.refs?.includes(receipt.receipt_id)||sentMatch)))throw Error('MATCHED_PUBLISHER_REPLY_REQUIRED');
  const evidence=(asset.formation_ids??[]).flatMap(id=>state.research?.[id]?.scanner_record?.evidence??[]).filter(item=>item?.url&&item?.fact);
  if(!evidence.length)throw Error('RETAINED_EVIDENCE_REQUIRED');
  const text=fresh(reply.text),received_at=reply.received_at;
@@ -48,19 +50,33 @@ export async function processArticleReplies(pool,env,{forward=forwardArticleHand
  try{
   if(!(await db.query("SELECT pg_try_advisory_lock(hashtext('v3_article_handoff')) AS ok")).rows[0].ok)return {status:'BUSY'};
   await db.query("CREATE TABLE IF NOT EXISTS public.v3_article_handoff (handoff_id text PRIMARY KEY, campaign_id text NOT NULL, proposal_id text NOT NULL, mail_id text NOT NULL, status text NOT NULL, article_id text, updated_at timestamptz NOT NULL DEFAULT now())");
-  const {rows}=await db.query(`SELECT m.id,m.message_id,m.peer,m.body,m.refs,m.sent_at,c.campaign_id,d.key AS proposal_id,c.payload
-    FROM public.v3_editorial_mail m JOIN public.v3_campaign_state c ON c.campaign_id ~ '^v3-[a-f0-9]{32}$'
-    CROSS JOIN LATERAL jsonb_each(COALESCE(c.payload::jsonb->'deliveries','{}'::jsonb)) d
-    WHERE m.direction='IN' AND m.sent_at >= now()-interval '3 days' AND m.message_id IS NOT NULL
-      AND d.value->>'status'='ACCEPTED' AND d.value->'receipt'->>'receipt_id'=ANY(m.refs)
-      AND lower(c.payload::jsonb->'assets'->d.key->'asset'->>'to')=m.peer
-      AND NOT EXISTS (SELECT 1 FROM public.v3_article_handoff h WHERE h.campaign_id=c.campaign_id AND h.proposal_id=d.key AND h.mail_id=m.id AND (h.status NOT IN ('PENDING','RETRY_REQUIRED') OR h.updated_at>now()-interval '10 minutes'))
-    ORDER BY m.sent_at LIMIT 8`);
+  const {rows}=await db.query(`WITH incoming AS MATERIALIZED (
+  SELECT id,message_id,peer,body,refs,sent_at FROM public.v3_editorial_mail
+  WHERE direction='IN' AND sent_at>=now()-interval '3 days' AND message_id IS NOT NULL
+    AND body ~* 'please' AND body ~* '(outline|draft|article|manuscript)'
+), linked AS MATERIALIZED (
+  SELECT m.*, o.id AS sent_id, o.message_id AS sent_message_id,o.source_uid,o.uid_validity,o.source_folder
+  FROM incoming m LEFT JOIN public.v3_editorial_mail o ON o.direction='OUT' AND o.peer=m.peer AND o.message_id=ANY(m.refs)
+), receipts AS MATERIALIZED (
+  SELECT c.campaign_id,d.key AS proposal_id,d.value->'receipt' AS receipt,
+    lower(c.payload::jsonb->'assets'->d.key->'asset'->>'to') AS peer
+  FROM public.v3_campaign_state c CROSS JOIN LATERAL jsonb_each(COALESCE(c.payload::jsonb->'deliveries','{}'::jsonb)) d
+  WHERE c.campaign_id ~ '^v3-[a-f0-9]{32}$' AND d.value->>'status'='ACCEPTED'
+), matched AS (
+  SELECT DISTINCT ON (m.id,r.campaign_id,r.proposal_id) m.id,m.message_id,m.peer,m.body,m.refs,m.sent_at,r.campaign_id,r.proposal_id,
+   CASE WHEN m.sent_id IS NOT NULL AND m.source_uid::text=r.receipt->'sent_folder'->>'uid' AND m.uid_validity=r.receipt->'sent_folder'->>'uid_validity' AND m.source_folder=r.receipt->'sent_folder'->>'folder'
+   THEN jsonb_build_object('direction','OUT','peer',m.peer,'message_id',m.sent_message_id,'source_uid',m.source_uid,'uid_validity',m.uid_validity,'source_folder',m.source_folder) ELSE NULL END AS sent_item
+  FROM linked m JOIN receipts r ON r.peer=m.peer
+  WHERE (r.receipt->>'receipt_id'=ANY(m.refs) OR (m.sent_id IS NOT NULL AND m.source_uid::text=r.receipt->'sent_folder'->>'uid' AND m.uid_validity=r.receipt->'sent_folder'->>'uid_validity' AND m.source_folder=r.receipt->'sent_folder'->>'folder'))
+   AND NOT EXISTS (SELECT 1 FROM public.v3_article_handoff h WHERE h.campaign_id=r.campaign_id AND h.proposal_id=r.proposal_id AND h.mail_id=m.id AND (h.status NOT IN ('PENDING','RETRY_REQUIRED') OR h.updated_at>now()-interval '10 minutes'))
+  ORDER BY m.id,r.campaign_id,r.proposal_id
+)
+SELECT m.*, c.payload FROM (SELECT * FROM matched ORDER BY sent_at LIMIT 8) m JOIN public.v3_campaign_state c USING(campaign_id)`);
   const results=[];
   for(const row of rows){
    if(!requestedKind(row.body))continue;
    let payload;
-   try{payload=makeArticleHandoff(row.payload,row.proposal_id,{text:row.body,received_at:row.sent_at,from:row.peer,message_id:row.message_id,refs:row.refs});}
+   try{payload=makeArticleHandoff(row.payload,row.proposal_id,{text:row.body,received_at:row.sent_at,from:row.peer,message_id:row.message_id,refs:row.refs,sent_item:row.sent_item});}
    catch{continue;}
    await db.query("INSERT INTO public.v3_article_handoff(handoff_id,campaign_id,proposal_id,mail_id,status) VALUES($1,$2,$3,$4,'PENDING') ON CONFLICT DO NOTHING",[payload.handoff_id,row.campaign_id,row.proposal_id,row.id]);
    try{
