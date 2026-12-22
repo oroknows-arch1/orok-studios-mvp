@@ -84,7 +84,7 @@ function quantitativeMentions(text){
   const power=/^(?:mw|megawatts?|gw|gigawatts?|kw|kilowatts?)$/.test(unit);
   if(energy||power){if(/^(?:gwh?|gigawatt)/.test(unit))n*=1000;else if(/^(?:kwh?|kilowatt)/.test(unit))n/=1000;}
   const category=currency||scale!==1?'money':energy?'mwh':power?'mw':/^(?:km|kilomet(?:er|re)s?)$/.test(unit)?'km':/^(?:kv|kilovolts?)$/.test(unit)?'kv':/^(?:mta|mtpa)$/.test(unit)?'mtpa':/percent|por ciento|%/i.test(suffix)?'percent':/jobs|workers|empleos|trabajadores|puestos de trabajo|pekerja|tenaga kerja|lapangan kerja/i.test(suffix)?'jobs':/years?|años?/i.test(suffix)?'years':/authori[sz]ations?|permisos|permits/i.test(suffix)?'permits':'other';
-  const prior=String(text??'').slice(Math.max(0,hit.index-35),hit.index).trimEnd().toLowerCase();
+  const prior=String(text??'').slice(Math.max(0,hit.index-35),hit.index).replace(/[-–—]/g,' ').trimEnd().toLowerCase();
   const qualifier=/(?:\bup to|\bhasta|\bhingga|\bat most)\s*$/iu.test(prior)?'MAX':/(?:\bat least|\bal menos|\bminimum of)\s*$/iu.test(prior)?'MIN':/(?:\bmore than|\bmás del?|\bover)\s*$/iu.test(prior)?'MORE':/(?:\bapproximately|\babout|\baround|\broughly|\bappr[oó]ximately|\baproximadamente|\bcerca de|\bsekitar)\s*$/iu.test(prior)?'APPROX':/(?:\bnearly|\balmost|\bcasi)\s*$/iu.test(prior)?'NEAR':null;
   out.push({raw,value:n,category,currency,qualifier});
  }
