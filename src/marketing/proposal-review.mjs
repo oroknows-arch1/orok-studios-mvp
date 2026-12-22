@@ -67,7 +67,7 @@ function decision(row,evidence,id){
 // Normalize quantity expressions rather than comparing raw typography. This catches omitted
 // figures while allowing the same amount expressed in Spanish or English, bn/m or full words.
 function quantitativeMentions(text){
- const pattern=/(?:\b(?:USD|US\$|EUR|GBP|AUD|A\$|CAD|Rp|IDR)\s*|[€£$]\s*)?\d+(?:[.,]\d+)*(?:[\s-]*(?:billion|billions|milliards?|millones?|mil millones|miliar|millardo|million|millions|trillion|triliun|bn|mn|Mtpa|MTA|MWh|GWh|MW|GW|km|tonnes?|tons?|percent|por ciento|%|years?|años?|jobs|workers|empleos|trabajadores|puestos de trabajo|pekerja|tenaga kerja|lapangan kerja|permisos|authori[sz]ations?|permits|m\b))?/giu;
+ const pattern=/(?:\b(?:USD|US\$|EUR|GBP|AUD|A\$|CAD|Rp|IDR)\s*|[€£$]\s*)?\d+(?:[.,]\d+)*(?:[\s-]*(?:billion|billions|milliards?|millones?|mil millones|miliar|millardo|million|millions|trillion|triliun|bn|mn|Mtpa|MTA|megawatt[ -]?hours?|gigawatt[ -]?hours?|kilowatt[ -]?hours?|MWh|GWh|kWh|megawatts?|gigawatts?|kilowatts?|MW|GW|kW|kilomet(?:er|re)s?|km|kilovolts?|kV|tonnes?|tons?|percent|por ciento|%|years?|años?|jobs|workers|empleos|trabajadores|puestos de trabajo|pekerja|tenaga kerja|lapangan kerja|permisos|authori[sz]ations?|permits|m\b))?/giu;
  const out=[];
  for(const hit of String(text??'').matchAll(pattern)){
   const raw=hit[0].trim(),number=raw.match(/\d+(?:[.,]\d+)*/)?.[0];if(!number)continue;
@@ -79,9 +79,13 @@ function quantitativeMentions(text){
   const scale=/^(?:mil millones|billion|billions|bn|miliar|millardo|milliard)/i.test(suffix)?1e9:/^(?:million|millions|millón|millones|mn|m$)/i.test(suffix)?1e6:/^(?:trillion|triliun)/i.test(suffix)?1e12:1;
   n*=scale;
   const currency=/€|EUR/i.test(prefix)?'EUR':/Rp|IDR/i.test(prefix)?'IDR':/GBP|£/i.test(prefix)?'GBP':/AUD|A\$/i.test(prefix)?'AUD':/CAD/i.test(prefix)?'CAD':/USD|US\$|\$/i.test(prefix)?'USD':null;
-  const category=currency||scale!==1?'money':/^(?:MW|GW|MWh|GWh|MTA|Mtpa|km)/i.test(suffix)?suffix.toLowerCase().replace(/^mta$/,'mtpa'):/percent|por ciento|%/i.test(suffix)?'percent':/jobs|workers|empleos|trabajadores|puestos de trabajo|pekerja|tenaga kerja|lapangan kerja/i.test(suffix)?'jobs':/years?|años?/i.test(suffix)?'years':/authori[sz]ations?|permisos|permits/i.test(suffix)?'permits':'other';
-  const prior=String(text??'').slice(Math.max(0,hit.index-35),hit.index).trimEnd().toLowerCase();
-  const qualifier=/(?:\bup to|\bhasta|\bhingga|\bat most)\s*$/iu.test(prior)?'MAX':/(?:\bat least|\bal menos|\bminimum of)\s*$/iu.test(prior)?'MIN':/(?:\bmore than|\bmás del?|\bover)\s*$/iu.test(prior)?'MORE':/(?:\bapproximately|\babout|\baround|\broughly|\bappr[oó]ximately|\baproximadamente|\bcerca de|\bsekitar)\s*$/iu.test(prior)?'APPROX':null;
+  const unit=suffix.toLowerCase().replace(/[\s-]/g,'');
+  const energy=/^(?:mwh|megawatthours?|gwh|gigawatthours?|kwh|kilowatthours?)$/.test(unit);
+  const power=/^(?:mw|megawatts?|gw|gigawatts?|kw|kilowatts?)$/.test(unit);
+  if(energy||power){if(/^(?:gwh?|gigawatt)/.test(unit))n*=1000;else if(/^(?:kwh?|kilowatt)/.test(unit))n/=1000;}
+  const category=currency||scale!==1?'money':energy?'mwh':power?'mw':/^(?:km|kilomet(?:er|re)s?)$/.test(unit)?'km':/^(?:kv|kilovolts?)$/.test(unit)?'kv':/^(?:mta|mtpa)$/.test(unit)?'mtpa':/percent|por ciento|%/i.test(suffix)?'percent':/jobs|workers|empleos|trabajadores|puestos de trabajo|pekerja|tenaga kerja|lapangan kerja/i.test(suffix)?'jobs':/years?|años?/i.test(suffix)?'years':/authori[sz]ations?|permisos|permits/i.test(suffix)?'permits':'other';
+  const prior=String(text??'').slice(Math.max(0,hit.index-35),hit.index).replace(/[-–—]/g,' ').trimEnd().toLowerCase();
+  const qualifier=/(?:\bup to|\bhasta|\bhingga|\bat most)\s*$/iu.test(prior)?'MAX':/(?:\bat least|\bal menos|\bminimum of)\s*$/iu.test(prior)?'MIN':/(?:\bmore than|\bmás del?|\bover)\s*$/iu.test(prior)?'MORE':/(?:\bapproximately|\babout|\baround|\broughly|\bappr[oó]ximately|\baproximadamente|\bcerca de|\bsekitar)\s*$/iu.test(prior)?'APPROX':/(?:\bnearly|\balmost|\bcasi)\s*$/iu.test(prior)?'NEAR':null;
   out.push({raw,value:n,category,currency,qualifier});
  }
  return out;
@@ -97,12 +101,12 @@ export function emailJudgementIssues(copy,claims,language){
   [/\b(?:underpin\w*|back\w*|secur\w*)\b[^.!?]{0,65}carbon[- ]credit (?:revenues?|rights)/i,'Carbon targets alone do not evidence security for debt.']
  ]){const match=copyText.match(pattern);if(match&&!pattern.test(support))issues.push({rule_id:'learn-source-precision',field:copy.subject.includes(match[0])?'subject':'body',before:match[0],reason});}
  for(const field of ['subject','body'])for(const q of quantitativeMentions(copy[field])){
-  if(!claims.some(c=>textHasQuantity(c.claim,q)&&textHasQuantity(c.quote,q)))issues.push({rule_id:'learn-source-precision',field,before:q.raw,reason:'Final numerical premise omitted from the supported claim inventory or its exact evidence: '+q.raw});
+  if(!claims.some(c=>textHasQuantity(c.quote,q)))issues.push({rule_id:'learn-source-precision',field,before:q.raw,reason:'Final numerical premise omitted from the supported claim inventory or its exact evidence: '+q.raw});
   else {
    // The amount and its limit are a single factual premise. Do not let a bare number in
    // a subject line pass simply because the body or a claim preserves the source qualifier.
-   const matched=claims.flatMap(c=>textHasQuantity(c.claim,q)?quantitativeMentions(c.quote).filter(v=>v.category===q.category&&(!v.currency||!q.currency||v.currency===q.currency)&&Math.abs(v.value-q.value)<=Math.max(0.000001,Math.abs(q.value)*1e-9)):[]);
-   const bounds=[...new Set(matched.map(v=>v.qualifier).filter(v=>v==='MAX'||v==='MIN'||v==='MORE'))];
+   const matched=claims.flatMap(c=>quantitativeMentions(c.quote).filter(v=>v.category===q.category&&(!v.currency||!q.currency||v.currency===q.currency)&&Math.abs(v.value-q.value)<=Math.max(0.000001,Math.abs(q.value)*1e-9)));
+   const bounds=[...new Set(matched.map(v=>v.qualifier).filter(v=>['MAX','MIN','MORE','APPROX','NEAR'].includes(v)))];
    if(bounds.length===1&&q.qualifier!==bounds[0])issues.push({rule_id:'learn-source-precision',field,before:q.raw,reason:'The supporting evidence qualifies this quantity as '+bounds[0]+'; the exact subject/body must preserve that source scope rather than present a bare or different number: '+q.raw});
   }
  }
@@ -192,7 +196,7 @@ export async function reviewProposals({state,workspace,ask,correspondence,invite
         kind:asset.kind,x_media_only:asset.x_media_only,subject:asset.subject,body:asset.kind==='EMAIL'?proposalCore(asset.body):asset.body,visual:asset.visual_brief,
         evidence,...(asset.kind==='EMAIL'?{publisher:outlet?.name,readership:outlet?.readership,correspondence:mail.filter(m=>m.id===id),
         publisher_profile:{name:outlet?.name,website:outlet?.website,publication_type:outlet?.publication_type,editorial_role:outlet?.contact?.role,
-          coverage_url:outlet?.coverage_url,readership:outlet?.readership,language:outlet?.language},
+          coverage_url:outlet?.coverage_url,coverage_evidence:outlet?.coverage_evidence,readership:outlet?.readership,language:outlet?.language},
         records:(state.preparation_input?.document?.records??[]).filter(r=>asset.formation_ids?.includes(r.id)).map(r=>({id:r.id,theme:r.theme,location:r.location,status:r.status,context:'Only evidence passages support factual assertions.'}))
         }:{})};
       if(asset.kind==='EMAIL')Object.assign(input,localCopy=routineCopy(input,evidence));
@@ -284,3 +288,4 @@ export async function reviewProposals({state,workspace,ask,correspondence,invite
       held:statuses.filter(v=>v==='HOLD').length,revised:Object.values(s.editorial_review).filter(r=>r.action==='REVISE').length};
   });
 }
+

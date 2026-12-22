@@ -61,6 +61,34 @@ export async function readSource(raw,{samePublisher=false}={}) {
 // No Scanner mutation, new search or extra model call; unavailable pages leave their retained summaries intact.
 export function editorialSourceReader(read=readSource){
  const verifiedHistoricalEvidence={
+ "vietnam-reach1-transmission": {
+  "source": "World Bank",
+  "url": "https://www.worldbank.org/en/news/press-release/2026/12/18/world-bank-supports-viet-nam-in-advancing-sustainable-growth-and-job-creation",
+  "passages": [
+   "On 18 December 2026 the World Bank approved a US$183.5 million loan for REACH1. The project will finance a planned 330 km, 500 kV double-circuit transmission line from Dak Lak to Tay Ninh. The line is expected to add 2,500 MW of transmission capacity and enable nearly 2,000 MW of privately developed wind and solar capacity to connect.",
+   "The total project cost is US$441.4 million. Government of Canada cofinancing is US$48.7 million and National Power Transmission Corporation will mobilise US$209.2 million in commercial financing. The World Bank says the project could unlock US$1.77 billion in private investment."
+  ]
+ },
+ "egypt-energy-valley-solar-storage": {
+  "source": "African Development Bank Group",
+  "url": "https://www.afdb.org/en/news-and-events/press-releases/egypt-african-development-bank-approves-us100-99457",
+  "passages": [
+   "AfDB's 16 December 2026 announcement describes approval of up to US$100 million in financing for the Energy Valley project, estimated total cost US$1.65 billion. Its package comprises a US$80 million senior loan and US$20 million in concessional financing.",
+   "The main solar-plus-storage site at Minya is designed to provide at least 100 MW of firm round-the-clock clean capacity to support a nearby green industrial zone. Standalone battery facilities at Abu Qir and Nagaa Hammadi are designed for peak demand, grid services and resilience.",
+   "Egyptian Electricity Transmission Company will buy the generated electricity under a 25-year take-or-pay power purchase agreement backed by a sovereign guarantee. Total project design is 1.7 GW solar and 3,935 MWh of battery storage across the sites."
+  ]
+ },
+
+ "uruguay-hif-paysandu-efuels-2026": {
+  "source": "Presidencia Uruguay",
+  "url": "https://www.gub.uy/presidencia/comunicacion/noticias/uruguay-avanza-inversion-estrategica-para-desarrollo-del-interior-generacion",
+  "passages": [
+   "On 15 December 2026 Uruguay announced an agreement with HIF Uruguay for the Paysandú project. Phase 0 commits HIF to install a 250 MW wind park additional to those planned for the future industrial plant, with works able to start in 2027. UTE will purchase the wind electricity.",
+   "The agreement links UTE's energy commitments to effective industrial development, with guarantees and penalties if the plant is not operational within five years, and allows renegotiation if viability conditions change.",
+   "HIF will build renewable parks and new transmission infrastructure to be transferred to the public power company. The proposed industrial site is ANCAP property; environmental studies and approvals remain conditional. Public rail investment is conditional on the industrial final investment decision."
+  ]
+ },
+
  "singapore-sembcorp-micron-power-2026": {
   "source": "Sembcorp Industries",
   "url": "https://www.sembcorp.com/sg/news-and-insights/news/2026/sembcorp-strengthens-singapore-portfolio-with-new-power-investments-and-long-term-power-purchase-agreements/",
@@ -134,14 +162,14 @@ export function editorialSourceReader(read=readSource){
   // Owner-authorised source recovery: verified issuer summaries supersede inaccurate or dead-link
   // Scanner summaries in editorial reasoning only. Signed Scanner data stays unchanged.
   const recoveredTruth=verifiedHistoricalEvidence[record.id];
-  if(recoveredTruth)return [{id:record.id+':verified-primary',url:recoveredTruth.url,source:recoveredTruth.source,date:record.evidence?.[0]?.date,status:record.status,passages:recoveredTruth.passages,independently_verified_summary:true,supersedes_retained_summary:true}];
+
   const key=JSON.stringify([record.id,record.evidence??[]]);
   if(cache.has(key))return cache.get(key);
   const job=(async()=>{
    const base=(record.evidence??[]).slice(0,10).map((e,i)=>({id:record.id+':'+i,url:e.url??e.source_url,source:e.publisher??e.source,date:e.source_date??e.date,status:record.status,
     original_source_passages:[...new Set([...(Array.isArray(e.original_source_passages)?e.original_source_passages:[]),e.verbatim_excerpt].map(norm).filter(Boolean))],passages:[...new Set([e.english_summary,e.fact,e.claim].map(norm).filter(Boolean))]})).filter(e=>(e.passages.length||e.original_source_passages.length)&&/^https:\/\//i.test(e.url));
    const stop=new Set(['with','from','that','this','will','year','project','million','billion','investment','financing','approved','reported','announced','government','development','december','november','2026','2027']);
-   const terms=new Set((String(record.theme??'')+' '+String(record.location??'')+' '+base.map(e=>e.passages.join(' ')).join(' ')).toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)?.filter(w=>!stop.has(w))??[]);
+   const terms=new Set((String(recoveredTruth?.passages?.join(' ')??'')+' '+String(record.theme??'')+' '+String(record.location??'')+' '+base.map(e=>e.passages.join(' ')).join(' ')).toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)?.filter(w=>!stop.has(w))??[]);
    const specific=e=>{try{return !/(?:\/news-search\/?$|\/noticias\/?$|\/home\/jp-test-components\/?$)/i.test(new URL(e.url).pathname);}catch{return false;}};
    // Already independently recovered original issuer releases from the owner-approved historical investigation.
    // They supplement the retained Scanner summary; they do not alter the signed record.
@@ -149,7 +177,8 @@ export function editorialSourceReader(read=readSource){
      'uruguay-hif-paysandu-efuels-2026':['HIF Global','https://hifglobal.com/media/news-description/2026/12/15/hif-global-signs-investment-agreement-with-uruguay-to-advance-e-fuels-development'],
      'chile-unified-sectoral-permits-2026':['Inter-American Development Bank','https://www.iadb.org/en/news/chile-boost-private-investment-200-million-financing-idb']
    }[record.id];
-   const original=recovered&&!base.some(e=>e.url===recovered[1])?{id:record.id+':original',url:recovered[1],source:recovered[0],date:base[0]?.date,status:record.status,passages:[]}:null;
+   const recoveredSource=recoveredTruth?[recoveredTruth.source,recoveredTruth.url]:recovered;
+   const original=recoveredSource?{id:record.id+':original',url:recoveredSource[1],source:recoveredSource[0],date:base[0]?.date,status:record.status,passages:[],original_source_passages:[]}:null;
    const chosen=[...(original?[original]:[]),...base.filter(specific),...base.filter(e=>!specific(e))].slice(0,2);
    for(const e of base)if(e.original_source_passages.length)e.passages=e.original_source_passages;
    await Promise.all(chosen.filter(e=>!e.original_source_passages?.length).map(async e=>{
@@ -157,12 +186,24 @@ export function editorialSourceReader(read=readSource){
      const page=await read(e.url,{samePublisher:true});
      const blocks=String(page).split(/\n+/).flatMap(x=>x.length>1200?x.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g)??[x]:[x]).map(norm).filter(x=>x.length>=45&&x.length<=1600&&!/cookie policy|privacy policy|all rights reserved/i.test(x));
      const ranked=blocks.map((text,i)=>({text,i,score:[...new Set(text.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)??[])].filter(w=>terms.has(w)).length})).filter(x=>x.score>=(specific(e)?2:4)).sort((a,b)=>b.score-a.score||a.i-b.i);
-     let size=0;const picked=ranked.filter(x=>{if(size+x.text.length>3200)return false;size+=x.text.length;return true;}).sort((a,b)=>a.i-b.i).map(x=>x.text);
+     // Preserve surrounding paragraphs, not just isolated high-scoring sentences. This
+     // keeps a section's actor, qualification and scope with its numeric facts.
+     const indices=new Set();let size=0;
+     for(const hit of ranked){
+      for(const i of [hit.i,hit.i-1,hit.i+1,hit.i-2,hit.i+2]){
+       if(i<0||i>=blocks.length||indices.has(i)||size+blocks[i].length>10000)continue;
+       indices.add(i);size+=blocks[i].length;
+      }
+     }
+     const picked=[...indices].sort((a,b)=>a-b).map(i=>blocks[i]);
      if(picked.length){e.original_source_passages=picked;e.passages=picked;}
     }catch{}
    }));
-   return original?.passages.length?[original,...base]:base;
+   if(original?.original_source_passages?.length)return [{...original,supersedes_retained_summary:true},...base.filter(e=>e.url!==original.url)];
+   if(recoveredTruth)return [{id:record.id+':verified-summary',url:recoveredTruth.url,source:recoveredTruth.source,date:base[0]?.date,status:record.status,passages:recoveredTruth.passages,original_source_passages:[],independently_verified_summary:true,supersedes_retained_summary:true},...base.filter(e=>e.url!==recoveredTruth.url)];
+   return base;
   })();
   cache.set(key,job);return job;
  };
 }
+

@@ -72,7 +72,9 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
     // Only the two owner-authorized historical replay campaigns receive a bounded extra review allowance. Financial caps remain unchanged.
     if((campaignId==='v3-2a51316985e44d207504a381508185ac'&&reviewReplayLimit===37)||(campaignId==='v3-a9f3c7708e0476a4f0d7dcbe746d1470'&&reviewReplayLimit===38))limits['proposal-verification']=reviewReplayLimit;
     if(['v3-2a51316985e44d207504a381508185ac','v3-a9f3c7708e0476a4f0d7dcbe746d1470'].includes(campaignId)&&[53,55,58].includes(reviewReplayLimit)){limits['proposal-verification']=reviewReplayLimit;limits.pitch=reviewReplayLimit===58?39:37;}
-    const outputLimit=kind==='acceptance-sample'?1200:kind==='proposal-verification'?(data.kind==='X'?3600:2600):4000;
+    const publisherReasoning=(kind==='pitch'&&data.required_editorial_rules?.length>0)||(kind==='proposal-verification'&&data.kind==='EMAIL');
+    const model=publisherReasoning?'gpt-6-luna':'gpt-4.1-mini';
+    const outputLimit=publisherReasoning?6000:kind==='acceptance-sample'?1200:kind==='proposal-verification'?(data.kind==='X'?3600:2600):4000;
     const search=kind==='outlet-research';
     const matching=search||kind==='outlet-assessment';
     if(!Object.hasOwn(limits,kind)) throw Error('UNKNOWN_RESEARCH_OPERATION');
@@ -81,7 +83,7 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
     // A missing mailbox history and an empty one convey the same information.
     const keyData=kind==='proposal-verification'&&Array.isArray(data.correspondence)&&!data.correspondence.length
       ?{...data,correspondence:undefined}:data;
-    const requestKey=fingerprint([kind,instructions,keyData]);
+    const requestKey=fingerprint(publisherReasoning?[kind,model,instructions,keyData]:[kind,instructions,keyData]);
     const current=(await adapter.read(campaignId))?.value;
     const old=current?.research_calls?.[requestKey];
     if(old?.status==='COMPLETE') return old.result;
@@ -96,19 +98,19 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
       const channel=kind==='x-editorial'||data.kind==='X'||data.draft?.kind==='X'?'X':'EMAIL';
       const selected=Array.isArray(data)?data.flatMap(r=>Object.values(r.editorial_lessons??{}).flat()):data.editorial_lessons??[];
       const learningIds=[...new Set([...(data.required_editorial_rules??[]),...(data.retained_editorial_lessons??[]),...selected].map(l=>l.id))];
-      calls[requestKey]={kind,channel,status:'RESERVED',wire_version:'json-input-v2',at:new Date().toISOString(),
+      calls[requestKey]={kind,channel,model,status:'RESERVED',wire_version:'json-input-v2',at:new Date().toISOString(),
         ...(learningIds.length?{learning_plan:{retrieved_ids:learningIds,stage:matching?'intelligence':kind==='proposal-verification'?'editorial':'writing'}}:{}),
         ...(old?{prior_attempts:[...(old.prior_attempts??[]),{status:old.status,reason:old.reason,at:old.at}]}:{})};
     });
     let reservation;
     try {
-      reservation=await budget.reserve(campaignId,requestKey,instructions+JSON.stringify(data),Number(search),kind,current?.scan?.snapshot_date,outputLimit);
+      reservation=await budget.reserve(campaignId,requestKey,instructions+JSON.stringify(data),Number(search),kind,current?.scan?.snapshot_date,outputLimit,model);
     } catch(error){
       await workspace.mutate(campaignId,s=>{delete s.research_calls[requestKey];});
       throw error;
     }
     try {
-      const response=await openai.responses.create({model:'gpt-4.1-mini',instructions,input:'Return a JSON object.\n'+JSON.stringify(data),
+      const response=await openai.responses.create({model,...(publisherReasoning?{reasoning:{effort:'medium'}}:{}),instructions,input:'Return a JSON object.\n'+JSON.stringify(data),
         ...(search?{tools:[{type:'web_search'}],tool_choice:{type:'web_search'},max_tool_calls:1,
           include:['web_search_call.action.sources']}:{text:{format:kind==='proposal-verification'?verificationFormat(data):kind==='pitch'&&data.required_editorial_rules?.length?pitchFormat(data):{type:'json_object'}}}),
         max_output_tokens:outputLimit,store:false},{maxRetries:0,timeout:90000});
@@ -159,6 +161,33 @@ function verifiedDirectoryEntry(record){
 // Authoritative publisher self-descriptions/coverage recovered during the approved December investigation.
  // Legacy directory relationships are generated descriptions, not proof of remit.
  const observedPublisherCoverage={
+  ...{
+  "web-13d05e6302aa9746dc21": {
+    "readership": "Global clean-energy, renewable-energy and industrial-decarbonisation research readers.",
+    "language": "English",
+    "coverage_url": "https://www.greenfueljournal.com/editorial-standards"
+  },
+  "web-9532986bdfe06dcb3fc1": {
+    "readership": "Malaysian business readers; published direct coverage of Micron and Sembcorp power investment in Singapore.",
+    "language": "English",
+    "coverage_url": "https://www.thestar.com.my/business/business-news/2023/08/11/micron-to-install-36000-solar-panels-at-singapore-facility"
+  },
+  "web-4bf259895d687767fdfb": {
+    "readership": "International business and UAE business readers, including food-security and rice-processing economics.",
+    "language": "English",
+    "coverage_url": "https://www.thenationalnews.com/business/abu-dhabis-al-dahra-to-boost-food-security-with-dh140-million-rice-plant-in-kizad-1.201197"
+  },
+  "web-14c466ae38a7286ea7d5": {
+    "readership": "Electric utility professionals involved in transmission and distribution planning, design, construction and operations.",
+    "language": "English",
+    "coverage_url": "https://www.tdworld.com/about-us"
+  },
+  "web-fa58a91d82bad969d2a8": {
+    "readership": "Egyptian energy industry professionals and investors; directly covered Energy Valley solar and storage.",
+    "language": "English",
+    "coverage_url": "https://egyptoil-gas.com/news/egypt-seals-1-8bn-solar-power-battery-storage-projects-with-scatec-sungrow/"
+  }
+},
   ...{
   "web-1b78d40b9e4c4d277398": {
     "readership": "African banking and public finance",
@@ -269,7 +298,7 @@ function verifiedDirectoryEntry(record){
  }
  export function editorialPublisherProfile(id,r){
   const {relationship,angle,fit,readership,language,directory_readership,story_match,discovery_status,editorial_fit_verified,...identity}=r;
-  return {...identity,readership:r.publisher_profile?.readership??'',language:r.publisher_profile?.language||inferLanguage(r.contact?.published_excerpt??r.contact?.source_context),...observedPublisherCoverage[id]};
+  return {...identity,readership:r.publisher_profile?.readership??'',language:r.publisher_profile?.language||inferLanguage(r.contact?.published_excerpt??r.contact?.source_context),coverage_url:r.publisher_profile?.coverage_url??r.coverage_url,coverage_evidence:r.publisher_profile?.coverage_evidence,...observedPublisherCoverage[id]};
  }
  export function compactOutlet(id,r){
   r=editorialPublisherProfile(id,r);
@@ -344,9 +373,9 @@ export async function createOutletMatcher({pool,ask,read=readSource}){
       (outlet_id=$2 OR lower(record->'contact'->>'email')=lower($1)) AND ${optedOut} LIMIT 1`,[row.contact.email,row.id]);
     return !rows.length;
   }
-  function destination(row,m,f){
+  function destination(row,m,f,coverageEvidence){
     row=editorialPublisherProfile(row.id,row);
-    const publisher_profile={name:row.name,website:row.website,readership:row.readership||'',language:row.language||inferLanguage(row.contact?.published_excerpt??row.contact?.source_context),coverage_url:row.coverage_url};
+    const publisher_profile={name:row.name,website:row.website,readership:row.readership||'',language:row.language||inferLanguage(row.contact?.published_excerpt??row.contact?.source_context),coverage_url:row.coverage_url,...(coverageEvidence?.length?{coverage_evidence:coverageEvidence}:row.coverage_evidence?{coverage_evidence:row.coverage_evidence}:{})};
     return {...row,...publisher_profile,publisher_profile,record_id:f.record_id,directory_readership:publisher_profile.readership,
       story_match:{record_id:f.record_id,fit:short(m.fit,350),angle:short(m.angle,500)}};
   }
@@ -364,7 +393,7 @@ export async function createOutletMatcher({pool,ask,read=readSource}){
           if(!usable(m)||!outlets.some(o=>o.id===m.directory_id))continue;
           const saved=available.find(r=>r.outlet_id===m.directory_id);
           const row={...saved.record,id:saved.outlet_id};
-          if(await allowed(row))destinations.push(destination(row,m,f));
+          if(await allowed(row))destinations.push(destination(row,m,f,checked.find(o=>o.id===m.directory_id)?.actual_coverage));
         }
       }
       if(destinations.length)return assessment('MATCHED','VERIFIED_DIRECTORY_MATCH','directory',destinations);
@@ -405,10 +434,10 @@ reason,matches:[{name,website,coverage_url,contact_url,email,editorial_contact_r
       }catch{continue;}
       // An existing directory address must retain its original identity and eligibility.
       if(directory.known.some(({record:r})=>r.contact?.email?.toLowerCase()===address))continue;
-      let page;
+      let page,coveragePage;
       try{
         const pages=await Promise.all([read(contact.href,{samePublisher:true}),read(coverage.href,{samePublisher:true})]);
-        page=pages[0];
+        page=pages[0];coveragePage=pages[1];
         if(!pages[1]?.trim())continue;
       }catch{inaccessible=true;continue;}
       const emailPattern=/[a-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi;
@@ -419,7 +448,7 @@ reason,matches:[{name,website,coverage_url,contact_url,email,editorial_contact_r
         name:short(m.name,120),website:website.href,
         destination_class:'EDITORIAL_PUBLICATION',publication_verified:true,
         contact_verified:true,editorial_fit_verified:true,publication_type:'editorial',active:true,
-        coverage_url:coverage.href,contact:{email:m.email,eligible:true,source_url:contact.href,page_sha256:fingerprint(page),role:typeof m.editorial_contact_role==='string'&&page.slice(Math.max(0,found.index-140),found.index+140).toLowerCase().includes(m.editorial_contact_role.toLowerCase())?short(m.editorial_contact_role,120):'',source_context:page.slice(Math.max(0,found.index-110),found.index+110)}};
+        coverage_url:coverage.href,publisher_profile:{coverage_url:coverage.href,coverage_evidence:String(coveragePage).split(/\n+/).map(l=>l.trim()).filter(l=>l.length>=45&&l.length<=900).map(l=>({l,score:overlap(words([record.theme,record.location,record.source_evidence]),words(l))})).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>x.l)},contact:{email:m.email,eligible:true,source_url:contact.href,page_sha256:fingerprint(page),role:typeof m.editorial_contact_role==='string'&&page.slice(Math.max(0,found.index-140),found.index+140).toLowerCase().includes(m.editorial_contact_role.toLowerCase())?short(m.editorial_contact_role,120):'',source_context:page.slice(Math.max(0,found.index-110),found.index+110)}};
       if(!await allowed(row))continue;
       await pool.query('INSERT INTO v3_outlet_directory(outlet_id,record) VALUES($1,$2::jsonb) ON CONFLICT DO NOTHING',[row.id,JSON.stringify(row)]);
       if(await allowed(row))destinations.push(destination(row,m,f));

@@ -17,7 +17,7 @@ import releaseModule from '../emradar-v3-release.cjs';
 import recipient from '../emradar-v3-recipient.cjs';
 import xModule from '../emradar-v3-x.cjs';
 import brand from '../email-brand.cjs';
-import {campaignAsk,createOutletMatcher} from './provider.mjs';
+import {campaignAsk,createOutletMatcher,editorialPublisherProfile} from './provider.mjs';
 import {renderGraphic} from './graphic.mjs';
 import {renderXGraphic} from './x-graphic.mjs';
 import {includeProposalIdentity} from '../../vendor/emradar-v3-authoritative/clean/proposal-presentation.js';
@@ -207,6 +207,11 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
           if(['pitch','outlet-assessment','outlet-research'].includes(kind)){
             const rec=editorialRecords.find(r=>r.id===(data.record?.id??data.discovery?.id));
             if(rec)data={...data,source_evidence:await readEditorialEvidence(rec)};
+          }
+          if(kind==='pitch'){
+            const current=(await adapter.read(publication.id))?.value;
+            const dest=current?.destinations?.find(d=>d.record_id===data.record?.id&&d.name===data.outlet?.name);
+            if(dest){const profile=editorialPublisherProfile(dest.id,dest);data={...data,outlet:{name:profile.name,readership:profile.readership,language:profile.language,coverage_url:profile.coverage_url,coverage_evidence:profile.coverage_evidence}};}
           }
           ({instructions,data}=enrichEditorialInput(kind,instructions,data,applicable));
           if(kind==='outlet-assessment' && data.directory?.length && !provided){
