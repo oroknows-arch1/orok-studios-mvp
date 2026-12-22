@@ -432,7 +432,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
       try{const result=await processArticleReplies(pool,env);console.info('V3_ARTICLE_HANDOFF_RESULT',JSON.stringify(result));}
       catch(error){console.warn('V3_ARTICLE_HANDOFF_PENDING',code(error));}
     }});
-    if(!provided&&env.EMRADAR_ARTICLE_SERVICE_URL&&env.EMRADAR_ARTICLE_SERVICE_TOKEN)void articleServiceStatus(env).then(()=>console.info('V3_ARTICLE_SERVICE_AUTHENTICATED')).catch(()=>console.warn('V3_ARTICLE_SERVICE_AUTH_FAILED'));
+    if(!provided&&env.EMRADAR_ARTICLE_SERVICE_URL&&env.EMRADAR_ARTICLE_SERVICE_TOKEN)void articleServiceStatus(env).then(()=>{console.info('V3_ARTICLE_SERVICE_AUTHENTICATED');return mail.retrieve();}).catch(()=>console.warn('V3_ARTICLE_SERVICE_AUTH_FAILED'));
     let learningRun,replayActive=false;
     function reconcileLearning() {
       if(replayActive)return Promise.resolve();
