@@ -40,7 +40,7 @@ test('one existing editorial review corrects a false financing premise, stores f
  await reconcileEditorialLearning({query:async sql=>({rows:sql.includes('learning_events')?events.map(incident=>({incident})):[]})},adapter,id);
  library=(await adapter.read('editorial-intelligence-library')).value;
  assert.equal(library.lessons.find(l=>l.id==='learn-finance-scope-stage').occurrences,1);
- const repeated=enrichEditorialInput('pitch','Write',{record:{theme:'New debt financing'}},library.lessons).data.required_editorial_rules.find(l=>l.id==='learn-finance-scope-stage');assert.equal(repeated.observed_recurrences,1);assert.equal(repeated.verified_example,undefined,'A reviewer edit alone cannot validate a lesson');
+ const repeated=enrichEditorialInput('pitch','Write',{record:{theme:'New debt financing'}},library.lessons).data.required_editorial_rules.find(l=>l.id==='learn-finance-scope-stage');assert.equal(repeated.observed_recurrences,undefined,'Unverified recurrence counts remain in audit history, not writing context');assert.equal(repeated.verified_example,undefined,'A reviewer edit alone cannot validate a lesson');
  assert.deepEqual(validCorrections([{rule_id:'learn-finance-scope-stage',field:'body',before:'invented quote',after:'debt',reason:'fake'}],original,{body:fixedBody}),[]);
 });
 test('real unsupported premise stays on existing individual hold rather than invented correction',async()=>{
