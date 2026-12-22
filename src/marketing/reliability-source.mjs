@@ -186,7 +186,16 @@ export function editorialSourceReader(read=readSource){
      const page=await read(e.url,{samePublisher:true});
      const blocks=String(page).split(/\n+/).flatMap(x=>x.length>1200?x.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)/g)??[x]:[x]).map(norm).filter(x=>x.length>=45&&x.length<=1600&&!/cookie policy|privacy policy|all rights reserved/i.test(x));
      const ranked=blocks.map((text,i)=>({text,i,score:[...new Set(text.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)??[])].filter(w=>terms.has(w)).length})).filter(x=>x.score>=(specific(e)?2:4)).sort((a,b)=>b.score-a.score||a.i-b.i);
-     let size=0;const picked=ranked.filter(x=>{if(size+x.text.length>3200)return false;size+=x.text.length;return true;}).sort((a,b)=>a.i-b.i).map(x=>x.text);
+     // Preserve surrounding paragraphs, not just isolated high-scoring sentences. This
+     // keeps a section's actor, qualification and scope with its numeric facts.
+     const indices=new Set();let size=0;
+     for(const hit of ranked){
+      for(const i of [hit.i,hit.i-1,hit.i+1,hit.i-2,hit.i+2]){
+       if(i<0||i>=blocks.length||indices.has(i)||size+blocks[i].length>10000)continue;
+       indices.add(i);size+=blocks[i].length;
+      }
+     }
+     const picked=[...indices].sort((a,b)=>a-b).map(i=>blocks[i]);
      if(picked.length){e.original_source_passages=picked;e.passages=picked;}
     }catch{}
    }));
@@ -197,3 +206,4 @@ export function editorialSourceReader(read=readSource){
   cache.set(key,job);return job;
  };
 }
+
