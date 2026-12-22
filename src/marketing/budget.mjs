@@ -1,7 +1,8 @@
 // Pricing checked 26 November 2026 against the OpenAI GPT-4.1 mini and web search pricing pages.
 // The upper bound charges input at full rate, tool blocks independently, and all output tokens.
 export function modelCostUsd(inputTokens,outputTokens,searchCalls,model='gpt-4.1-mini'){
-  if(model==='gpt-6-luna')return inputTokens*0.1/1e6+outputTokens*0.5/1e6+0.01*searchCalls;
+  // Conservatively charge all input at the highest ordinary input/cache-write rate, without cache discounts.
+  if(model==='gpt-6-luna')return inputTokens*0.125/1e6+outputTokens*0.5/1e6+0.01*searchCalls;
   return (inputTokens+8000*searchCalls)*0.4/1e6 +outputTokens*1.6/1e6 +0.01*searchCalls;
 }
 let currency;
