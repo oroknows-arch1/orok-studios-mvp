@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {enrichEditorialInput,emailDoctrine} from '../src/marketing/editorial-learning.mjs';
+import {enrichEditorialInput,emailDoctrine,lessonContext} from '../src/marketing/editorial-learning.mjs';
 test('writing receives original evidence and analytical leads separately; review cannot see writer rationale',()=>{
  const data={record:{id:'rice',theme:'first harvest',evidence:[{fact:'summary'}],causal_chain:{pressure:'Import dependence',bottleneck_or_scarcity:'Repeatable yields, milling and farm economics.',formation:'Pilot may scale'}},source_evidence:[{id:'rice:0',passages:['First harvest occurred 13 December.']}],outlet:{name:'Trade Journal',language:'English',fit:'Do not reuse this as evidence'}};
  const result=enrichEditorialInput('pitch','old',data,[]);
@@ -14,3 +14,11 @@ test('writing receives original evidence and analytical leads separately; review
  assert.match(emailDoctrine,/A source summary or generic promise to explore the announcement is not an original proposal/);
 });
 test('X remains isolated',()=>{const data={kind:'X',body:'brief factual update'};assert.deepEqual(enrichEditorialInput('proposal-verification','X',data,[]),{instructions:'X',data});});
+
+test('unverified recurrence counts and examples are not presented as evidence to the writer',()=>{
+ const input=[{id:'learn-causal-originality',occurrences:99,verified_example:{reason:'unverified writer feedback'}}];
+ const rule=lessonContext(input,{},'Trade Journal','writing').required_editorial_rules.find(r=>r.id==='learn-causal-originality');
+ assert.equal(rule.observed_recurrences,undefined);
+ assert.equal(rule.verified_example,undefined);
+ assert.match(rule.guidance,/not originality/);
+});
