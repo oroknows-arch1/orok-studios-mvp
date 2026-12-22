@@ -3,7 +3,7 @@ const hash=value=>createHash('sha256').update(value).digest('hex');
 const fresh=text=>String(text??'').split(/\n\s*>|\nOn [^\n]+wrote:|\nFrom:\s/i)[0].trim();
 export function requestedKind(text){
  const value=fresh(text);
- if(/\b(?:please\s+(?:send|share|provide)(?:\s+(?:us|me|over)){0,2}\s+(?:(?:a|an|the|your)\s+)?(?:brief\s+|short\s+)?outline|(?:please\s+)?(?:send|provide)\b[^.\n]{0,80}\boutline)\b/i.test(value))return 'OUTLINE';
+ if(/\b(?:please\s+(?:send|share|provide)(?:\s+(?:us|me|over)){0,2}\s+(?:(?:a|an|the|your)\s+)?(?:brief\s+|short\s+)?outline|please\s+send\s+the\s+following:\s*(?:a\s+)?(?:brief\s+|short\s+)?outline)\b/i.test(value))return 'OUTLINE';
  if(/\bplease\s+(?:send|share|provide)(?:\s+(?:us|me|over)){0,2}\s+(?:(?:a|an|the|your)\s+)?(?:draft|article|manuscript)\b/i.test(value))return 'ARTICLE';
  return null;
 }
@@ -54,7 +54,7 @@ export async function processArticleReplies(pool,env,{forward=forwardArticleHand
     WHERE m.direction='IN' AND m.sent_at >= now()-interval '3 days' AND m.message_id IS NOT NULL
       AND d.value->>'status'='ACCEPTED' AND d.value->'receipt'->>'receipt_id'=ANY(m.refs)
       AND lower(c.payload::jsonb->'assets'->d.key->'asset'->>'to')=m.peer
-      AND NOT EXISTS (SELECT 1 FROM public.v3_article_handoff h WHERE h.campaign_id=c.campaign_id AND h.proposal_id=d.key AND h.mail_id=m.id)
+      AND NOT EXISTS (SELECT 1 FROM public.v3_article_handoff h WHERE h.campaign_id=c.campaign_id AND h.proposal_id=d.key AND h.mail_id=m.id AND (h.status NOT IN ('PENDING','RETRY_REQUIRED') OR h.updated_at>now()-interval '10 minutes'))
     ORDER BY m.sent_at LIMIT 8`);
   const results=[];
   for(const row of rows){
