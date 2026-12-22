@@ -1,0 +1,699 @@
+{
+  "campaign_id": "v3-b021017eb2e7e019f4ddfcdd82525129",
+  "production_commit": "617b53fc4493890e71907e68ec9e6858046dec14",
+  "status": "INDEPENDENT_PRIMARY_SOURCE_RECHECK_COMPLETED",
+  "items": [
+    {
+      "id": "web-1b78d40b9e4c4d277398",
+      "publisher": "African Finance Magazine",
+      "record_id": "cote-divoire-cocoa-abm-first-registration",
+      "before": "a9c0cbd89eb210d6a391665d1736c6adc590ac9c2fdab773ecf857c9a818b548",
+      "prior_status": "READY",
+      "prior_subject": "Côte d’Ivoire’s Cocoa ABM Project Becomes First Independently Validated Registered Activity",
+      "assessment": {
+        "accuracy": "Original copy rechecked against the dated issuer announcement; revise or remove unsupported interpretations.",
+        "substantiation": "Use named source and preserve original status; avoid extrapolation.",
+        "originality": "Original topic summary or generic analysis does not establish a sufficiently specific reporting contribution; replace with the actual investigation.",
+        "professional_publication_quality": "Rewrite as a concise article offer in the publisher's language."
+      },
+      "action": "REVISE",
+      "subject": "From registered cocoa resilience to bankable demand",
+      "body": "Côte d’Ivoire's Cocoa Livelihood Resilience project has become the first registered activity under the African Development Bank's Adaptation Benefits Mechanism. The mechanism links verified adaptation outcomes to Certified Adaptation Benefits.\n\nI would like to examine what a bank or corporate purchaser would actually be paying for, and how a cocoa farmer's expenditure on shade trees and crop diversification could translate into a verified payment. The article would trace the distinction between registration, verification, issuance and purchase, then examine the financing problem if farmers need to pay for adaptation before the benefits can be verified.",
+      "sources": [
+        "https://www.afdb.org/en/news-and-events/press-releases/cote-divoire-african-development-bank-unlocks-99575",
+        "https://www.afdb.org/en/documents/adaptation-benefits-mechanism-results-based-payments-resilience"
+      ],
+      "findings": {
+        "accuracy": {
+          "status": "PASS",
+          "reason": "Checked exact qualifiers against issuer announcement; AfDB announcement dated 21 December: first registration under ABM for Cocoa Livelihood Resilience, smallholder cocoa agroforestry in Soubré and Vavoua, shade trees and crop diversification. AfDB ABM results-based payments publication explains that developers generate certified benefits that various purchasers can buy."
+        },
+        "substantiation": {
+          "status": "PASS",
+          "reason": "Dated issuer source retained; externally reopened and verified. See linked sources."
+        },
+        "originality": {
+          "status": "PASS",
+          "reason": "Trace registration to actual adaptation-purchase and farmer cashflow."
+        },
+        "professional_publication_quality": {
+          "status": "PASS",
+          "reason": "Concise specific article offer for African banking and public finance in the verified publication language."
+        }
+      }
+    },
+    {
+      "id": "web-6e5c892cb9bd33fbe9fa",
+      "publisher": "Critical Minerals Review",
+      "record_id": "australia-us-korea-monazite-supply",
+      "before": "f66d59044062dc03132dad5918e1c14ccea5b84dc8149ab3ddf8fd08c483cf56",
+      "prior_status": "READY",
+      "prior_subject": "Australian Monazite Purchase Agreement Covers 1,048 Tonnes for Early-2027 Delivery to White Mesa",
+      "assessment": {
+        "accuracy": "Original copy rechecked against the dated issuer announcement; revise or remove unsupported interpretations.",
+        "substantiation": "Use named source and preserve original status; avoid extrapolation.",
+        "originality": "Original topic summary or generic analysis does not establish a sufficiently specific reporting contribution; replace with the actual investigation.",
+        "professional_publication_quality": "Rewrite as a concise article offer in the publisher's language."
+      },
+      "action": "REVISE",
+      "subject": "What qualifies a rare-earth feedstock purchase as magnet supply?",
+      "body": "Energy Fuels has agreed to buy approximately 1,048 tonnes of Australian monazite, with delivery to its Utah mill expected in early 2027. Its planned next rare-earth processing campaign is due to start in mid-2027.\n\nI'd like to examine which commercial milestones separate a feedstock purchase from dependable magnet supply: delivery, processing recovery, product qualification and downstream conversion. The piece would use the announcement as a case study of why miners and project investors should distinguish secured concentrate from commercially accepted separated oxides and finished magnets.",
+      "sources": [
+        "https://investors.energyfuels.com/2026-12-21-Energy-Fuels-Announces-Australian-Monazite-Purchase-Agreement-to-Support-Rare-Earth-Magnet-Supply-Chain",
+        "https://criticalmineralsreview.com/1057/"
+      ],
+      "findings": {
+        "accuracy": {
+          "status": "PASS",
+          "reason": "Checked exact qualifiers against issuer announcement; Energy Fuels announcement dated 21 December: agreement for approximately 1,048 metric tonnes of Australian monazite, expected early 2027 at White Mesa, next rare-earth campaign planned mid-2027 after current uranium campaign. Existing commercial NdPr separation, heavy rare-earth facilities under development with commissioning expected 2028. Operating Korean metal plant; VAC acquisition still pending, intended magnet plants in South Carolina and Germany."
+        },
+        "substantiation": {
+          "status": "PASS",
+          "reason": "Dated issuer source retained; externally reopened and verified. See linked sources."
+        },
+        "originality": {
+          "status": "PASS",
+          "reason": "Distinguish concentrate purchases from qualifying downstream oxide and magnet output."
+        },
+        "professional_publication_quality": {
+          "status": "PASS",
+          "reason": "Concise specific article offer for rare-earth mining and downstream supply in the verified publication language."
+        }
+      }
+    },
+    {
+      "id": "web-08579c3e3202b85c1aef",
+      "publisher": "Processing Magazine",
+      "record_id": "australia-us-korea-monazite-supply",
+      "before": "faf139b10dfdaba72607d4532992dbb401e1cccc3857bf14be549039567633ca",
+      "prior_status": "READY",
+      "prior_subject": "Energy Fuels Plans About 1,048 Tonnes of Australian Monazite for Early-2027 Delivery to White Mesa",
+      "assessment": {
+        "accuracy": "Original copy rechecked against the dated issuer announcement; revise or remove unsupported interpretations.",
+        "substantiation": "Use named source and preserve original status; avoid extrapolation.",
+        "originality": "Original topic summary or generic analysis does not establish a sufficiently specific reporting contribution; replace with the actual investigation.",
+        "professional_publication_quality": "Rewrite as a concise article offer in the publisher's language."
+      },
+      "action": "REVISE",
+      "subject": "The processing campaign behind an Australian monazite purchase",
+      "body": "Energy Fuels expects delivery of approximately 1,048 tonnes of Australian monazite early in 2027, ahead of a planned mid-year rare-earth campaign at White Mesa, following its current uranium campaign.\n\nI'd like to investigate how feedstock scheduling interacts with a shared mill's campaign timetable. The article would examine inventory preparation, feed qualification, recovery and campaign changeovers, and distinguish the existing light rare-earth separation capability from heavy rare-earth circuits still being developed. That would give plant operators a practical view of which production steps determine whether a raw-material agreement becomes usable output.",
+      "sources": [
+        "https://investors.energyfuels.com/2026-12-21-Energy-Fuels-Announces-Australian-Monazite-Purchase-Agreement-to-Support-Rare-Earth-Magnet-Supply-Chain"
+      ],
+      "findings": {
+        "accuracy": {
+          "status": "PASS",
+          "reason": "Checked exact qualifiers against issuer announcement; Energy Fuels announcement dated 21 December: agreement for approximately 1,048 metric tonnes of Australian monazite, expected early 2027 at White Mesa, next rare-earth campaign planned mid-2027 after current uranium campaign. Existing commercial NdPr separation, heavy rare-earth facilities under development with commissioning expected 2028. Operating Korean metal plant; VAC acquisition still pending, intended magnet plants in South Carolina and Germany."
+        },
+        "substantiation": {
+          "status": "PASS",
+          "reason": "Dated issuer source retained; externally reopened and verified. See linked sources."
+        },
+        "originality": {
+          "status": "PASS",
+          "reason": "Examine feed preparation, recovery and shared-mill sequencing."
+        },
+        "professional_publication_quality": {
+          "status": "PASS",
+          "reason": "Concise specific article offer for plant operations and processing in the verified publication language."
+        }
+      }
+    },
+    {
+      "id": "web-d90f7905b7b92e1df791",
+      "publisher": "Global Trade Magazine",
+      "record_id": "australia-us-korea-monazite-supply",
+      "before": "d12891fc9e9216c5e73d814d2387a0ce70a621e778b854eb8c9542ebafaf8cdf",
+      "prior_status": "HOLD",
+      "prior_subject": "Energy Fuels Secures 1,048 Tonnes of Australian Monazite for Early-2027 Delivery to White Mesa to Support Rare Earth Magnet Supply Chain",
+      "assessment": {
+        "accuracy": "Original copy rechecked against the dated issuer announcement; revise or remove unsupported interpretations.",
+        "substantiation": "Use named source and preserve original status; avoid extrapolation.",
+        "originality": "Original topic summary or generic analysis does not establish a sufficiently specific reporting contribution; replace with the actual investigation.",
+        "professional_publication_quality": "Rewrite as a concise article offer in the publisher's language."
+      },
+      "action": "REVISE",
+      "subject": "Why a monazite purchase is not yet a magnet shipment",
+      "body": "Energy Fuels' Australian purchase agreement covers approximately 1,048 tonnes of monazite expected at its US mill in early 2027. Its announced supply chain envisages oxide production in Utah, metal and alloy conversion at its operating Korean plant and magnet production through facilities associated with a pending acquisition.\n\nI'd like to trace each cross-border transfer and the commercial dependencies between them. The article would identify which shipment, processing and ownership milestones a buyer could follow before treating the agreement as a source of finished magnets, rather than assuming that raw-material volume is equivalent to downstream supply.",
+      "sources": [
+        "https://investors.energyfuels.com/2026-12-21-Energy-Fuels-Announces-Australian-Monazite-Purchase-Agreement-to-Support-Rare-Earth-Magnet-Supply-Chain"
+      ],
+      "findings": {
+        "accuracy": {
+          "status": "PASS",
+          "reason": "Checked exact qualifiers against issuer announcement; Energy Fuels announcement dated 21 December: agreement for approximately 1,048 metric tonnes of Australian monazite, expected early 2027 at White Mesa, next rare-earth campaign planned mid-2027 after current uranium campaign. Existing commercial NdPr separation, heavy rare-earth facilities under development with commissioning expected 2028. Operating Korean metal plant; VAC acquisition still pending, intended magnet plants in South Carolina and Germany."
+        },
+        "substantiation": {
+          "status": "PASS",
+          "reason": "Dated issuer source retained; externally reopened and verified. See linked sources."
+        },
+        "originality": {
+          "status": "PASS",
+          "reason": "Trace cross-border physical transfers and acquisition milestones."
+        },
+        "professional_publication_quality": {
+          "status": "PASS",
+          "reason": "Concise specific article offer for international trade and supply chains in the verified publication language."
+        }
+      }
+    },
+    {
+      "id": "web-4bf259895d687767fdfb",
+      "publisher": "The National UAE Business Section",
+      "record_id": "png-first-national-rice-board-harvest",
+      "before": "8b9e0fbc2eecfd5d7779152e86982c604ccb1c769da99367274a0589345fc6a2",
+      "prior_status": "READY",
+      "prior_subject": "Papua New Guinea’s National Rice and Grain Board Marks First Rice Harvest at Norikori Project, Advancing Import Replacement and Food Security",
+      "assessment": {
+        "accuracy": "Original copy rechecked against the dated issuer announcement; revise or remove unsupported interpretations.",
+        "substantiation": "Use named source and preserve original status; avoid extrapolation.",
+        "originality": "Original topic summary or generic analysis does not establish a sufficiently specific reporting contribution; replace with the actual investigation.",
+        "professional_publication_quality": "Rewrite as a concise article offer in the publisher's language."
+      },
+      "action": "REVISE",
+      "subject": "After Papua New Guinea's first rice harvest: what would replace an import?",
+      "body": "Papua New Guinea's government reported a first harvest at Norikori under its National Rice and Grain Board on 13 December. It also outlined plans for regional seed banks and acknowledged previous administrative and funding delays.\n\nI would like to investigate the business economics of turning a first harvest into sustained import replacement. The article would distinguish harvested paddy from marketable milled rice, then examine repeat yields, seed multiplication, processing costs and distribution against the price of imported rice. That distinction offers a practical test of whether the production milestone can become durable domestic supply.",
+      "sources": [
+        "https://www.pmnec.gov.pg/pm-marape-welcomes-historic-rice-harvest-reaffirms-commitment-to-national-food-security/",
+        "https://www.thenationalnews.com/business/abu-dhabis-al-dahra-to-boost-food-security-with-dh140-million-rice-plant-in-kizad-1.201197",
+        "https://www.thenationalnews.com/business/energy/baker-hughes-clinches-major-papua-new-guinea-gasfield-services-contract-1.617826"
+      ],
+      "findings": {
+        "accuracy": {
+          "status": "PASS",
+          "reason": "Checked exact qualifiers against issuer announcement; PNG Prime Minister's release dated 21 December: first harvest under new National Rice and Grain Board at Norikori on 13 December, delayed original 2025 target due to administration/funding, planned Highlands and Southern regional seed banks, mechanised production, processing and value addition."
+        },
+        "substantiation": {
+          "status": "PASS",
+          "reason": "Dated issuer source retained; externally reopened and verified. See linked sources."
+        },
+        "originality": {
+          "status": "PASS",
+          "reason": "Compare milled-rice output economics to import prices rather than assuming a harvest replaces imports."
+        },
+        "professional_publication_quality": {
+          "status": "PASS",
+          "reason": "Concise specific article offer for international business, food-security economics; published UAE rice logistics and PNG industrial coverage in the verified publication language."
+        }
+      }
+    },
+    {
+      "id": "web-c294820f9b7ff30e27f7",
+      "publisher": "Alama Report",
+      "record_id": "png-first-national-rice-board-harvest",
+      "before": "9414e29b09458f6109c074a7b71715201ee6cfa7b3baf765b11f3f737a4b65a1",
+      "prior_status": "READY",
+      "prior_subject": "Papua New Guinea's National Rice Board Marks Milestone with First Large-Scale Rice Harvest Under New Program",
+      "assessment": {
+        "accuracy": "Original copy rechecked against the dated issuer announcement; revise or remove unsupported interpretations.",
+        "substantiation": "Use named source and preserve original status; avoid extrapolation.",
+        "originality": "Topic summary does not establish a reader-specific reporting contribution.",
+        "professional_publication_quality": "Alama Report explicitly covers West African economies; this PNG discovery has no independently demonstrated West African connection. Do not force one."
+      },
+      "action": "EXCLUDE",
+      "reason": "Alama Report covers African economies, including its West African newsletter; PNG rice has no evidenced African connection.",
+      "sources": [
+        "https://www.pmnec.gov.pg/pm-marape-welcomes-historic-rice-harvest-reaffirms-commitment-to-national-food-security/",
+        "https://www.alamareport.com/about/"
+      ],
+      "findings": {
+        "accuracy": {
+          "status": "HOLD",
+          "reason": "Original text is not retained for publication."
+        },
+        "substantiation": {
+          "status": "HOLD",
+          "reason": "Dated issuer source retained; externally reopened and verified. See linked sources."
+        },
+        "originality": {
+          "status": "HOLD",
+          "reason": "No readership connection."
+        },
+        "professional_publication_quality": {
+          "status": "HOLD",
+          "reason": "Alama Report covers African economies, including its West African newsletter; PNG rice has no evidenced African connection."
+        }
+      }
+    },
+    {
+      "id": "web-14c466ae38a7286ea7d5",
+      "publisher": "Transmission & Distribution World",
+      "record_id": "vietnam-reach1-transmission",
+      "before": "9aec49d42a734e3fac5f2bbce00e06b2aadb8e35ff8bd8b6a8068cbbf7626a8f",
+      "prior_status": "HOLD",
+      "prior_subject": "Vietnam advances transmission infrastructure to unlock nearly $2bn private renewable investments under US$183.5m WB-backed REACH1 project",
+      "assessment": {
+        "accuracy": "Original copy rechecked against the dated issuer announcement; revise or remove unsupported interpretations.",
+        "substantiation": "Use named source and preserve original status; avoid extrapolation.",
+        "originality": "Original topic summary or generic analysis does not establish a sufficiently specific reporting contribution; replace with the actual investigation.",
+        "professional_publication_quality": "Rewrite as a concise article offer in the publisher's language."
+      },
+      "action": "REVISE",
+      "subject": "Vietnam's new transmission corridor: capacity versus generation connections",
+      "body": "The World Bank approved a US$183.5 million loan for Viet Nam's REACH1 project, whose proposed 330 km transmission corridor is expected to add 2,500 MW of capacity and enable nearly 2,000 MW of private renewables to connect.\n\nI'd like to examine why the transmission rating and the amount of generation able to connect are different measures. The article would trace the planned line, associated connection requirements and commissioning sequence, and identify the operating and connection evidence that utilities would need to establish whether additional capacity translates into usable grid access.",
+      "sources": [
+        "https://www.worldbank.org/en/news/press-release/2026/12/18/world-bank-supports-viet-nam-in-advancing-sustainable-growth-and-job-creation"
+      ],
+      "findings": {
+        "accuracy": {
+          "status": "PASS",
+          "reason": "Checked exact qualifiers against issuer announcement; World Bank release dated 18 December: loan approval US$183.5m for REACH1, planned 330km 500kV double-circuit line, expected 2,500 MW additional transmission capacity and nearly 2,000 MW private wind/solar capacity connection; Canada US$48.7m concessional, NPT to mobilise US$209.2m commercial finance."
+        },
+        "substantiation": {
+          "status": "PASS",
+          "reason": "Dated issuer source retained; externally reopened and verified. See linked sources."
+        },
+        "originality": {
+          "status": "PASS",
+          "reason": "Compare transmission capacity with actually connectable project capacity."
+        },
+        "professional_publication_quality": {
+          "status": "PASS",
+          "reason": "Concise specific article offer for electric utility transmission and distribution operations in the verified publication language."
+        }
+      }
+    },
+    {
+      "id": "web-273168d7fd89b74709fa",
+      "publisher": "Renewable Watch",
+      "record_id": "vietnam-reach1-transmission",
+      "before": "0b8e743c05c4697255bc7138389ca10a6edc6a8b4b042fd7ccb172fdcda290ce",
+      "prior_status": "HOLD",
+      "prior_subject": "World Bank and Canada finance Vietnam's 330 km 500 kV transmission line enabling 2 GW private renewables integration",
+      "assessment": {
+        "accuracy": "Original copy rechecked against the dated issuer announcement; revise or remove unsupported interpretations.",
+        "substantiation": "Use named source and preserve original status; avoid extrapolation.",
+        "originality": "Original topic summary or generic analysis does not establish a sufficiently specific reporting contribution; replace with the actual investigation.",
+        "professional_publication_quality": "Rewrite as a concise article offer in the publisher's language."
+      },
+      "action": "REVISE",
+      "subject": "When transmission finance becomes financeable renewable capacity",
+      "body": "The World Bank's REACH1 approval is intended to enable nearly 2,000 MW of private wind and solar capacity to connect to the Vietnamese grid. The transmission project combines World Bank and Canadian financing with commercial funding that the national transmission company is expected to mobilise.\n\nI would like to investigate what renewable developers need between transmission financing and an economically usable connection. The article would distinguish announced grid capacity from the timing of interconnection, commissioning and electricity sales, with a practical comparison of which milestones a developer or lender can use to assess generation-project readiness.",
+      "sources": [
+        "https://www.worldbank.org/en/news/press-release/2026/12/18/world-bank-supports-viet-nam-in-advancing-sustainable-growth-and-job-creation",
+        "https://renewablewatch.in/news/singapore-approves-13-gw-clean-power-imports-12756868"
+      ],
+      "findings": {
+        "accuracy": {
+          "status": "PASS",
+          "reason": "Checked exact qualifiers against issuer announcement; World Bank release dated 18 December: loan approval US$183.5m for REACH1, planned 330km 500kV double-circuit line, expected 2,500 MW additional transmission capacity and nearly 2,000 MW private wind/solar capacity connection; Canada US$48.7m concessional, NPT to mobilise US$209.2m commercial finance."
+        },
+        "substantiation": {
+          "status": "PASS",
+          "reason": "Dated issuer source retained; externally reopened and verified. See linked sources."
+        },
+        "originality": {
+          "status": "PASS",
+          "reason": "Examine connection milestones that determine developer revenue readiness."
+        },
+        "professional_publication_quality": {
+          "status": "PASS",
+          "reason": "Concise specific article offer for renewable developers and lenders in the verified publication language."
+        }
+      }
+    },
+    {
+      "id": "web-fa58a91d82bad969d2a8",
+      "publisher": "Egypt Oil & Gas",
+      "record_id": "egypt-energy-valley-solar-storage",
+      "before": "29a4b8fc2b15aed03857ab098d5f44bdbc4aba56f202620b9e23983d50da1d3e",
+      "prior_status": "HOLD",
+      "prior_subject": "AfDB approves up to US$100m financing package for Egypt's US$1.65bn solar and storage project with 25-year take-or-pay PPA",
+      "assessment": {
+        "accuracy": "Original copy rechecked against the dated issuer announcement; revise or remove unsupported interpretations.",
+        "substantiation": "Use named source and preserve original status; avoid extrapolation.",
+        "originality": "Original topic summary or generic analysis does not establish a sufficiently specific reporting contribution; replace with the actual investigation.",
+        "professional_publication_quality": "Rewrite as a concise article offer in the publisher's language."
+      },
+      "action": "REVISE",
+      "subject": "Egypt's Energy Valley: one project, different jobs for batteries",
+      "body": "The AfDB has approved up to US$100 million for Energy Valley, a solar and battery development across several Egyptian sites. Its Minya hybrid facility is designed to provide firm clean power around the clock, while separate battery installations are intended to support the wider grid.\n\nI'd like to examine how storage serving industrial demand differs commercially from storage serving peak demand and grid services. The article would trace the role of the long-term electricity purchase agreement, the different facility functions and the revenue or operating evidence needed to understand where the project's risk sits.",
+      "sources": [
+        "https://www.afdb.org/en/news-and-events/press-releases/egypt-african-development-bank-approves-us100-99457"
+      ],
+      "findings": {
+        "accuracy": {
+          "status": "PASS",
+          "reason": "Checked exact qualifiers against issuer announcement; AfDB release dated 16 December: up to US$100m approved for Energy Valley estimated US$1.65bn, Minya hybrid designed for at least 100MW firm round-the-clock clean capacity supporting nearby green industrial zone, two standalone BESS support peak demand, grid services and resilience; EETC 25-year take-or-pay PPA."
+        },
+        "substantiation": {
+          "status": "PASS",
+          "reason": "Dated issuer source retained; externally reopened and verified. See linked sources."
+        },
+        "originality": {
+          "status": "PASS",
+          "reason": "Separate industrial firm supply from standalone peak/grid storage roles."
+        },
+        "professional_publication_quality": {
+          "status": "PASS",
+          "reason": "Concise specific article offer for Egypt energy industry in the verified publication language."
+        }
+      }
+    },
+    {
+      "id": "web-bbd043666a5014a08814",
+      "publisher": "The Telegraph Nigeria",
+      "record_id": "nigeria-desert-to-power-phase-one",
+      "before": "3c2695231e61b6e56aecf52e1e4f922f72550da8f2b9cf6f08a7df953b37d946",
+      "prior_status": "READY",
+      "prior_subject": "AfDB approves US$400 million loan for Nigeria's Desert to Power Phase One, aiming to mobilise about US$450 million in private and local currency capital via subsidies",
+      "assessment": {
+        "accuracy": "Original copy rechecked against the dated issuer announcement; revise or remove unsupported interpretations.",
+        "substantiation": "Use named source and preserve original status; avoid extrapolation.",
+        "originality": "Original topic summary or generic analysis does not establish a sufficiently specific reporting contribution; replace with the actual investigation.",
+        "professional_publication_quality": "Rewrite as a concise article offer in the publisher's language."
+      },
+      "action": "REVISE",
+      "subject": "Nigeria's power-access subsidies: who carries the connection risk?",
+      "body": "The AfDB approved a US$400 million loan for the first Nigerian phase of Desert to Power. It says competitive, performance-linked subsidies are intended to draw approximately US$450 million in private and local-currency capital.\n\nI'd like to report on how the timing of subsidy payments can affect the cash requirements of distributed-power developers. The article would examine what counts as delivered performance, when developers may have to finance equipment and installation, and how payment terms could influence which communities and businesses can be served. It would distinguish the capital-mobilisation target from completed connections.",
+      "sources": [
+        "https://www.afdb.org/en/news-and-events/press-releases/nigeria-afdb-approves-us400-million-expand-99464"
+      ],
+      "findings": {
+        "accuracy": {
+          "status": "PASS",
+          "reason": "Checked exact qualifiers against issuer announcement; AfDB release dated 16 December: board approval on 15 December US$400m loan phase one Nigeria Desert to Power; competitive performance-linked subsidies intended to mobilise about US$450m private and local-currency capital."
+        },
+        "substantiation": {
+          "status": "PASS",
+          "reason": "Dated issuer source retained; externally reopened and verified. See linked sources."
+        },
+        "originality": {
+          "status": "PASS",
+          "reason": "Examine subsidy payment timing and developers’ pre-payment cash exposure."
+        },
+        "professional_publication_quality": {
+          "status": "PASS",
+          "reason": "Concise specific article offer for Nigerian business and electricity access in the verified publication language."
+        }
+      }
+    },
+    {
+      "id": "web-bf1b645045279be22a45",
+      "publisher": "Solar Power World",
+      "record_id": "nigeria-desert-to-power-phase-one",
+      "before": "3ff5d8d33c293514244accae76e8dac308b59e66096db23f4637a2859d8c39a3",
+      "prior_status": "READY",
+      "prior_subject": "Nigeria's AfDB-Backed Desert to Power Phase One: US$400m Approval to Mobilize US$450m Private and Local-Currency Capital",
+      "assessment": {
+        "accuracy": "Original copy rechecked against the dated issuer announcement; revise or remove unsupported interpretations.",
+        "substantiation": "Use named source and preserve original status; avoid extrapolation.",
+        "originality": "Topic summary does not establish a reader-specific reporting contribution.",
+        "professional_publication_quality": "Solar Power World explicitly serves the US solar contractor market; the Nigerian subsidy proposal lacks a demonstrated US-specific connection. Do not force one."
+      },
+      "action": "EXCLUDE",
+      "reason": "Solar Power World explicitly serves the US solar contractor market; the Nigerian subsidy proposal lacks a demonstrated US-specific connection. Do not force one.",
+      "sources": [
+        "https://www.afdb.org/en/news-and-events/press-releases/nigeria-afdb-approves-us400-million-expand-99464",
+        "https://www.solarpowerworldonline.com/solar-power-world-editorial-guidelines/"
+      ],
+      "findings": {
+        "accuracy": {
+          "status": "HOLD",
+          "reason": "Original text is not retained for publication."
+        },
+        "substantiation": {
+          "status": "HOLD",
+          "reason": "Dated issuer source retained; externally reopened and verified. See linked sources."
+        },
+        "originality": {
+          "status": "HOLD",
+          "reason": "No readership connection."
+        },
+        "professional_publication_quality": {
+          "status": "HOLD",
+          "reason": "Solar Power World explicitly serves the US solar contractor market; the Nigerian subsidy proposal lacks a demonstrated US-specific connection. Do not force one."
+        }
+      }
+    },
+    {
+      "id": "web-067e3c1d6114b1670444",
+      "publisher": "The Northern Miner",
+      "record_id": "chile-sectoral-permit-reform",
+      "before": "44ca62e34ab07310e9c1ef1944bb94c4ea1759bbab96d5f368ff6d7c11921cae",
+      "prior_status": "READY",
+      "prior_subject": "IDB approves up to US$200 million to finance Chile's digital permitting reform aiming to reduce authorization time by nine months by 2028",
+      "assessment": {
+        "accuracy": "Original copy rechecked against the dated issuer announcement; revise or remove unsupported interpretations.",
+        "substantiation": "Use named source and preserve original status; avoid extrapolation.",
+        "originality": "Original topic summary or generic analysis does not establish a sufficiently specific reporting contribution; replace with the actual investigation.",
+        "professional_publication_quality": "Rewrite as a concise article offer in the publisher's language."
+      },
+      "action": "REVISE",
+      "subject": "Chile's mining permit reform: which milestones actually move?",
+      "body": "The Inter-American Development Bank approved a US$200 million policy loan to support Chile's sectoral permit reforms. The bank identifies consolidation of 16 mining authorisations into one procedure and replacement of another 18 low-risk approvals with sworn declarations.\n\nI'd like to investigate which changes could make a difference to a mine's critical path, and which approvals or oversight obligations remain important. The article would map the new procedures against the sequence of development milestones, distinguishing a shorter administrative process from an earlier construction or production date.",
+      "sources": [
+        "https://www.iadb.org/en/news/chile-boost-private-investment-200-million-financing-idb"
+      ],
+      "findings": {
+        "accuracy": {
+          "status": "PASS",
+          "reason": "Checked exact qualifiers against issuer announcement; IDB release: approved US$200m policy loan to implement Chile sectoral authorization law; mining consolidates 16 authorisations and replaces 18 low-risk authorisations with sworn declarations subject to later oversight; target nine months shorter average processing by 2028."
+        },
+        "substantiation": {
+          "status": "PASS",
+          "reason": "Dated issuer source retained; externally reopened and verified. See linked sources."
+        },
+        "originality": {
+          "status": "PASS",
+          "reason": "Map permit procedure changes to the mine development critical path."
+        },
+        "professional_publication_quality": {
+          "status": "PASS",
+          "reason": "Concise specific article offer for mining development and permitting in the verified publication language."
+        }
+      }
+    },
+    {
+      "id": "web-bde94c58ea73370633c7",
+      "publisher": "Territorio Minero",
+      "record_id": "chile-sectoral-permit-reform",
+      "before": "299ba8e297fc666cae19f9384b2af76b44527a36c952800a492e7295bdbb9bdc",
+      "prior_status": "READY",
+      "prior_subject": "El BID aprueba hasta US$200 millones para digitalizar permisos sectoriales en Chile y reducir tiempos de autorización",
+      "assessment": {
+        "accuracy": "Original copy rechecked against the dated issuer announcement; revise or remove unsupported interpretations.",
+        "substantiation": "Use named source and preserve original status; avoid extrapolation.",
+        "originality": "Original topic summary or generic analysis does not establish a sufficiently specific reporting contribution; replace with the actual investigation.",
+        "professional_publication_quality": "Rewrite as a concise article offer in the publisher's language."
+      },
+      "action": "REVISE",
+      "subject": "Permisos mineros en Chile: ¿qué cambia para los proveedores?",
+      "body": "El BID aprobó un préstamo de US$200 millones para apoyar la reforma de autorizaciones sectoriales de Chile. En minería, la reforma reúne 16 autorizaciones en un solo procedimiento y sustituye otras 18 de bajo riesgo por declaraciones juradas sujetas a fiscalización posterior.\n\nMe gustaría investigar cómo esos cambios podrían afectar la planificación comercial de los proveedores mineros. El artículo distinguiría las autorizaciones que habilitan actividades concretas de los hitos que permiten contratar equipos, personal y servicios. Así, examinaría qué señales verificables pueden usar los proveedores para ajustar sus calendarios sin confundir una reducción de trámites con el inicio efectivo de las obras.",
+      "sources": [
+        "https://www.iadb.org/en/news/chile-boost-private-investment-200-million-financing-idb"
+      ],
+      "findings": {
+        "accuracy": {
+          "status": "PASS",
+          "reason": "Checked exact qualifiers against issuer announcement; IDB release: approved US$200m policy loan to implement Chile sectoral authorization law; mining consolidates 16 authorisations and replaces 18 low-risk authorisations with sworn declarations subject to later oversight; target nine months shorter average processing by 2028."
+        },
+        "substantiation": {
+          "status": "PASS",
+          "reason": "Dated issuer source retained; externally reopened and verified. See linked sources."
+        },
+        "originality": {
+          "status": "PASS",
+          "reason": "Tie procedure changes to supplier equipment and work scheduling."
+        },
+        "professional_publication_quality": {
+          "status": "PASS",
+          "reason": "Concise specific article offer for Chilean mining suppliers; Spanish publication in the verified publication language."
+        }
+      }
+    },
+    {
+      "id": "web-6dc580afc05eefce476b",
+      "publisher": "Hydrocarbon Processing",
+      "record_id": "indonesia-masela-fid-window",
+      "before": "160e31555ca742845f133c085549d23c28631f7124a2161faeb6ae61cc39f36a",
+      "prior_status": "HOLD",
+      "prior_subject": "Indonesia's Masela LNG Project Nears Final Investment Decision Window with Strong FEED Progress and Domestic Gas Contracts",
+      "assessment": {
+        "accuracy": "Original copy rechecked against the dated issuer announcement; revise or remove unsupported interpretations.",
+        "substantiation": "Use named source and preserve original status; avoid extrapolation.",
+        "originality": "Original topic summary or generic analysis does not establish a sufficiently specific reporting contribution; replace with the actual investigation.",
+        "professional_publication_quality": "Rewrite as a concise article offer in the publisher's language."
+      },
+      "action": "REVISE",
+      "subject": "Masela LNG: which specialist work can proceed before FID?",
+      "body": "Indonesia's energy ministry says Masela has completed front-end engineering and signed domestic gas supply contracts, while urging a final investment decision by January 2027. The ministry also described discussions on foreign subcontractors for specialist work that domestic firms cannot yet undertake.\n\nI'd like to investigate the boundary between technical preparation and commercially committed construction. The article would examine which engineering, technology and contractor requirements are already established, how the proposed international subcontracting arrangements might affect work packages, and what tender and investment milestones service companies should distinguish before treating Masela as a committed construction market.",
+      "sources": [
+        "https://www.esdm.go.id/en/media-center/news-archives/dorong-fid-masela-paling-lambat-januari-2027-pemerintah-siap-fasilitasi-inpex-dan-perkuat-industri-jasa-migas-nasional"
+      ],
+      "findings": {
+        "accuracy": {
+          "status": "PASS",
+          "reason": "Checked exact qualifiers against issuer announcement; Indonesia ESDM release dated 17 December: completed FEED October 2026, signed domestic contracts with PLN, PGN, Pupuk Indonesia. Government urges FID by January 2027. INPEX asks for foreign subcontractors; government considers specialist high-tech work where local subcontractors cannot do it, no final decision."
+        },
+        "substantiation": {
+          "status": "PASS",
+          "reason": "Dated issuer source retained; externally reopened and verified. See linked sources."
+        },
+        "originality": {
+          "status": "PASS",
+          "reason": "Investigate technical preparation versus commercially committed specialist contracts."
+        },
+        "professional_publication_quality": {
+          "status": "PASS",
+          "reason": "Concise specific article offer for hydrocarbon processing and engineering services in the verified publication language."
+        }
+      }
+    }
+  ],
+  "x": {
+    "id": "x",
+    "before": "9da33110ab84d76b3f8bb78dbc4856031b71c05763a97fea0318f1980bbfffeb",
+    "body": "Eight developments to watch on 22 December. Financing approvals, a harvest and a supply agreement mark different stages of delivery.\n\nCôte d’Ivoire — The AfDB reports the first registration under its Adaptation Benefits Mechanism, a step towards certifying measured resilience outcomes. Registration is not proof of a benefit sale.\nhttps://www.afdb.org/en/news-and-events/press-releases/cote-divoire-african-development-bank-unlocks-99575\n\nEastern Highlands, Papua New Guinea — The government reports a harvest on 13 December at Norikori and plans regional seed banks; the harvest is not proof of rice self-sufficiency.\nhttps://www.pmnec.gov.pg/pm-marape-welcomes-historic-rice-harvest-reaffirms-commitment-to-national-food-security/\n\nDak Lak to Tay Ninh, Viet Nam — The proposed 330 km, 500 kV line is expected to enable nearly 2,000 MW of private wind and solar capacity to connect.\nhttps://www.worldbank.org/en/news/press-release/2026/12/18/world-bank-supports-viet-nam-in-advancing-sustainable-growth-and-job-creation\n\nEgypt — The estimated US$1.65bn project combines solar and storage at several sites, with a 25-year electricity purchase agreement.\nhttps://www.afdb.org/en/news-and-events/press-releases/egypt-african-development-bank-approves-us100-99457\n\nNigeria — Competitive, performance-linked subsidies are intended to mobilise approximately US$450m in private and local-currency capital.\nhttps://www.afdb.org/en/news-and-events/press-releases/nigeria-afdb-approves-us400-million-expand-99464\n\nAustralia / US / South Korea / Germany — The company expects delivery to White Mesa in early 2027, before its planned mid-2027 rare-earth processing campaign. Its acquisition of VAC remains pending.\nhttps://investors.energyfuels.com/2026-12-21-Energy-Fuels-Announces-Australian-Monazite-Purchase-Agreement-to-Support-Rare-Earth-Magnet-Supply-Chain\n\nChile — The programme aims to reduce average approval processing time by nine months by 2028; this is a target, not a measured result.\nhttps://www.iadb.org/en/news/chile-boost-private-investment-200-million-financing-idb\n\nTanimbar, Indonesia — The ministry reports completed front-end engineering and signed domestic gas supply contracts; the targeted investment decision remains a future milestone.\nhttps://www.esdm.go.id/en/media-center/news-archives/dorong-fid-masela-paling-lambat-januari-2027-pemerintah-siap-fasilitasi-inpex-dan-perkuat-industri-jasa-migas-nasional",
+    "visual_brief": {
+      "cards": [
+        {
+          "actors": [
+            "AfDB",
+            "FIRCA",
+            "CIFOR-ICRAF"
+          ],
+          "headline": "Côte d’Ivoire cocoa project becomes first registered ABM activity",
+          "id": "cote-divoire-cocoa-abm-first-registration",
+          "location": "Côte d’Ivoire",
+          "status": "CONFIRMED"
+        },
+        {
+          "actors": [
+            "National Rice and Grain Board",
+            "KOICA"
+          ],
+          "headline": "PNG records first rice harvest under new National Rice and Grain Board",
+          "id": "png-first-national-rice-board-harvest",
+          "location": "Eastern Highlands, Papua New Guinea",
+          "status": "CONFIRMED"
+        },
+        {
+          "actors": [
+            "World Bank",
+            "National Power Transmission Corporation"
+          ],
+          "headline": "World Bank approves US$183.5m for Viet Nam’s REACH1 transmission project",
+          "id": "vietnam-reach1-transmission",
+          "location": "Dak Lak to Tay Ninh, Viet Nam",
+          "status": "CONFIRMED"
+        },
+        {
+          "actors": [
+            "African Development Bank",
+            "EETC"
+          ],
+          "headline": "AfDB approves up to US$100m for Egypt’s Energy Valley",
+          "id": "egypt-energy-valley-solar-storage",
+          "location": "Egypt",
+          "status": "CONFIRMED"
+        },
+        {
+          "actors": [
+            "African Development Bank",
+            "Nigeria Rural Electrification Agency"
+          ],
+          "headline": "AfDB approves US$400m loan for Nigeria’s Desert to Power",
+          "id": "nigeria-desert-to-power-phase-one",
+          "location": "Nigeria",
+          "status": "CONFIRMED"
+        },
+        {
+          "actors": [
+            "Energy Fuels (NYSE American:UUUU; TSX:EFR; ASX:EF2)",
+            "Vacuumschmelze"
+          ],
+          "headline": "Energy Fuels agrees to buy approximately 1,048 tonnes of Australian monazite",
+          "id": "australia-us-korea-monazite-supply",
+          "location": "Australia / US / South Korea / Germany",
+          "status": "FORMING"
+        },
+        {
+          "actors": [
+            "Inter-American Development Bank"
+          ],
+          "headline": "IDB approves US$200m loan for Chile’s sectoral permits reform",
+          "id": "chile-sectoral-permit-reform",
+          "location": "Chile",
+          "status": "FORMING"
+        },
+        {
+          "actors": [
+            "INPEX (TSE:1605)",
+            "PLN",
+            "PGN",
+            "Pupuk Indonesia"
+          ],
+          "headline": "Indonesia urges Masela LNG investment decision by January 2027",
+          "id": "indonesia-masela-fid-window",
+          "location": "Tanimbar, Indonesia",
+          "status": "INVESTIGATE"
+        }
+      ],
+      "date": "2026-12-22"
+    },
+    "assessment": "Corrected ABM name, purchase versus supply, approximate tonnage, funding ceiling, missing Nigerian loan amount, and future-event qualifiers. Retained eight discoveries and scanner classifications.",
+    "sources": [
+      "https://www.afdb.org/en/news-and-events/press-releases/cote-divoire-african-development-bank-unlocks-99575",
+      "https://www.pmnec.gov.pg/pm-marape-welcomes-historic-rice-harvest-reaffirms-commitment-to-national-food-security/",
+      "https://www.worldbank.org/en/news/press-release/2026/12/18/world-bank-supports-viet-nam-in-advancing-sustainable-growth-and-job-creation",
+      "https://www.afdb.org/en/news-and-events/press-releases/egypt-african-development-bank-approves-us100-99457",
+      "https://www.afdb.org/en/news-and-events/press-releases/nigeria-afdb-approves-us400-million-expand-99464",
+      "https://investors.energyfuels.com/2026-12-21-Energy-Fuels-Announces-Australian-Monazite-Purchase-Agreement-to-Support-Rare-Earth-Magnet-Supply-Chain",
+      "https://www.iadb.org/en/news/chile-boost-private-investment-200-million-financing-idb",
+      "https://www.esdm.go.id/en/media-center/news-archives/dorong-fid-masela-paling-lambat-januari-2027-pemerintah-siap-fasilitasi-inpex-dan-perkuat-industri-jasa-migas-nasional"
+    ],
+    "findings": {
+      "accuracy": {
+        "status": "PASS",
+        "reason": "Every headline and body claim checked against the eight source releases; corrected ABM name, purchase direction, financing ceiling and future FID target."
+      },
+      "substantiation": {
+        "status": "PASS",
+        "reason": "All eight issuer links retained and matched to individual cards."
+      },
+      "originality": {
+        "status": "PASS",
+        "reason": "Useful selection and distinctions between announcements, approvals and actual outcomes under approved X digest criteria."
+      },
+      "professional_publication_quality": {
+        "status": "PASS",
+        "reason": "Previously rendered existing graphic and visually inspected; concise digest, accurate card labels."
+      }
+    }
+  },
+  "primary_evidence": {
+    "cote-divoire-cocoa-abm-first-registration": {
+      "source": "https://www.afdb.org/en/news-and-events/press-releases/cote-divoire-african-development-bank-unlocks-99575",
+      "facts": "AfDB announcement dated 21 December: first registration under ABM for Cocoa Livelihood Resilience, smallholder cocoa agroforestry in Soubré and Vavoua, shade trees and crop diversification. AfDB ABM results-based payments publication explains that developers generate certified benefits that various purchasers can buy."
+    },
+    "australia-us-korea-monazite-supply": {
+      "source": "https://investors.energyfuels.com/2026-12-21-Energy-Fuels-Announces-Australian-Monazite-Purchase-Agreement-to-Support-Rare-Earth-Magnet-Supply-Chain",
+      "facts": "Energy Fuels announcement dated 21 December: agreement for approximately 1,048 metric tonnes of Australian monazite, expected early 2027 at White Mesa, next rare-earth campaign planned mid-2027 after current uranium campaign. Existing commercial NdPr separation, heavy rare-earth facilities under development with commissioning expected 2028. Operating Korean metal plant; VAC acquisition still pending, intended magnet plants in South Carolina and Germany."
+    },
+    "png-first-national-rice-board-harvest": {
+      "source": "https://www.pmnec.gov.pg/pm-marape-welcomes-historic-rice-harvest-reaffirms-commitment-to-national-food-security/",
+      "facts": "PNG Prime Minister's release dated 21 December: first harvest under new National Rice and Grain Board at Norikori on 13 December, delayed original 2025 target due to administration/funding, planned Highlands and Southern regional seed banks, mechanised production, processing and value addition."
+    },
+    "vietnam-reach1-transmission": {
+      "source": "https://www.worldbank.org/en/news/press-release/2026/12/18/world-bank-supports-viet-nam-in-advancing-sustainable-growth-and-job-creation",
+      "facts": "World Bank release dated 18 December: loan approval US$183.5m for REACH1, planned 330km 500kV double-circuit line, expected 2,500 MW additional transmission capacity and nearly 2,000 MW private wind/solar capacity connection; Canada US$48.7m concessional, NPT to mobilise US$209.2m commercial finance."
+    },
+    "egypt-energy-valley-solar-storage": {
+      "source": "https://www.afdb.org/en/news-and-events/press-releases/egypt-african-development-bank-approves-us100-99457",
+      "facts": "AfDB release dated 16 December: up to US$100m approved for Energy Valley estimated US$1.65bn, Minya hybrid designed for at least 100MW firm round-the-clock clean capacity supporting nearby green industrial zone, two standalone BESS support peak demand, grid services and resilience; EETC 25-year take-or-pay PPA."
+    },
+    "nigeria-desert-to-power-phase-one": {
+      "source": "https://www.afdb.org/en/news-and-events/press-releases/nigeria-afdb-approves-us400-million-expand-99464",
+      "facts": "AfDB release dated 16 December: board approval on 15 December US$400m loan phase one Nigeria Desert to Power; competitive performance-linked subsidies intended to mobilise about US$450m private and local-currency capital."
+    },
+    "chile-sectoral-permit-reform": {
+      "source": "https://www.iadb.org/en/news/chile-boost-private-investment-200-million-financing-idb",
+      "facts": "IDB release: approved US$200m policy loan to implement Chile sectoral authorization law; mining consolidates 16 authorisations and replaces 18 low-risk authorisations with sworn declarations subject to later oversight; target nine months shorter average processing by 2028."
+    },
+    "indonesia-masela-fid-window": {
+      "source": "https://www.esdm.go.id/en/media-center/news-archives/dorong-fid-masela-paling-lambat-januari-2027-pemerintah-siap-fasilitasi-inpex-dan-perkuat-industri-jasa-migas-nasional",
+      "facts": "Indonesia ESDM release dated 17 December: completed FEED October 2026, signed domestic contracts with PLN, PGN, Pupuk Indonesia. Government urges FID by January 2027. INPEX asks for foreign subcontractors; government considers specialist high-tech work where local subcontractors cannot do it, no final decision."
+    }
+  }
+}
