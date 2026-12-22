@@ -4,13 +4,14 @@ import {fingerprint} from '../../vendor/emradar-v3-authoritative/clean/workspace
 import {campaignAsk,editorialPublisherProfile} from './provider.mjs';
 import {reviewProposals,proposalCore} from './proposal-review.mjs';
 import {enrichEditorialInput} from './reliability-candidate.mjs';
-import {editorialSourceReader,readSource} from './source.mjs';
-export const probeKey='testing-room:editorial-reliability-20261222-v1';
+import {editorialSourceReader,readSource} from './reliability-source.mjs';
+export const probeKey='testing-room:editorial-reliability-20261222-v2';
 const cases=[
  ['v3-2a51316985e44d207504a381508185ac','web-13d05e6302aa9746dc21'],
  ['v3-a9f3c7708e0476a4f0d7dcbe746d1470','web-9532986bdfe06dcb3fc1'],
  ['v3-b021017eb2e7e019f4ddfcdd82525129','web-4bf259895d687767fdfb'],
- ['v3-b021017eb2e7e019f4ddfcdd82525129','web-14c466ae38a7286ea7d5']
+ ['v3-b021017eb2e7e019f4ddfcdd82525129','web-14c466ae38a7286ea7d5'],
+ ['v3-b021017eb2e7e019f4ddfcdd82525129','web-fa58a91d82bad969d2a8']
 ];
 export async function runReliabilityProbe({adapter,workspace,openai,formatEmail}){
  if(await adapter.read(probeKey))return;
@@ -25,7 +26,7 @@ export async function runReliabilityProbe({adapter,workspace,openai,formatEmail}
   destinations.push({...dest,readership:profile.readership,language:profile.language,story_match:undefined,angle:undefined,fit:undefined});
  }
  const scan={snapshot_date:'2026-12-22',source_key:probeKey};
- const initial={id:probeKey,phase:'PUBLICATION_REVIEW',scan,preparation_input:{document:{records:sources}},destinations,assets:{},decisions:{},deliveries:{},events:[],probe:{status:'RUNNING',cases,started_at:new Date().toISOString(),candidate:'978c678c4529b9335fa2df63a9dec2b7c619911d',trace:[],skipped:[],errors:[]}};
+ const initial={id:probeKey,phase:'PUBLICATION_REVIEW',scan,preparation_input:{document:{records:sources}},destinations,assets:{},decisions:{},deliveries:{},events:[],probe:{status:'RUNNING',cases,started_at:new Date().toISOString(),candidate:'c7d16f49d58666cd605c199a11a02b94ad811e6b',trace:[],skipped:[],errors:[]}};
  if(!await adapter.compareAndSwap(probeKey,null,initial))return;
  const raw=campaignAsk({adapter,workspace,openai,campaignId:probeKey}),reader=editorialSourceReader(readSource);
  const catalog=(await adapter.read('editorial-intelligence-library'))?.value?.lessons??[];
