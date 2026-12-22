@@ -12,7 +12,9 @@ export function makeArticleHandoff(state,proposalId,reply,{ownerSupplied=false}=
  if(!asset||asset.kind!=='EMAIL'||delivery?.status!=='ACCEPTED'||!receipt?.accepted||!asset.body||!entry.fingerprint)throw Error('DISTRIBUTED_PROPOSAL_REQUIRED');
  const deliverable=requestedKind(reply?.text);
  if(!deliverable)throw Error('EXPLICIT_EDITORIAL_REQUEST_REQUIRED');
- if(!ownerSupplied&&(!reply.message_id||String(reply.from).toLowerCase()!==String(asset.to).toLowerCase()||!reply.refs?.includes(receipt.receipt_id)))throw Error('MATCHED_PUBLISHER_REPLY_REQUIRED');
+ const sent=reply?.sent_item,folder=receipt.sent_folder;
+ const sentMatch=sent?.direction==='OUT'&&sent.peer===String(asset.to).toLowerCase()&&folder?.status==='APPENDED'&&String(sent.source_uid)===String(folder.uid)&&String(sent.uid_validity)===String(folder.uid_validity)&&sent.source_folder===folder.folder&&reply.refs?.includes(sent.message_id);
+ if(!ownerSupplied&&(!reply.message_id||String(reply.from).toLowerCase()!==String(asset.to).toLowerCase()||!(reply.refs?.includes(receipt.receipt_id)||sentMatch)))throw Error('MATCHED_PUBLISHER_REPLY_REQUIRED');
  const evidence=(asset.formation_ids??[]).flatMap(id=>state.research?.[id]?.scanner_record?.evidence??[]).filter(item=>item?.url&&item?.fact);
  if(!evidence.length)throw Error('RETAINED_EVIDENCE_REQUIRED');
  const text=fresh(reply.text),received_at=reply.received_at;
@@ -48,11 +50,15 @@ export async function processArticleReplies(pool,env,{forward=forwardArticleHand
  try{
   if(!(await db.query("SELECT pg_try_advisory_lock(hashtext('v3_article_handoff')) AS ok")).rows[0].ok)return {status:'BUSY'};
   await db.query("CREATE TABLE IF NOT EXISTS public.v3_article_handoff (handoff_id text PRIMARY KEY, campaign_id text NOT NULL, proposal_id text NOT NULL, mail_id text NOT NULL, status text NOT NULL, article_id text, updated_at timestamptz NOT NULL DEFAULT now())");
-  const {rows}=await db.query(`SELECT m.id,m.message_id,m.peer,m.body,m.refs,m.sent_at,c.campaign_id,d.key AS proposal_id,c.payload
+  const {rows}=await db.query(`SELECT m.id,m.message_id,m.peer,m.body,m.refs,m.sent_at,c.campaign_id,d.key AS proposal_id,c.payload, to_jsonb(o) - 'body' AS sent_item
     FROM public.v3_editorial_mail m JOIN public.v3_campaign_state c ON c.campaign_id ~ '^v3-[a-f0-9]{32}$'
     CROSS JOIN LATERAL jsonb_each(COALESCE(c.payload::jsonb->'deliveries','{}'::jsonb)) d
+    LEFT JOIN public.v3_editorial_mail o ON o.direction='OUT' AND o.peer=m.peer AND o.message_id=ANY(m.refs)
+     AND o.source_uid::text=d.value->'receipt'->'sent_folder'->>'uid'
+     AND o.uid_validity=d.value->'receipt'->'sent_folder'->>'uid_validity'
+     AND o.source_folder=d.value->'receipt'->'sent_folder'->>'folder'
     WHERE m.direction='IN' AND m.sent_at >= now()-interval '3 days' AND m.message_id IS NOT NULL
-      AND d.value->>'status'='ACCEPTED' AND d.value->'receipt'->>'receipt_id'=ANY(m.refs)
+      AND d.value->>'status'='ACCEPTED' AND (d.value->'receipt'->>'receipt_id'=ANY(m.refs) OR o.id IS NOT NULL)
       AND lower(c.payload::jsonb->'assets'->d.key->'asset'->>'to')=m.peer
       AND NOT EXISTS (SELECT 1 FROM public.v3_article_handoff h WHERE h.campaign_id=c.campaign_id AND h.proposal_id=d.key AND h.mail_id=m.id AND (h.status NOT IN ('PENDING','RETRY_REQUIRED') OR h.updated_at>now()-interval '10 minutes'))
     ORDER BY m.sent_at LIMIT 8`);
@@ -60,7 +66,7 @@ export async function processArticleReplies(pool,env,{forward=forwardArticleHand
   for(const row of rows){
    if(!requestedKind(row.body))continue;
    let payload;
-   try{payload=makeArticleHandoff(row.payload,row.proposal_id,{text:row.body,received_at:row.sent_at,from:row.peer,message_id:row.message_id,refs:row.refs});}
+   try{payload=makeArticleHandoff(row.payload,row.proposal_id,{text:row.body,received_at:row.sent_at,from:row.peer,message_id:row.message_id,refs:row.refs,sent_item:row.sent_item});}
    catch{continue;}
    await db.query("INSERT INTO public.v3_article_handoff(handoff_id,campaign_id,proposal_id,mail_id,status) VALUES($1,$2,$3,$4,'PENDING') ON CONFLICT DO NOTHING",[payload.handoff_id,row.campaign_id,row.proposal_id,row.id]);
    try{
