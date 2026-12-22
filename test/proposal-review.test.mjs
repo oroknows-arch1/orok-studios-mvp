@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {reviewProposals} from '../src/marketing/proposal-review.mjs';
+import {reviewProposals,emailJudgementIssues} from '../src/marketing/proposal-review.mjs';
 import {Workspace,fingerprint} from '../vendor/emradar-v3-authoritative/clean/workspace.js';
 import {readFileSync} from 'node:fs';
 
@@ -52,4 +52,11 @@ test('provider constrains citations to this proposal and reuses the reservation 
  const format=requests[0].text.format;
  assert.equal(format.strict,true);
  assert.deepEqual(format.schema.properties.claims.items.properties.id.enum,['record:0']);
+});
+
+
+test('proposal numerical verification matches spelled-out units and preserves near and approximate limits',()=>{
+ const claims=[{claim:'The line would add 2,500 MW and enable nearly 2,000 MW.',quote:'The line would add 2,500 megawatts and enable nearly 2,000 megawatts.'},{claim:'The station would add approximately 1 GW.',quote:'The station would add approximately 1,000 megawatts.'}];
+ assert.deepEqual(emailJudgementIssues({subject:'A planned 2,500-MW line',body:'The line would enable nearly 2,000 MW. The station would add approximately 1 GW.'},claims,'English'),[]);
+ assert.ok(emailJudgementIssues({subject:'The line would enable 2,000 MW',body:'The station would add 1 GW.'},claims,'English').length>=2);
 });
