@@ -462,7 +462,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     const learningTimer=provided?null:setInterval(()=>void reconcileLearning(),300_000);
     learningTimer?.unref();
     if(!provided){
-      void runDec22Regression({adapter,workspace,pool,openai}).then(result=>console.info('MARKETING_DEC22_REGRESSION',JSON.stringify(result))).catch(error=>console.error('MARKETING_DEC22_REGRESSION_FAILED',code(error)));
+      void runDec22Regression({adapter,workspace,pool,openai,retest:true}).then(result=>console.info('MARKETING_DEC22_REGRESSION',JSON.stringify(result))).catch(error=>console.error('MARKETING_DEC22_REGRESSION_FAILED',code(error)));
       void applyDec23Corrections({adapter,workspace})
         .then(result=>{console.info('MARKETING_DEC23_EDITORIAL_CORRECTIONS',JSON.stringify(result));return applyDec23Courtesy({adapter,workspace});})
         .then(result=>console.info('MARKETING_DEC23_COURTESY',JSON.stringify(result)))
