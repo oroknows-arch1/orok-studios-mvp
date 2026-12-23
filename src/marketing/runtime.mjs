@@ -38,6 +38,7 @@ import {enrichEditorialInput,retainEditorialLearning,reconcileEditorialLearning,
 import {verifyRevisionLearning,verifyXPreparationLearning} from './revision-learning-proof.mjs';
 import {applyDec16Corrections,commercialIntelligence} from './dec16-editorial-corrections.mjs';
 import {applyDec23Corrections} from './dec23-editorial-corrections.mjs';
+import {runDec22Regression} from './dec22-editorial-regression.mjs';
 import {ensureProposalCourtesy,applyDec23Courtesy} from './proposal-courtesy.mjs';
 
 import {recoveryCampaign,researchRecords,reconcileNov30Review} from './nov30-recovery.mjs';
@@ -461,6 +462,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     const learningTimer=provided?null:setInterval(()=>void reconcileLearning(),300_000);
     learningTimer?.unref();
     if(!provided){
+      void runDec22Regression({adapter,workspace,pool,openai}).then(result=>console.info('MARKETING_DEC22_REGRESSION',JSON.stringify(result))).catch(error=>console.error('MARKETING_DEC22_REGRESSION_FAILED',code(error)));
       void applyDec23Corrections({adapter,workspace})
         .then(result=>{console.info('MARKETING_DEC23_EDITORIAL_CORRECTIONS',JSON.stringify(result));return applyDec23Courtesy({adapter,workspace});})
         .then(result=>console.info('MARKETING_DEC23_COURTESY',JSON.stringify(result)))
