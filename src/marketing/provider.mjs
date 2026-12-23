@@ -67,6 +67,7 @@ function resultFromResponse(response){
 // consumes its slot. An identical completed call reuses its original response.
 export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending(adapter),reviewReplayLimit}) {
   return async function ask(kind,instructions,data) {
+    if(kind==='pitch')instructions+=' Professional correspondence (fourth editorial rule): open the email with a polite greeting to the actual publication editorial team (use a verified editor name only if supplied), and finish with a polite farewell such as Best regards, in the publisher’s language. Never omit either, and do not invent a contact name. The presentation layer supplies the standard identity and signature.';
     if(kind==='x-editorial')instructions+=' '+xInstructions+' Apply all four to the image headlines and copy before returning.';
     const limits={...(campaignId==='v3-67d987db8c18cf524b519337f851df34'?{'acceptance-sample':9}:{}),pitch:30,'proposal-verification':61,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':2};
     // Only the two owner-authorized historical replay campaigns receive a bounded extra review allowance. Financial caps remain unchanged.

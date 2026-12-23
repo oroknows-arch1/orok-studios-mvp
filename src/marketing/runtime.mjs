@@ -38,6 +38,7 @@ import {enrichEditorialInput,retainEditorialLearning,reconcileEditorialLearning,
 import {verifyRevisionLearning,verifyXPreparationLearning} from './revision-learning-proof.mjs';
 import {applyDec16Corrections,commercialIntelligence} from './dec16-editorial-corrections.mjs';
 import {applyDec23Corrections} from './dec23-editorial-corrections.mjs';
+import {ensureProposalCourtesy,applyDec23Courtesy} from './proposal-courtesy.mjs';
 
 import {recoveryCampaign,researchRecords,reconcileNov30Review} from './nov30-recovery.mjs';
 const code=e=>/^[A-Z0-9_]{3,75}$/.test(e?.message)?e.message:'MARKETING_OPERATION_FAILED';
@@ -54,7 +55,7 @@ function productionCampaignSnapshot(state,{version,observedAt=new Date().toISOSt
 }
 export function formatEmail(asset){
   const reviewed=brand.reviewBody(asset.body);
-  const body=asset.kind==='EMAIL'?includeProposalIdentity(reviewed):reviewed;
+  const body=asset.kind==='EMAIL'?ensureProposalCourtesy(includeProposalIdentity(reviewed),{name:asset.publisher_name,language:asset.publisher_language}):reviewed;
   return {...asset,body,from:{name:brand.identity.name,address:brand.identity.address},reply_to:brand.identity.reply_to,
     brand_version:brand.version,banner_sha256:brand.banner_sha256,html:brand.render(body)};
 }
@@ -461,7 +462,8 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     learningTimer?.unref();
     if(!provided){
       void applyDec23Corrections({adapter,workspace})
-        .then(result=>console.info('MARKETING_DEC23_EDITORIAL_CORRECTIONS',JSON.stringify(result)))
+        .then(result=>{console.info('MARKETING_DEC23_EDITORIAL_CORRECTIONS',JSON.stringify(result));return applyDec23Courtesy({adapter,workspace});})
+        .then(result=>console.info('MARKETING_DEC23_COURTESY',JSON.stringify(result)))
         .catch(error=>console.error('MARKETING_DEC23_EDITORIAL_CORRECTIONS_PENDING',code(error)));
       void adapter.compareAndSwap('commercial-intelligence-library',null,{schema:'emradar.commercial-intelligence-library.v1',records:commercialIntelligence})
         .then(()=>applyDec16Corrections({adapter,workspace}))

@@ -1,4 +1,5 @@
 import {editorialPublisherProfile} from './provider.mjs';
+import {ensureProposalCourtesy} from './proposal-courtesy.mjs';
 import {passedCriteria,xReviewInstructions} from './x-criteria.mjs';
 import {proposalIdentity} from '../../vendor/emradar-v3-authoritative/clean/proposal-presentation.js';
 import {validCorrections,observedCorrections} from './editorial-learning.mjs';
@@ -154,7 +155,7 @@ export function routineCopy(copy,evidence){
  };
  return {subject:edit(copy.subject),body:edit(copy.body)};
 }
-const candidateCopy=(row,asset)=>({subject:cleanEditorialCopy(row?.revised_subject?.trim()||asset.subject),body:cleanEditorialCopy(proposalCore(row?.revised_body?.trim()||asset.body))});
+const candidateCopy=(row,asset,outlet)=>({subject:cleanEditorialCopy(row?.revised_subject?.trim()||asset.subject),body:ensureProposalCourtesy(cleanEditorialCopy(proposalCore(row?.revised_body?.trim()||asset.body)),outlet)});
 
 export async function reviewProposals({state,workspace,ask,correspondence,invite,readEvidence,learn=async()=>{}}){
   const ids=Object.keys(state.assets).filter(id=>{
@@ -191,7 +192,7 @@ export async function reviewProposals({state,workspace,ask,correspondence,invite
       if(!evidence.length||/\bexclusive\b/i.test([asset.subject,asset.body].join(' ')))throw Error('EVIDENCE_OR_EXCLUSIVITY_REVIEW_REQUIRED');
       const destination=state.destinations?.find(d=>d.id===id);
       const outlet=destination&&editorialPublisherProfile(id,destination);
-      const instructions=asset.kind==='X'?xReviewInstructions:prompt+' For EMAIL only, make factual and editorial corrections in this SAME review when supported. Retained evidence passages are scanner summaries unless explicitly marked verbatim; cite exact retained text without presenting it as a quotation from the underlying source. Return criteria for the final text (PASS or HOLD, specific reason for each); return revised_subject and revised_body as empty strings if unchanged, otherwise the complete corrected subject and body (empty field means preserve it). Return deficiencies [{rule_id,field,before,after,reason}] for actual corrected spans; before must be exact old text and after exact replacement or empty for deletion. Claims must enumerate the actual factual assertions in the FINAL text, including negatives, comparative claims, status and risk assertions; use their exact wording, not just a paraphrase of the evidence. Do not mistake the source mentioning of a project or figure for support for a different claim about its status or consequence. VERIFIED only if all four criteria pass on that text; HOLD only for a demonstrated deficiency that cannot be corrected using the supplied evidence, never for an open investigative question.';
+      const instructions=asset.kind==='X'?xReviewInstructions:prompt+' For EMAIL only, under professional quality, preserve or restore a courteous greeting to the actual editorial team and a polite farewell in the outlet language. Missing greetings and farewells are routine copy corrections, not grounds to withhold a proposal. Make factual and editorial corrections in this SAME review when supported. Retained evidence passages are scanner summaries unless explicitly marked verbatim; cite exact retained text without presenting it as a quotation from the underlying source. Return criteria for the final text (PASS or HOLD, specific reason for each); return revised_subject and revised_body as empty strings if unchanged, otherwise the complete corrected subject and body (empty field means preserve it). Return deficiencies [{rule_id,field,before,after,reason}] for actual corrected spans; before must be exact old text and after exact replacement or empty for deletion. Claims must enumerate the actual factual assertions in the FINAL text, including negatives, comparative claims, status and risk assertions; use their exact wording, not just a paraphrase of the evidence. Do not mistake the source mentioning of a project or figure for support for a different claim about its status or consequence. VERIFIED only if all four criteria pass on that text; HOLD only for a demonstrated deficiency that cannot be corrected using the supplied evidence, never for an open investigative question.';
       const input={...base,date:state.scan.snapshot_date,
         kind:asset.kind,x_media_only:asset.x_media_only,subject:asset.subject,body:asset.kind==='EMAIL'?proposalCore(asset.body):asset.body,visual:asset.visual_brief,
         evidence,...(asset.kind==='EMAIL'?{publisher:outlet?.name,readership:outlet?.readership,correspondence:mail.filter(m=>m.id===id),
@@ -199,12 +200,12 @@ export async function reviewProposals({state,workspace,ask,correspondence,invite
           coverage_url:outlet?.coverage_url,coverage_evidence:outlet?.coverage_evidence,readership:outlet?.readership,language:outlet?.language},
         records:(state.preparation_input?.document?.records??[]).filter(r=>asset.formation_ids?.includes(r.id)).map(r=>({id:r.id,theme:r.theme,location:r.location,status:r.status,context:'Only evidence passages support factual assertions.'}))
         }:{})};
-      if(asset.kind==='EMAIL')Object.assign(input,localCopy=routineCopy(input,evidence));
+      if(asset.kind==='EMAIL'){localCopy=routineCopy(input,evidence);localCopy.body=ensureProposalCourtesy(localCopy.body,outlet);Object.assign(input,localCopy);}
       let row=await ask('proposal-verification',instructions,input);
       if(asset.kind==='EMAIL'&&row?.status==='VERIFIED')row={...row,revised_subject:row.revised_subject?.trim()||input.subject,revised_body:row.revised_body?.trim()||input.body};
       let claims=decision(row,evidence,id),detected=[];
       if(asset.kind==='EMAIL'&&row?.status==='VERIFIED'&&passedCriteria(row.criteria)){
-        const copy=candidateCopy(row,asset);
+        const copy=candidateCopy(row,asset,outlet);
         detected=claims?emailJudgementIssues(copy,claims,outlet?.language):[{rule_id:'learn-source-precision',field:'body',before:copy.body,reason:'The reviewer returned no valid attributable claim inventory for the actual final draft. Correct the claims and remove factual premises you cannot support.'}];
         if(detected.length){
           // One corrective turn within the existing editorial stage, only for demonstrated omissions.
@@ -213,7 +214,7 @@ export async function reviewProposals({state,workspace,ask,correspondence,invite
             editorial_correction_attempt:{deficiencies:detected,prior_claims:(claims??[]).map(({id,quote,claim})=>({id,quote,claim}))}});}
           catch(error){row={id,status:'HOLD',reason:error.message??'EDITORIAL_CORRECTION_UNAVAILABLE'};}
           claims=decision(row,evidence,id);
-          if(claims&&emailJudgementIssues(candidateCopy(row,{...asset,...copy}),claims,outlet?.language).length)claims=null;
+          if(claims&&emailJudgementIssues(candidateCopy(row,{...asset,...copy},outlet),claims,outlet?.language).length)claims=null;
           // Empty means preserve the input to this call, not revert to the uncorrected writer's draft.
           if(row?.status==='VERIFIED')row={...row,revised_subject:row.revised_subject?.trim()||copy.subject,revised_body:row.revised_body?.trim()||copy.body};
         }
@@ -231,7 +232,7 @@ export async function reviewProposals({state,workspace,ask,correspondence,invite
         });
       }else if(asset.kind==='EMAIL'&&claims&&passedCriteria(row.criteria)){
         const changes={};
-        const copy=candidateCopy(row,asset);
+        const copy=candidateCopy(row,asset,outlet);
         if(copy.subject!==asset.subject)changes.subject=copy.subject;
         if(copy.body&&copy.body!==proposalCore(asset.body))changes.body=copy.body;
         const corrected=Object.keys(changes).length>0;
