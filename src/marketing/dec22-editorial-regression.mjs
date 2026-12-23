@@ -10,10 +10,11 @@ import {spending} from './budget.mjs';
 const sourceId='v3-b021017eb2e7e019f4ddfcdd82525129';
 const firstTestKey='testing-room:dec22-editorial-regression:b310e92f-v1';
 const retestKey='testing-room:dec22-editorial-regression:topic-and-remit-v2';
+const scopeKey='testing-room:dec22-editorial-regression:milestone-scope-v3';
 const selected=new Set(['web-08579c3e3202b85c1aef','web-1b78d40b9e4c4d277398','web-6dc580afc05eefce476b','web-6e5c892cb9bd33fbe9fa','web-bbd043666a5014a08814','web-d90f7905b7b92e1df791']);
 const reason=e=>/^[A-Z0-9_]{3,100}$/.test(e?.message)?e.message:'REGRESSION_ITEM_FAILED';
-export async function runDec22Regression({adapter,workspace,pool,openai,retest=false}){
- const testKey=retest?retestKey:firstTestKey;
+export async function runDec22Regression({adapter,workspace,pool,openai,retest=false,scope=false}){
+ const testKey=scope?scopeKey:retest?retestKey:firstTestKey;
  const lock=await pool.connect();
  try{
   if(!(await lock.query('SELECT pg_try_advisory_lock(hashtext($1)) AS ok',[testKey])).rows[0].ok)return {status:'RUNNING'};
@@ -21,14 +22,14 @@ export async function runDec22Regression({adapter,workspace,pool,openai,retest=f
   if(prior?.value?.completed_at)return {status:'ALREADY_COMPLETE',counts:prior.value.counts};
   const source=await adapter.read(sourceId),historical=source?.value;
   if(historical?.scan?.snapshot_date!=='2026-12-22')throw Error('REGRESSION_SOURCE_MISSING');
-  const ids=Object.keys(historical.assets).filter(id=>historical.assets[id].asset.kind==='EMAIL'&&(!retest||selected.has(id))).sort();
-  if(ids.length!==(retest?6:14))throw Error('REGRESSION_EXPECTED_14');
+  const ids=Object.keys(historical.assets).filter(id=>historical.assets[id].asset.kind==='EMAIL'&&(scope?id==='web-4bf259895d687767fdfb':!retest||selected.has(id))).sort();
+  if(ids.length!==(scope?1:retest?6:14))throw Error('REGRESSION_EXPECTED_14');
   const guarded={read:async key=>{if(key!==testKey)throw Error('REGRESSION_SCOPE');return adapter.read(key);},compareAndSwap:async(key,v,next)=>{if(key!==testKey)throw Error('REGRESSION_SCOPE');return adapter.compareAndSwap(key,v,next);}};
   const testWorkspace=new Workspace({adapter:guarded,formatEmail:workspace.formatEmail,checkRecipient:workspace.checkRecipient,checkGraphic:workspace.checkGraphic});
-  if(!prior)await guarded.compareAndSwap(testKey,null,{id:testKey,scan:historical.scan,source_id:sourceId,source_version:source.version,evidence_mode:retest?'retained-source-direct-passage-recovery':'retained-only',source_fingerprints:Object.fromEntries(ids.map(id=>[id,historical.assets[id].fingerprint])),items:{},research_calls:{},distribution_performed:false,started_at:new Date().toISOString()});
+  if(!prior)await guarded.compareAndSwap(testKey,null,{id:testKey,scan:historical.scan,source_id:sourceId,source_version:source.version,evidence_mode:(retest||scope)?'retained-source-direct-passage-recovery':'retained-only',source_fingerprints:Object.fromEntries(ids.map(id=>[id,historical.assets[id].fingerprint])),items:{},research_calls:{},distribution_performed:false,started_at:new Date().toISOString()});
   const catalog=(await adapter.read('editorial-intelligence-library'))?.value?.lessons??[];
   // No fresh source lookups. The established source reader preserves retained excerpts and verified summaries.
-  const readEvidence=editorialSourceReader(retest?undefined:async()=>{throw Error('RETAINED_EVIDENCE_ONLY');});
+  const readEvidence=editorialSourceReader((retest||scope)?undefined:async()=>{throw Error('RETAINED_EVIDENCE_ONLY');});
   const askRaw=campaignAsk({adapter:guarded,workspace:testWorkspace,openai,campaignId:testKey,budget:spending(adapter)});
   const records=historical.preparation_input?.document?.records??[];
   const completed=(await guarded.read(testKey)).value.items;
