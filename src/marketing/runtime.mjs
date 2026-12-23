@@ -37,6 +37,7 @@ import {reconcileLearningEvidence} from './learning-reconciliation.mjs';
 import {enrichEditorialInput,retainEditorialLearning,reconcileEditorialLearning,retainObservedProductionFailures} from './editorial-learning.mjs';
 import {verifyRevisionLearning,verifyXPreparationLearning} from './revision-learning-proof.mjs';
 import {applyDec16Corrections,commercialIntelligence} from './dec16-editorial-corrections.mjs';
+import {applyDec23Corrections} from './dec23-editorial-corrections.mjs';
 
 import {recoveryCampaign,researchRecords,reconcileNov30Review} from './nov30-recovery.mjs';
 const code=e=>/^[A-Z0-9_]{3,75}$/.test(e?.message)?e.message:'MARKETING_OPERATION_FAILED';
@@ -459,6 +460,9 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     const learningTimer=provided?null:setInterval(()=>void reconcileLearning(),300_000);
     learningTimer?.unref();
     if(!provided){
+      void applyDec23Corrections({adapter,workspace})
+        .then(result=>console.info('MARKETING_DEC23_EDITORIAL_CORRECTIONS',JSON.stringify(result)))
+        .catch(error=>console.error('MARKETING_DEC23_EDITORIAL_CORRECTIONS_PENDING',code(error)));
       void adapter.compareAndSwap('commercial-intelligence-library',null,{schema:'emradar.commercial-intelligence-library.v1',records:commercialIntelligence})
         .then(()=>applyDec16Corrections({adapter,workspace}))
         .then(result=>console.info('MARKETING_DEC16_EDITORIAL_CORRECTIONS',JSON.stringify(result)))
