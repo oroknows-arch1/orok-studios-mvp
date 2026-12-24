@@ -10,8 +10,9 @@ export function requestedKind(text){
 export function makeArticleHandoff(state,proposalId,reply,{ownerSupplied=false}={}){
  const entry=state?.assets?.[proposalId],asset=entry?.asset,delivery=state?.deliveries?.[proposalId],receipt=delivery?.receipt;
  if(!asset||asset.kind!=='EMAIL'||delivery?.status!=='ACCEPTED'||!receipt?.accepted||!asset.body||!entry.fingerprint)throw Error('DISTRIBUTED_PROPOSAL_REQUIRED');
- const deliverable=requestedKind(reply?.text);
- if(!deliverable)throw Error('EXPLICIT_EDITORIAL_REQUEST_REQUIRED');
+ // Wording determines the requested format only, never eligibility to draft.
+ const deliverable=reply?.deliverable??requestedKind(reply?.text)??'ARTICLE';
+ if(!['OUTLINE','ARTICLE'].includes(deliverable))throw Error('INVALID_DELIVERABLE');
  const sent=reply?.sent_item,folder=receipt.sent_folder;
  const sentMatch=sent?.direction==='OUT'&&sent.peer===String(asset.to).toLowerCase()&&folder?.status==='APPENDED'&&String(sent.source_uid)===String(folder.uid)&&String(sent.uid_validity)===String(folder.uid_validity)&&sent.source_folder===folder.folder&&reply.refs?.includes(sent.message_id);
  if(!ownerSupplied&&(!reply.message_id||String(reply.from).toLowerCase()!==String(asset.to).toLowerCase()||!(reply.refs?.includes(receipt.receipt_id)||sentMatch)))throw Error('MATCHED_PUBLISHER_REPLY_REQUIRED');
@@ -53,7 +54,6 @@ export async function processArticleReplies(pool,env,{forward=forwardArticleHand
   const {rows}=await db.query(`WITH incoming AS MATERIALIZED (
   SELECT id,message_id,peer,body,refs,sent_at FROM public.v3_editorial_mail
   WHERE direction='IN' AND sent_at>=now()-interval '3 days' AND message_id IS NOT NULL
-    AND body ~* 'please' AND body ~* '(outline|draft|article|manuscript)'
 ), linked AS MATERIALIZED (
   SELECT m.*, o.id AS sent_id, o.message_id AS sent_message_id,o.source_uid,o.uid_validity,o.source_folder
   FROM incoming m LEFT JOIN public.v3_editorial_mail o ON o.direction='OUT' AND o.peer=m.peer AND o.message_id=ANY(m.refs)
@@ -74,7 +74,6 @@ export async function processArticleReplies(pool,env,{forward=forwardArticleHand
 SELECT m.*, c.payload FROM (SELECT * FROM matched ORDER BY sent_at LIMIT 8) m JOIN public.v3_campaign_state c USING(campaign_id)`);
   const results=[];
   for(const row of rows){
-   if(!requestedKind(row.body))continue;
    let payload;
    try{payload=makeArticleHandoff(row.payload,row.proposal_id,{text:row.body,received_at:row.sent_at,from:row.peer,message_id:row.message_id,refs:row.refs,sent_item:row.sent_item});}
    catch{continue;}

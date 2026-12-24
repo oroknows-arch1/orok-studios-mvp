@@ -495,8 +495,8 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     }
     app.post('/emradar/v3/article-handoff',async(req,res)=>{
       if(!isInternal(req))return res.status(403).json({reason:'V3_API_AUTH_REQUIRED'});
-      try{const {campaignId,proposalId,reply}=req.body??{};const state=(await adapter.read(campaignId))?.value;
-        const handoff=makeArticleHandoff(state,proposalId,{text:reply,received_at:new Date().toISOString()},{ownerSupplied:true});
+      try{const {campaignId,proposalId,reply,deliverable}=req.body??{};const state=(await adapter.read(campaignId))?.value;
+        const handoff=makeArticleHandoff(state,proposalId,{text:reply,deliverable,received_at:new Date().toISOString()},{ownerSupplied:true});
         return res.json(await forwardArticleHandoff(env,handoff));
       }catch(error){return res.status(409).json({reason:code(error)});}
     });
