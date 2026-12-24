@@ -38,6 +38,7 @@ import {enrichEditorialInput,retainEditorialLearning,reconcileEditorialLearning,
 import {verifyRevisionLearning,verifyXPreparationLearning} from './revision-learning-proof.mjs';
 import {applyDec16Corrections,commercialIntelligence} from './dec16-editorial-corrections.mjs';
 import {correctDec23X} from './dec23-x-correction.mjs';
+import {correctDec24X} from './dec24-x-correction.mjs';
 import {applyDec23Corrections} from './dec23-editorial-corrections.mjs';
 import {runDec22Regression} from './dec22-editorial-regression.mjs';
 import {ensureProposalCourtesy,applyDec23Courtesy} from './proposal-courtesy.mjs';
@@ -464,6 +465,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     learningTimer?.unref();
     if(!provided){
       void correctDec23X(workspace).then(result=>console.info('MARKETING_DEC23_X_CORRECTION',JSON.stringify(result))).catch(error=>console.error('MARKETING_DEC23_X_CORRECTION_FAILED',code(error)));
+      void correctDec24X(workspace).then(result=>console.info('MARKETING_DEC24_X_CORRECTION',JSON.stringify(result))).catch(error=>console.error('MARKETING_DEC24_X_CORRECTION_FAILED',code(error)));
       void runDec22Regression({adapter,workspace,pool,openai,scope:true}).then(result=>console.info('MARKETING_DEC22_REGRESSION',JSON.stringify(result))).catch(error=>console.error('MARKETING_DEC22_REGRESSION_FAILED',code(error)));
       void applyDec23Corrections({adapter,workspace})
         .then(result=>{console.info('MARKETING_DEC23_EDITORIAL_CORRECTIONS',JSON.stringify(result));return applyDec23Courtesy({adapter,workspace});})
