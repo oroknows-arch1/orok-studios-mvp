@@ -10,8 +10,10 @@ import {mismatchedRoutes} from './nov30-recovery.mjs';
 export function verificationFormat(data){
   const string={type:'string'};
   const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
+  const referencedX=data.kind==='X'&&data.x_revision_workflow==='x-editorial-correction-v2';
+  const quote=referencedX?{type:'string',enum:data.evidence.flatMap(e=>e.passage_refs.map(p=>p.ref)),description:'Exact supporting passage reference; do not reproduce the passage text.'}:{type:'string',description:'Copy an exact substring of evidence[].passages only. Never quote unknowns, the draft, an explanation or generated source text. No quotation marks or ellipses.'};
   const claim=object({id:{type:'string',enum:data.evidence.map(e=>e.id)},
-    quote:{type:'string',description:'Copy an exact substring of evidence[].passages only. Never quote unknowns, the draft, an explanation or generated source text. No quotation marks or ellipses.'},
+    quote,
     claim:{type:'string',description:'The factual assertion in the draft supported by this passage.'}});
   const props={
     id:{type:'string',enum:[data.id]},status:{type:'string',enum:['VERIFIED','HOLD']},
@@ -30,7 +32,7 @@ export function verificationFormat(data){
       headline:{type:'string',enum:cards.map(c=>c.headline)},
       status:{type:'string',enum:['VERIFIED','HOLD']},
       evidence_id:{type:'string',enum:data.evidence.map(e=>e.id)},
-      quote:string,reason:string
+      quote,reason:string
     });
     props.criteria=object(Object.fromEntries(criteria.map(key=>[key,object({status:{type:'string',enum:['PASS','HOLD']},reason:string})])));
     props.headline_checks={type:'array',items:one};
@@ -488,3 +490,4 @@ Return JSON {corrections:[{id,subject,body,reason}],notes:[string]}. Omit alread
   for(const note of (result.notes??[]))if(typeof note==='string')warnings.push({stage:'internal copy review',reason:note});
   return {changes,warnings};
 }
+

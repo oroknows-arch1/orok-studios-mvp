@@ -15,8 +15,8 @@ function fixture(n=9){
  const calls=[],read=[];
  const readEvidence=async r=>{read.push(r.id);return [{id:r.id+':0',url:'https://issuer.example/'+r.id,original_source_passages:['Issuer announced a planned project with up to 20 MW.']}]};
  const graphic=async brief=>({visual_sha256:fingerprint(brief)});
- const writer=()=>({intro:'Nine updates',stories:records.map(r=>({id:r.id,body:'Issuer announced a planned project with up to 20 MW.',headline:'Planned project: up to 20 MW',actors:['Issuer'],sources:[r.id+':0']}))});
- const reviewer=data=>({id:'x',status:'VERIFIED',reason:'Every story checked.',criteria:pass,claims:records.map(r=>({id:r.id+':0',quote:'Issuer announced a planned project with up to 20 MW.',claim:'Planned project with up to 20 MW'})),headline_checks:data.visual.cards.map(c=>({id:c.id,headline:c.headline,status:'VERIFIED',evidence_id:c.id+':0',quote:'Issuer announced a planned project with up to 20 MW.',reason:'Matches original passage.'}))});
+ const writer=()=>({intro:'Nine updates',stories:records.map(r=>({id:r.id,body:'Planned project: up to 20 MW. Issuer announced the proposal.',headline:'Planned project: up to 20 MW',actors:['Issuer'],sources:[r.id+':0']}))});
+ const reviewer=data=>({id:'x',status:'VERIFIED',reason:'Every story checked.',criteria:pass,claims:records.map(r=>({id:r.id+':0',quote:r.id+':0#0',claim:'Planned project with up to 20 MW'})),headline_checks:data.visual.cards.map(c=>({id:c.id,headline:c.headline,status:'VERIFIED',evidence_id:c.id+':0',quote:c.id+':0#0',reason:'Matches original passage.'}))});
  const options={workspace,campaignId:'fixture',expected:fp,readEvidence,graphic,ask:async(kind,prompt,data)=>{calls.push(kind);return kind==='owner-revision'?writer():reviewer(data);}};
  return {state,adapter,workspace,options,fp,calls,read,writer,reviewer};
 }
