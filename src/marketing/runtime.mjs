@@ -43,6 +43,7 @@ import {applySeventeenOwnerCorrections} from './dec05-seventeen-owner-correction
 import {applyDec23Corrections} from './dec23-editorial-corrections.mjs';
 import {runDec22Regression} from './dec22-editorial-regression.mjs';
 import {ensureProposalCourtesy,applyDec23Courtesy} from './proposal-courtesy.mjs';
+import {reviseX,normalizeInvitationToken} from './x-editorial-revision.mjs';
 
 import {recoveryCampaign,researchRecords,reconcileNov30Review} from './nov30-recovery.mjs';
 const code=e=>/^[A-Z0-9_]{3,75}$/.test(e?.message)?e.message:'MARKETING_OPERATION_FAILED';
@@ -79,6 +80,10 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
   const notify=async({campaignId,link,recipient:to})=>integration.handle({operation:'owner-notification',payload:{
     version:'EMRADAR_V3',kind:'OWNER_REVIEW',campaign_id:campaignId,to,private_review_url:link}});
   const access=new OwnerAccess({adapter,baseUrl:origin,notify});
+  const exchange=access.exchange.bind(access);
+  access.exchange=(id,token)=>exchange(id,normalizeInvitationToken(token));
+  const requestAccess=access.requestAccess.bind(access);
+  access.requestAccess=(id,options={})=>requestAccess(id,{...options,token:normalizeInvitationToken(options.token)});
   const release=releaseModule.createV3Release({pool,env,integration,service:{workflow:access,store:workspace}});
   const askFor=campaignId=>campaignAsk({adapter,workspace,openai,campaignId});
   const libraryKey='editorial-intelligence-library';
@@ -139,7 +144,17 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
   }
   const loadLessonOptions=async()=>({catalog:(await adapter.read(libraryKey))?.value?.lessons??[]});
   const standardAction=createOwnerActions({workspace,access,read:readSource,askFor,release,transferEditorial,loadLessonOptions});
+  const activeX=new Map(),xReader=editorialSourceReader(provided?async()=>{throw Error('FIXTURE_SOURCE_UNAVAILABLE');}:readSource);
+  const revisePackage=(campaignId,expected,options={})=>{
+    if(activeX.has(campaignId)){if(options.kind)throw Error('X_REVISION_IN_PROGRESS');return activeX.get(campaignId);}
+    const work=reviseX({workspace,campaignId,expected,ask:askFor(campaignId),readEvidence:xReader,graphic:renderXGraphic,...options}).finally(()=>activeX.delete(campaignId));
+    activeX.set(campaignId,work);return work;
+  };
   const ownerAction=async(path,input,session)=>{
+    if(input.destinationId==='x'&&(path==='revision'||path==='action'&&input.action==='EDIT')){
+      await access.authenticate(input.campaignId,session.id,session.secret);
+      return revisePackage(input.campaignId,input.fingerprint,{kind:path==='revision'?input.kind:'REVISE',findings:path==='revision'?input.findings:JSON.stringify(input.changes),requestId:input.requestId});
+    }
     // Literal owner edits use the existing authenticated, version-checked edit route.
     if(path==='revision'&&input.kind==='REVISE'&&typeof input.findings==='string'){
       const match=input.findings.trim().match(/^replace (subject|body) "([^"\n]+)" with "([^"\n]*)"\.?$/i);
@@ -337,10 +352,14 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         const invite=()=>access.issue(state.id);
         if(state.id===retainedCampaign)state=await recoverCitations(state,workspace,invite);
         if(state.phase==='PUBLICATION_REVIEW'&&ids.length)state=await reviewProposals({state,workspace,ask:editorialAsk,invite,readEvidence:readEditorialEvidence,learn:events=>retainEditorialLearning(adapter,events),
-          correspondence:proposals=>campaignCorrespondence(pool,state,proposals)});
+          correspondence:proposals=>campaignCorrespondence(pool,state,proposals),includeX:false});
         const result={campaignId:state.id,phase:state.phase,items:ids.length,publisherProposals:publisherIds.length,audit:state.campaign_editorial,
           preparationPending:state.preparation_pending===true};
         if(!ids.length)return result;
+        if(state.assets?.x&&!state.decisions?.x&&!state.deliveries?.x){
+          try{const x=await revisePackage(state.id,state.assets.x.fingerprint);console.info('MARKETING_X_EDITORIAL_CORRECTION',JSON.stringify({campaignId:state.id,...x}));state=(await adapter.read(state.id)).value;}
+          catch(error){console.warn('MARKETING_X_EDITORIAL_CORRECTION_PENDING',code(error));}
+        }
         const invitation=await invite();
         const response={...result,notification:invitation.status};
         if(state.id===retainedCampaign||state.id===recoveryCampaign){
@@ -465,6 +484,10 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     const learningTimer=provided?null:setInterval(()=>void reconcileLearning(),300_000);
     learningTimer?.unref();
     if(!provided){
+      // Resume only today's already-persisted review. Do not rerun scanner, publisher matching or old campaigns.
+      void (async()=>{const {rows}=await pool.query("SELECT campaign_id FROM v3_campaign_state WHERE campaign_id ~ '^v3-[a-f0-9]{32}$' AND payload->>'phase'='PUBLICATION_REVIEW' AND payload->'scan'->>'snapshot_date'=$1 AND payload->'assets' ? 'x' AND NOT COALESCE(payload->'decisions' ? 'x',false) AND NOT COALESCE(payload->'deliveries' ? 'x',false) ORDER BY updated_at DESC LIMIT 1",[scheduledDate()]);
+      for(const {campaign_id:id} of rows){const state=(await adapter.read(id))?.value;const outcome=await revisePackage(id,state.assets.x.fingerprint);console.info('MARKETING_X_EDITORIAL_RECOVERY',JSON.stringify({campaignId:id,...outcome}));}
+      })().catch(error=>console.warn('MARKETING_X_EDITORIAL_RECOVERY_PENDING',code(error)));
       void correctDec23X(workspace).then(result=>console.info('MARKETING_DEC23_X_CORRECTION',JSON.stringify(result))).catch(error=>console.error('MARKETING_DEC23_X_CORRECTION_FAILED',code(error)));
       void correctDec24X(workspace).then(result=>console.info('MARKETING_DEC24_X_CORRECTION',JSON.stringify(result))).catch(error=>console.error('MARKETING_DEC24_X_CORRECTION_FAILED',code(error)));
       void applySeventeenOwnerCorrections({adapter,workspace,formatEmail,access}).then(result=>console.info('MARKETING_DEC05_SEVENTEEN_CORRECTIONS',JSON.stringify(result))).catch(error=>console.error('MARKETING_DEC05_SEVENTEEN_CORRECTIONS_FAILED',code(error)));
@@ -508,3 +531,4 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     return {runCampaign:scheduledIntake,close:async()=>{clearInterval(learningTimer);await mail.close();await learningRun;await pool.end();}};
   }catch(e){if(!provided)await pool.end();throw e;}
 }
+

@@ -157,10 +157,10 @@ export function routineCopy(copy,evidence){
 }
 const candidateCopy=(row,asset,outlet)=>({subject:cleanEditorialCopy(row?.revised_subject?.trim()||asset.subject),body:ensureProposalCourtesy(cleanEditorialCopy(proposalCore(row?.revised_body?.trim()||asset.body)),outlet)});
 
-export async function reviewProposals({state,workspace,ask,correspondence,invite,readEvidence,learn=async()=>{}}){
+export async function reviewProposals({state,workspace,ask,correspondence,invite,readEvidence,learn=async()=>{},includeX=true}){
   const ids=Object.keys(state.assets).filter(id=>{
     const r=state.editorial_review?.[id];
-    return !state.decisions?.[id]&&!state.deliveries?.[id]&&(!r||r.pending===true);
+    return (includeX||state.assets[id].asset.kind!=='X')&&!state.decisions?.[id]&&!state.deliveries?.[id]&&(!r||r.pending===true);
   }).sort();
   if(!ids.length)return state;
   // Pending copy cannot be approved through the live link while another item is being checked.
@@ -289,4 +289,5 @@ export async function reviewProposals({state,workspace,ask,correspondence,invite
       held:statuses.filter(v=>v==='HOLD').length,revised:Object.values(s.editorial_review).filter(r=>r.action==='REVISE').length};
   });
 }
+
 
