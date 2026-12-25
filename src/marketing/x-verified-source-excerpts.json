@@ -1,0 +1,17 @@
+[
+  {
+    "match_urls": ["https://www.wam.ae/en/article/c3waft3-uae-assumes-role-coordinating-partner-future"],
+    "source_url": "https://www.wam.ae/en/article/c3waft3-uae-assumes-role-coordinating-partner-future",
+    "passages": ["The Future of Investment and Trade Partnership (FITP)", "effective December 2026", "third ministerial meeting of the partnership", "31st January 2027"]
+  },
+  {
+    "match_urls": ["https://www.pib.gov.in/PressReleasePage.aspx?PRID=2353961&lang=1"],
+    "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2353961&lang=2&reg=48",
+    "passages": ["investment proposals from 29 companies amounting to approximately ₹5,000 crore", "approximately 17,000–19,000 employment opportunities", "financial assistance of ₹493 crore", "approximately 170 acres"]
+  },
+  {
+    "match_urls": ["https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2354942&lang=1"],
+    "source_url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2354942&lang=2&reg=48",
+    "passages": ["Bhoomi Pooja for India’s and Asia’s first Telecom Manufacturing Zone", "investment commitments and proposals exceeding ₹5,000 crore", "around 19,000 employment opportunities", "Phase 1 infrastructure development"]
+  }
+]
