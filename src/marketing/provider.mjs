@@ -10,7 +10,7 @@ import {mismatchedRoutes} from './nov30-recovery.mjs';
 export function verificationFormat(data){
   const string={type:'string'};
   const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
-  const referencedX=data.kind==='X'&&/^x-editorial-correction-v[23]$/.test(data.x_revision_workflow);
+  const referencedX=data.kind==='X'&&/^x-editorial-correction-v[234]$/.test(data.x_revision_workflow);
   const quote=referencedX?{type:'string',enum:data.evidence.flatMap(e=>e.passage_refs.map(p=>p.ref)),description:'Exact supporting passage reference; do not reproduce the passage text.'}:{type:'string',description:'Copy an exact substring of evidence[].passages only. Never quote unknowns, the draft, an explanation or generated source text. No quotation marks or ellipses.'};
   const claim=object({id:{type:'string',enum:data.evidence.map(e=>e.id)},
     quote,

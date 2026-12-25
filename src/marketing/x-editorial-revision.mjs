@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 const verifiedSources=JSON.parse(readFileSync(new URL('./x-verified-source-excerpts.json',import.meta.url),'utf8'));
 const norm=v=>typeof v==='string'?v.replace(/\s+/g,' ').trim():'';
 const link=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port?u.href:null;}catch{return null;}};
-export const revisionWorkflow='x-editorial-correction-v3';
+export const revisionWorkflow='x-editorial-correction-v4';
 export const normalizeInvitationToken=token=>typeof token==='string'&&/^[A-Za-z0-9_-]{43}\\$/.test(token)?token.slice(0,-1):token;
 const eligible=(s,fp)=>s?.phase==='PUBLICATION_REVIEW'&&s.assets?.x?.asset?.kind==='X'&&s.assets.x.fingerprint===fp&&fingerprint(s.assets.x.asset)===fp&&!s.decisions?.x&&!s.deliveries?.x;
 const text=(v,max)=>typeof v==='string'&&v.trim()&&v.length<=max&&!/https?:\/\/|www\.|[\r\n]/i.test(v);
@@ -27,7 +27,7 @@ export async function xEvidence(state,asset,readEvidence){
  return {records,evidence:groups.flat().map(e=>({...e,passage_refs:e.passages.map((text,index)=>({ref:e.id+'#'+index,text}))}))};
 }
 function compose(asset,result,evidence){
- if(!Array.isArray(result?.stories)||result.stories.length!==asset.visual_brief.cards.length||!text(result.intro,400))throw Error('X_REVISION_INCOMPLETE');
+ if(!Array.isArray(result?.stories)||result.stories.length!==asset.visual_brief.cards.length)throw Error('X_REVISION_INCOMPLETE');
  const cards=[],paragraphs=[];
  for(const old of asset.visual_brief.cards){
   const matches=result.stories.filter(s=>s.id===old.id);
@@ -35,11 +35,17 @@ function compose(asset,result,evidence){
   if(matches.length!==1||!text(s.headline,140)||!text(s.body,3000)||!Array.isArray(s.actors)||s.actors.length>12||s.actors.some(a=>!text(a,120))||!Array.isArray(s.sources)||!s.sources.length||s.sources.length>4||new Set(s.sources).size!==s.sources.length)throw Error('X_REVISION_STORY_INVALID');
   const rows=s.sources.map(id=>evidence.find(e=>e.id===id&&e.record_id===old.id));
   if(rows.some(e=>!e))throw Error('X_REVISION_SOURCE_ID_MISMATCH');
-  cards.push({...old,headline:s.headline.trim(),actors:s.actors.map(a=>a.trim())});
+  let headline=s.headline.trim();
+  // If the exact source describes a combined amount, don't turn it into commitments alone.
+  const combined=rows.flatMap(e=>e.passages).some(p=>/investment commitments and proposals exceeding/i.test(p));
+  if(combined&&/\b(?:investment )?commitments\b/i.test(headline)&&! /\bproposals\b/i.test(headline))headline=headline.replace(/\b(?:investment )?commitments\b/i,'investment commitments and proposals');
+  if(combined&&/\bproposals\b/i.test(s.body)&&/\bcommitments and proposals\b/i.test(headline)&&! /\b(?:over|exceeding|more than|approximately|about)\b/i.test(headline))headline=headline.replace(/(₹|US\$|A\$|R\$|€|£|\$)([\d,.]+)/,'over $1$2');
+  cards.push({...old,headline,actors:s.actors.map(a=>a.trim())});
   const prose=s.body.trim();
-  paragraphs.push(old.location+' — '+(norm(prose).startsWith(norm(s.headline))?prose:s.headline.trim().replace(/[.!?]$/,'')+'. '+prose)+'\n'+[...new Set(rows.map(e=>e.url))].join('\n'));
+  paragraphs.push(old.location+' — '+(norm(prose).startsWith(norm(headline))?prose:headline.replace(/[.!?]$/,'')+'. '+prose)+'\n'+[...new Set(rows.map(e=>e.url))].join('\n'));
  }
- const body=[result.intro.trim(),...paragraphs].join('\n\n');
+ const opening=text(result.intro,400)?result.intro.trim():asset.body.split('\n\n')[0].trim();
+ const body=[opening,...paragraphs].join('\n\n');
  return {...asset,body,visual_brief:{...asset.visual_brief,cards}};
 }
 export function assessX(row,evidence,asset){
@@ -88,6 +94,12 @@ export async function reviseX({workspace,campaignId,expected,findings='',kind='A
  });return {status:'HOLD',summary:error.message,discoveries:asset.visual_brief.cards.length};}
  await workspace.mutate(campaignId,s=>{if(!eligible(s,expected))throw Error('STALE_ASSET_REVISION'); (s.editorial_review??={}).x={status:'HOLD',pending:true,after:expected,reason:'X package editorial assessment in progress.'};});
  let current=asset,assessment=null,defects=state.editorial_review?.x?.status==='HOLD'?state.editorial_review.x.reason??'Prior X editorial hold.':'',lastRow;
+ // Reuse a completed candidate from the prior failed editorial run; the separate assessment
+ // verifies the entire candidate against this campaign’s current evidence before it can be saved.
+ if(kind==='AUTOMATIC'&&state.editorial_review?.x?.before===expected&&state.editorial_review.x.workflow&&state.editorial_review.x.status==='HOLD'){
+  const candidates=Object.values(state.research_calls??{}).filter(c=>c.kind==='owner-revision'&&c.channel==='X'&&c.status==='COMPLETE'&&Array.isArray(c.result?.stories)).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  for(const c of candidates){try{current=compose(asset,c.result,evidence);defects='';break;}catch{}}
+ }
  const lessons=((await workspace.adapter.read('editorial-intelligence-library'))?.value?.lessons??[]).filter(l=>l.channel==='X'&&l.source==='independently-assessed-x-revision').slice(-3).map(l=>l.guidance);
  // No provider call for correction unless an independent assessment finds a deficiency or the owner supplies findings.
  try{for(let attempt=0;attempt<3;attempt++){
