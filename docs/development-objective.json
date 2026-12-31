@@ -1,4 +1,5 @@
 {
+  "owner_review_recovery": {"scope":"Exclude X media from email learning queries before expanding revisions. Verify restart recovery without altering records or approvals."},
   "x_story_priority": {"scope":"Increase the priority of evidence-led commercial storytelling in X writing, revision and review. Preserve factual standards, owner control, images and email proposals."},
   "single_x_review": {"scope":"One selected evidence-backed X feature and matching image through the existing signed editorial transfer. Preserve scanner records, other channels, prior versions, decisions and owner-only publication.","status":"Verify on the existing private review after deployment"},
   "dec31_roundup":{"scope":"Separate multi-story openings from single-story questions. Remove the standalone closing field from roundups. Retain a multi-scene introduction through revision and end with the final item and its evidence. Compare both isolated scans at 400 words without publishing or changing existing drafts."},
