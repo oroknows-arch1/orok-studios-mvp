@@ -7,6 +7,7 @@ import {articleServiceStatus,forwardArticleHandoff,makeArticleHandoff,processArt
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {PostgresAdapter} from '../../vendor/emradar-v3-authoritative/clean/postgres.js';
 import {OwnerAccess} from '../../vendor/emradar-v3-authoritative/clean/access.js';
+import {transferXFeature} from './x-feature-transfer.mjs';
 import {MarketingWorkspace,featureBrief} from './x-criteria.mjs';
 import {fingerprint} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
 import {createOwnerActions} from '../../vendor/emradar-v3-authoritative/clean/owner.js';
@@ -73,7 +74,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
   const adapter=new PostgresAdapter(pool);
   const integration=wiring.createV3IsolatedWiring({pool,token,reviewOrigin:origin,env,fetcher});
   const workspace=new MarketingWorkspace({adapter,formatEmail,checkRecipient:recipient.assertRecipientAllowed,checkGraphic:xModule.graphic,updateGraphic:async(_body,_state,asset)=>{
-    if(asset.visual_brief)return renderXGraphic(asset.visual_brief);
+    if(asset.visual_brief&&asset.visual_brand_version!=='emradar-single-feature-v1')return renderXGraphic(asset.visual_brief);
     const {visual_base64,visual_sha256,visual_mime}=asset;
     return {visual_base64,visual_sha256,visual_mime};
   }});
@@ -440,7 +441,8 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     app.post('/emradar/v3/discover',internal);
     app.post('/emradar/v3/editorial-transfer',async(req,res)=>{
       if(!isInternal(req)&&!await isSandbox(req,JSON.stringify(req.body??{})))return res.status(403).json({reason:'V3_API_AUTH_REQUIRED'});
-      try{return res.json(await transferEditorial(req.body?.campaignId,req.body));}
+      try{if(req.body?.feature)return res.json(await transferXFeature(workspace,req.body));
+        return res.json(await transferEditorial(req.body?.campaignId,req.body));}
       catch(error){return res.status(409).json({reason:code(error)});}
     });
     app.post('/emradar/v3/sandbox-state/read',async(req,res)=>{
