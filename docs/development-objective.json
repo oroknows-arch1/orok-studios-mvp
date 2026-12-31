@@ -1,4 +1,5 @@
 {
+  "dec31_whole_sentences":{"scope":"Testing Room only. Preserve discovery coverage. Replace character constraints that clipped sentences with selection of unedited complete writer sentences before editorial assessment."},
   "dec31_word_limit_format":{"scope":"First unstructured 400-word tests omitted two stories or exceeded the limit. Exercise complete short paragraphs in the testing room only, no change to released copy."},
   "dec31_word_limit":{"scope":"Compare two isolated X proof runs with a 400-word ceiling including labels and excluding URLs. Capture each reviewed body unchanged. Live campaigns retain existing settings."},
   "dec31_writer_samples":{"scope":"One isolated live X proof each on Dec 31 and Dec 19. Capture actual generation and review, no invitations, learning writes to production, approvals or distribution."},

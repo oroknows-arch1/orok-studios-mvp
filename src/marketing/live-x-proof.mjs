@@ -53,7 +53,7 @@ function featureFormat(kind,data){
  if(!revision&&kind!=='x-editorial')return null;
  const rows=revision?data.records:data;
  const obj=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
- const phrase=n=>({type:'string',pattern:'^[^\\r\\n]{1,'+n+'}$'});
+ const phrase=n=>({type:'string',description:'One complete, standalone sentence. Use plain English. Target '+n+' characters. Never cut off a word or sentence.'});
  const items=Object.fromEntries(rows.map((r,i)=>{
   const sources=revision?data.evidence.filter(e=>e.record_id===r.id).map(e=>e.id):r.evidence.map(e=>e.evidence_id);
   return ['story_'+i,obj({id:{type:'string',enum:[r.id]},headline:phrase(96),
@@ -71,7 +71,7 @@ import {reviseX} from './x-editorial-revision.mjs';
 export async function runFeatureSamples({adapter,workspace,openai,brief,readEvidence,loadLessonOptions}){
  if(Date.now()>=Date.parse('2027-01-01T00:00:00+11:00'))return;
  await Promise.all([['v3-79f651ed8af7983c721f251c7bf2556e','2026-12-31'],[sourceCampaignId,'2026-12-19']].map(async ([source,day])=>{
-  const id='testing-room:x-feature:'+day+':400-v2';
+  const id='testing-room:x-feature:'+day+':400-v3';
   if(await adapter.read(id))return;
   const original=(await adapter.read(source))?.value;
   const records=original?.preparation_input?.document?.records;
@@ -94,11 +94,22 @@ export async function runFeatureSamples({adapter,workspace,openai,brief,readEvid
     const before=data.previous?.body;
     instructions+=' '+limitBrief+(before?' Previous draft counted '+countWords(before)+' words. Rewrite tightly.':'');
    }
-   if(kind!=='proposal-verification')instructions+=' Use the supplied response schema, one field per story in source order. Keep the hook specific to one real decision. No broad opening or closing survey. Each paragraph must fit 180 characters. No generic commentary. Keep the customer confidential.';
+   if(kind!=='proposal-verification')instructions+=' Use the supplied response schema, one field per story in source order. Keep the hook specific to one real decision. No broad opening or closing survey. Every story must stand alone in ONE complete sentence. Put all necessary bounds and uncertainty in the FIRST sentence. Lead and intro are one short question tied to a single discovery. Close with the specific measure that would answer it. Never speculate on an identity. Favour verified issuer evidence.';
    const answer=await raw(kind,cap(instructions),data);
    if(kind!=='proposal-verification'&&answer.story_0){
     const {lead,follow,intro}=answer;
-    return {...(intro?{intro}:{lead,follow}),stories:Object.entries(answer).filter(([key])=>key.startsWith('story_')).map(([,story])=>story)};
+    const stories=Object.entries(structuredClone(answer)).filter(([key])=>key.startsWith('story_')).map(([,story])=>story);
+    const field=intro?'body':'commentary';
+    const segment=new Intl.Segmenter('en',{granularity:'sentence'});
+    const first=s=>[...segment.segment(s)][0]?.segment.trim()||s;
+    const post={...(intro?{intro:first(intro)}:{lead:first(lead),follow:first(follow)}),stories};
+    const size=()=>countWords([post.lead,post.intro,post.follow,...stories.map(s=>s[field])].filter(Boolean).join(' '));
+    // Select existing complete sentences only and send the assembled text through normal review.
+    for(const s of [...stories].sort((a,b)=>countWords(b[field])-countWords(a[field]))){
+     if(size()<=345)break;
+     s[field]=first(s[field]);
+    }
+    return post;
    }
    if(kind==='proposal-verification'&&countWords(data.body)>400){
     return {...answer,status:'HOLD',reason:'Over 400 words ('+countWords(data.body)+'). Shorten the entire post. '+answer.reason};
