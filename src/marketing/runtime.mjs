@@ -27,7 +27,7 @@ import {recoverCitations} from './dec08-corrections.mjs';
 import {reviewProposals,retainedCampaign,proposalCore} from './proposal-review.mjs';
 import {replayCampaign,replayPlans,replayTag} from './owner-review-replay-dec18-19.mjs';
 import {returnReviewedX} from './dec17-19-x-return.mjs';
-import {runLiveXProof} from './live-x-proof.mjs';
+import {runLiveXProof,runFeatureSamples} from './live-x-proof.mjs';
 import {holdDec17X} from './dec17-x-hold.mjs';
 import {correctDec17X} from './dec17-x-correction.mjs';
 import {makeDec17XImageOnly} from './dec17-x-media-only.mjs';
@@ -144,6 +144,37 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
   }
   const loadLessonOptions=async()=>({catalog:(await adapter.read(libraryKey))?.value?.lessons??[]});
   const standardAction=createOwnerActions({workspace,access,read:readSource,askFor,release,transferEditorial,loadLessonOptions});
+  function socialBrief({client,publication,date,recovery,editorialRecords,readEditorialEvidence}){
+    let priorHeadlines;
+    return async(kind,instructions,data,applicable)=>{
+          if(kind==='x-editorial'&&Array.isArray(data)){
+            const guidance=(applicable??[]).filter(l=>l.channel==='X'&&l.source==='independently-assessed-x-revision'&&l.verified_example?.independently_verified).slice(-3).map(l=>l.guidance);
+            if(!priorHeadlines){
+              priorHeadlines=[];
+              if(!provided&&!recovery)try{
+                const {rows}=await client.query(`SELECT payload#>>'{scan,snapshot_date}' AS day,payload#>'{assets,x,asset,visual_brief,cards}' AS cards
+                  FROM public.v3_campaign_state WHERE campaign_id<>$1 AND payload#>>'{deliveries,x,status}'='ACCEPTED'
+                  AND payload#>>'{scan,snapshot_date}'<$2 ORDER BY day DESC LIMIT 10`,[publication.id,date]);
+                priorHeadlines=rows.flatMap(({day,cards})=>Array.isArray(cards)?cards.filter(c=>typeof c?.headline==='string').map(c=>({day,headline:c.headline.slice(0,150)})):[]);
+              }catch{ /* Historical context is optional. */ }
+            }
+            instructions=instructions.replace('grouping only in the shared lead.','in the order that best tells the story.').replace('Use a short informative lead and a natural closing line.',featureBrief+' Use lead for the hook and follow for the final implication or question. Never recap the digest or add marketing language.')+
+              ' Each commentary is a paragraph of the feature. Name its country naturally in prose, without a label. Prefer one primary citation unless distinct claims require more. Use the original excerpts for dates, counts and scope. Treat a summary as a summary. Do not infer a customer identity. Do not treat an annual count as a lifetime total.';
+            data=await Promise.all(data.map(async row=>{
+              const record=editorialRecords.find(r=>r.id===row.id);
+              if(!record||!Array.isArray(row.evidence))return row;
+              const sources=await readEditorialEvidence(record);
+              const earlier=priorHeadlines.filter(h=>row.actors?.some?.(a=>typeof a==='string'&&a.length>=5&&h.headline.toLowerCase().includes(a.toLowerCase()))).slice(0,2);
+                return {...row,...(earlier.length?{earlier_coverage_context_only:earlier}:{}),x_guidance:guidance,evidence:row.evidence.map(f=>{
+                const source=sources.find(s=>s.url===f.url);
+                const original=source?.original_source_passages?.filter(Boolean)??[];
+                return {...f,provenance:original.length?'original_source':'summary',...(original.length?{passages:original.slice(0,12),statement:original.slice(0,12).join(' ').slice(0,5000)}:{})};
+              })};
+            }));
+          }
+      return {instructions,data};
+    };
+  }
   const activeX=new Map(),xReader=editorialSourceReader(provided?async()=>{throw Error('FIXTURE_SOURCE_UNAVAILABLE');}:readSource);
   const revisePackage=(campaignId,expected,options={})=>{
     if(activeX.has(campaignId)){if(options.kind)throw Error('X_REVISION_IN_PROGRESS');return activeX.get(campaignId);}
@@ -185,6 +216,10 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
     }
     if(!provided)await retainObservedProductionFailures(adapter).catch(error=>console.warn('MARKETING_LEARNING_FAILURE_HISTORY_PENDING',code(error)));
     if(!provided){
+      const sampleReader=editorialSourceReader(readSource);
+      void runFeatureSamples({adapter,workspace,openai,readEvidence:sampleReader,
+        brief:(publication)=>socialBrief({client:pool,publication,date:publication.scan.snapshot_date,editorialRecords:publication.document.records,readEditorialEvidence:sampleReader}),
+        loadLessonOptions}).catch(error=>console.warn('X_FEATURE_SAMPLE',code(error)));
       void runLiveXProof({adapter,workspace,openai})
         .then(result=>console.info('MARKETING_LIVE_X_PROOF',JSON.stringify(result)))
         .catch(error=>console.warn('MARKETING_LIVE_X_PROOF_FAILED',code(error)));
@@ -220,7 +255,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         const library=(await adapter.read(libraryKey))?.value;
         const readEditorialEvidence=editorialSourceReader(provided?async()=>{throw Error('FIXTURE_SOURCE_UNAVAILABLE');}:readSource);
         const editorialRecords=publication.document?.records??prior?.preparation_input?.document?.records??[];
-        let priorHeadlines;
+        const social=socialBrief({client,publication,date,recovery,editorialRecords,readEditorialEvidence});
         const editorialAsk=async(kind,instructions,data)=>{
           // Read the existing retained lessons at each relevant step, so today's corrections can improve the next proposal.
           let applicable=library?.lessons??[];
@@ -236,31 +271,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
             const dest=current?.destinations?.find(d=>d.record_id===data.record?.id&&d.name===data.outlet?.name);
             if(dest){const profile=editorialPublisherProfile(dest.id,dest);data={...data,outlet:{name:profile.name,readership:profile.readership,language:profile.language,coverage_url:profile.coverage_url,coverage_evidence:profile.coverage_evidence}};}
           }
-          if(kind==='x-editorial'&&Array.isArray(data)){
-            const guidance=(applicable??[]).filter(l=>l.channel==='X'&&l.source==='independently-assessed-x-revision'&&l.verified_example?.independently_verified).slice(-3).map(l=>l.guidance);
-            if(!priorHeadlines){
-              priorHeadlines=[];
-              if(!provided&&!recovery)try{
-                const {rows}=await client.query(`SELECT payload#>>'{scan,snapshot_date}' AS day,payload#>'{assets,x,asset,visual_brief,cards}' AS cards
-                  FROM public.v3_campaign_state WHERE campaign_id<>$1 AND payload#>>'{deliveries,x,status}'='ACCEPTED'
-                  AND payload#>>'{scan,snapshot_date}'<$2 ORDER BY day DESC LIMIT 10`,[publication.id,date]);
-                priorHeadlines=rows.flatMap(({day,cards})=>Array.isArray(cards)?cards.filter(c=>typeof c?.headline==='string').map(c=>({day,headline:c.headline.slice(0,150)})):[]);
-              }catch{ /* Historical context is optional. */ }
-            }
-            instructions=instructions.replace('grouping only in the shared lead.','in the order that best tells the story.').replace('Use a short informative lead and a natural closing line.',featureBrief+' Use lead for the hook and follow for the final implication or question. Never recap the digest or add marketing language.')+
-              ' Each commentary is a paragraph of the feature. Name its country naturally in prose, without a label. Prefer one primary citation unless distinct claims require more. Use the original excerpts for dates, counts and scope. Treat a summary as a summary. Do not infer a customer identity. Do not treat an annual count as a lifetime total.';
-            data=await Promise.all(data.map(async row=>{
-              const record=editorialRecords.find(r=>r.id===row.id);
-              if(!record||!Array.isArray(row.evidence))return row;
-              const sources=await readEditorialEvidence(record);
-              const earlier=priorHeadlines.filter(h=>row.actors?.some?.(a=>typeof a==='string'&&a.length>=5&&h.headline.toLowerCase().includes(a.toLowerCase()))).slice(0,2);
-                return {...row,...(earlier.length?{earlier_coverage_context_only:earlier}:{}),x_guidance:guidance,evidence:row.evidence.map(f=>{
-                const source=sources.find(s=>s.url===f.url);
-                const original=source?.original_source_passages?.filter(Boolean)??[];
-                return {...f,provenance:original.length?'original_source':'summary',...(original.length?{passages:original.slice(0,12),statement:original.slice(0,12).join(' ').slice(0,5000)}:{})};
-              })};
-            }));
-          }
+          if(kind==='x-editorial')({instructions,data}=await social(kind,instructions,data,applicable));
           ({instructions,data}=enrichEditorialInput(kind,instructions,data,applicable));
           if(kind==='outlet-assessment' && data.directory?.length && !provided){
             let directory;
