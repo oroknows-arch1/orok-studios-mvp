@@ -31,14 +31,8 @@ export class MarketingWorkspace extends Workspace {
             const prose=part.slice(prefix.length);
             if(prose.split('\n')[0].toLowerCase().includes(location.toLowerCase()))parts[i+1]=prose;
           });
-          // In a roundup the final observation belongs with its own source links.
-          if(cards.length>1){
-            const last=parts[cards.length].split('\n');
-            if(last.length>1&&last.slice(1).every(line=>line.startsWith('https://'))){
-              last[0]+=' '+parts.pop().trim();
-              parts[cards.length]=last.join('\n');
-            }
-          }
+          // The legacy composer requires a closing field. A roundup ends at its last source.
+          if(cards.length>1)parts.pop();
           draft.asset.body=parts.join('\n\n');
           draft.fingerprint=fingerprint(draft.asset);
         }

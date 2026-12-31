@@ -60,7 +60,7 @@ function featureFormat(kind,data){
     [revision?'body':'commentary']:phrase(180),...(revision?{actors:{type:'array',items:phrase(70)}}:{}),
     sources:{type:'array',items:{type:'string',enum:[...new Set(sources)]},minItems:1,maxItems:2}})];
  }));
- return {type:'json_schema',name:'short_x_feature',strict:true,schema:obj({[revision?'intro':'lead']:phrase(115),...items,...(revision?{}:{follow:phrase(115)})})};
+ return {type:'json_schema',name:'short_x_feature',strict:true,schema:obj({[revision?'intro':'lead']:{type:'string',description:'One short statement naming two different countries and a specific event in each, under 135 characters. Preserve the precise stage of each event. No common theme, filler or question.'},...items})};
 }
 const limitBrief='The entire public X post has a hard maximum of 400 words including all location labels and excluding URLs. Aim for 240–320 words total. Use a declarative opening of at most 18 words and 120 characters spanning separate scenes, one or two short sentences per discovery (at most 32 words per story), and at most 18 words for the closing if requested. Give each graphic headline at most 90 characters. Keep exact stages and bounds. Omit speculation, especially guessed identities. Write a flowing feature. Spend the words on what changes for people.';
 const countWords=body=>body.replace(/https?:\/\/\S+/gu,' ').split(/\s+/u).filter(s=>/[\p{L}\p{N}]/u.test(s)).length;
@@ -71,7 +71,7 @@ import {reviseX} from './x-editorial-revision.mjs';
 export async function runFeatureSamples({adapter,workspace,openai,brief,readEvidence,loadLessonOptions}){
  if(Date.now()>=Date.parse('2027-01-01T00:00:00+11:00'))return;
  await Promise.all([['v3-79f651ed8af7983c721f251c7bf2556e','2026-12-31'],[sourceCampaignId,'2026-12-19']].map(async ([source,day])=>{
-  const id='testing-room:x-feature:'+day+':400-v4';
+  const id='testing-room:x-feature:'+day+':400-v5';
   if(await adapter.read(id))return;
   const original=(await adapter.read(source))?.value;
   const records=original?.preparation_input?.document?.records;
@@ -94,16 +94,16 @@ export async function runFeatureSamples({adapter,workspace,openai,brief,readEvid
     const before=data.previous?.body;
     instructions+=' '+limitBrief+(before?' Previous draft counted '+countWords(before)+' words. Rewrite tightly.':'');
    }
-   if(kind!=='proposal-verification')instructions+=' Use the supplied response schema, one field per story in source order. Give each scene its own short paragraph. One or two local questions are welcome within the body. Put all necessary bounds and uncertainty in the FIRST sentence. Lead or intro introduces separate stories with contrasting concrete details from at least two locations. No question in the lead, intro or follow. The follow field adds a final fact about the last story only. Never speculate on an identity. Favour verified issuer evidence.';
+   if(kind!=='proposal-verification')instructions+=' Use the supplied response schema, one field per story in source order. Give each scene its own short paragraph. One or two local questions are welcome within the body. Put all necessary bounds and uncertainty in the FIRST sentence. Lead or intro introduces separate stories with contrasting concrete details from at least two locations. No question in the opening. Omit follow entirely. End inside the last item. Never speculate on an identity. Favour verified issuer evidence.';
    const answer=await raw(kind,cap(instructions),data);
    if(kind!=='proposal-verification'&&answer.story_0){
-    const {lead,follow,intro}=answer;
+    const {lead,intro}=answer;
     const stories=Object.entries(structuredClone(answer)).filter(([key])=>key.startsWith('story_')).map(([,story])=>story);
     const field=intro?'body':'commentary';
     const segment=new Intl.Segmenter('en',{granularity:'sentence'});
     const first=s=>[...segment.segment(s)][0]?.segment.trim()||s;
-    const post={...(intro?{intro:first(intro)}:{lead:first(lead),follow:first(follow)}),stories};
-    const size=()=>countWords([post.lead,post.intro,post.follow,...stories.map(s=>s[field])].filter(Boolean).join(' '));
+    const post={...(intro?{intro:intro.trim()}:{lead:lead.trim(),follow:lead.trim()}),stories};
+    const size=()=>countWords([post.lead,post.intro,...stories.map(s=>s[field])].filter(Boolean).join(' '));
     // Select existing complete sentences only and send the assembled text through normal review.
     for(const s of [...stories].sort((a,b)=>countWords(b[field])-countWords(a[field]))){
      if(size()<=345)break;

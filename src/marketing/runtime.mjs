@@ -158,7 +158,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
                 priorHeadlines=rows.flatMap(({day,cards})=>Array.isArray(cards)?cards.filter(c=>typeof c?.headline==='string').map(c=>({day,headline:c.headline.slice(0,150)})):[]);
               }catch{ /* Historical context is optional. */ }
             }
-            instructions=instructions.replace('grouping only in the shared lead.','in the order that best tells the story.').replace('Use a short informative lead and a natural closing line.',featureBrief+' Use lead for the opening. In a roundup, follow is the last sentence of the final story and must stay with its evidence. Never recap the digest or add marketing language.')+
+            instructions=instructions.replace('grouping only in the shared lead.','in the order that best tells the story.').replace('Use a short informative lead and a natural closing line.',featureBrief+' Use lead for the opening. For multiple discoveries include two independent events in lead, keep all further details within each story, and repeat lead in the required follow field, which is discarded. Never recap the digest or add marketing language.')+
               ' Each commentary is a paragraph of the feature. Name its country naturally in prose, without a label. Prefer one primary citation unless distinct claims require more. Use the original excerpts for dates, counts and scope. Treat a summary as a summary. Do not infer a customer identity. Do not treat an annual count as a lifetime total.';
             data=await Promise.all(data.map(async row=>{
               const record=editorialRecords.find(r=>r.id===row.id);
