@@ -185,13 +185,24 @@ export function classifyOwnerCorrection(before,after){
 }
 export async function reconcileEditorialLearning(pool,adapter,campaignId){
  if(!campaignId)throw Error('LEARNING_CAMPAIGN_REQUIRED');
- const {rows}=await pool.query(`SELECT event.value AS incident FROM public.v3_campaign_state c
+ // Materialize once before the lateral joins. Re-reading a full campaign for
+ // each email expands all current and historical X graphics in the database.
+ const emailState=`WITH email_state AS MATERIALIZED (
+   SELECT campaign_id,updated_at,jsonb_build_object(
+     'assets', NULLIF(payload->'assets','null'::jsonb) - 'x'::text,
+     'editorial_versions', NULLIF(payload->'editorial_versions','null'::jsonb) - 'x'::text,
+     'editorial_history', NULLIF(payload->'editorial_history','null'::jsonb) - 'x'::text,
+     'decisions', payload->'decisions'
+   ) AS payload
+   FROM public.v3_campaign_state WHERE campaign_id=$1
+ ) `;
+ const {rows}=await pool.query(`${emailState}SELECT event.value AS incident FROM email_state c
    CROSS JOIN LATERAL jsonb_each(CASE WHEN jsonb_typeof(c.payload->'editorial_history')='object' THEN c.payload->'editorial_history' ELSE '{}'::jsonb END) a
    CROSS JOIN LATERAL jsonb_array_elements(a.value) r
    CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(r.value->'learning_events')='array' THEN r.value->'learning_events' ELSE '[]'::jsonb END) event
    WHERE c.campaign_id=$1 AND c.payload->'assets'->a.key->'asset'->>'kind'='EMAIL' AND r.value->>'status'='READY' AND r.value->>'action'='REVISE'
    ORDER BY c.updated_at DESC LIMIT 500`,[campaignId]);
- const {rows:approved}=await pool.query("SELECT c.campaign_id, a.key AS asset_id, a.value->>'fingerprint' AS saved_fingerprint,\n       old.value->>'fingerprint' AS before_fingerprint, jsonb_build_object('subject',old.value->'asset'->>'subject','body',old.value->'asset'->>'body') AS before, jsonb_build_object('subject',a.value->'asset'->>'subject','body',a.value->'asset'->>'body') AS after, c.updated_at AS observed_at\n   FROM public.v3_campaign_state c\n   CROSS JOIN LATERAL jsonb_each(CASE WHEN jsonb_typeof(c.payload->'assets')='object' THEN c.payload->'assets' ELSE '{}'::jsonb END) a\n   JOIN LATERAL (SELECT v.value FROM jsonb_array_elements(CASE WHEN jsonb_typeof(c.payload->'editorial_versions'->a.key)='array' THEN c.payload->'editorial_versions'->a.key ELSE '[]'::jsonb END) WITH ORDINALITY v(value,n)\n      WHERE (v.value->'asset'->>'subject',v.value->'asset'->>'body') IS DISTINCT FROM (a.value->'asset'->>'subject',a.value->'asset'->>'body')\n      ORDER BY v.n DESC LIMIT 1) old ON TRUE\n   WHERE c.campaign_id=$1 AND a.value->'asset'->>'kind'='EMAIL'\n     AND c.payload->'decisions'->a.key->>'authority'='OWNER' AND c.payload->'decisions'->a.key->>'decision'='APPROVE'\n     AND c.payload->'decisions'->a.key->>'asset_sha256'=a.value->>'fingerprint'\n   ORDER BY c.updated_at DESC LIMIT 150",[campaignId]);
+ const {rows:approved}=await pool.query(emailState+"SELECT c.campaign_id, a.key AS asset_id, a.value->>'fingerprint' AS saved_fingerprint,\n       old.value->>'fingerprint' AS before_fingerprint, jsonb_build_object('subject',old.value->'asset'->>'subject','body',old.value->'asset'->>'body') AS before, jsonb_build_object('subject',a.value->'asset'->>'subject','body',a.value->'asset'->>'body') AS after, c.updated_at AS observed_at\n   FROM email_state c\n   CROSS JOIN LATERAL jsonb_each(CASE WHEN jsonb_typeof(c.payload->'assets')='object' THEN c.payload->'assets' ELSE '{}'::jsonb END) a\n   JOIN LATERAL (SELECT v.value FROM jsonb_array_elements(CASE WHEN jsonb_typeof(c.payload->'editorial_versions'->a.key)='array' THEN c.payload->'editorial_versions'->a.key ELSE '[]'::jsonb END) WITH ORDINALITY v(value,n)\n      WHERE (v.value->'asset'->>'subject',v.value->'asset'->>'body') IS DISTINCT FROM (a.value->'asset'->>'subject',a.value->'asset'->>'body')\n      ORDER BY v.n DESC LIMIT 1) old ON TRUE\n   WHERE c.campaign_id=$1 AND a.value->'asset'->>'kind'='EMAIL'\n     AND c.payload->'decisions'->a.key->>'authority'='OWNER' AND c.payload->'decisions'->a.key->>'decision'='APPROVE'\n     AND c.payload->'decisions'->a.key->>'asset_sha256'=a.value->>'fingerprint'\n   ORDER BY c.updated_at DESC LIMIT 150",[campaignId]);
  const incidents=approved.flatMap(e=>classifyOwnerCorrection(e.before,e.after).map(rule_id=>({
   id:createHash('sha256').update(JSON.stringify(['owner-approved-correction',e.campaign_id,e.asset_id,e.before_fingerprint,e.saved_fingerprint,rule_id])).digest('hex'),
   rule_id,campaign_id:e.campaign_id,asset_id:e.asset_id,before_fingerprint:e.before_fingerprint,saved_fingerprint:e.saved_fingerprint,field:'owner_approved_draft',
