@@ -45,7 +45,7 @@ function compose(asset,result,evidence){
   const label=old.location&&!prose.toLowerCase().includes(old.location.toLowerCase())?old.location+' — ':'';
   paragraphs.push(label+prose+'\n'+[...new Set(rows.map(e=>e.url))].join('\n'));
  }
- const opening=text(result.intro,140)?result.intro.trim():'';
+ const opening=text(result.intro,cards.length>1?400:140)?result.intro.trim():'';
  const body=[opening,...paragraphs].filter(Boolean).join('\n\n');
  return {...asset,body,visual_brief:{...asset.visual_brief,cards}};
 }

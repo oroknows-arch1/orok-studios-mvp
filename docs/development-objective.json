@@ -1,5 +1,5 @@
 {
-  "dec31_roundup":{"scope":"Separate multi-story openings from single-story questions. Remove the standalone closing field from roundups. End with the final item and its evidence. Compare both isolated scans at 400 words without publishing or changing existing drafts."},
+  "dec31_roundup":{"scope":"Separate multi-story openings from single-story questions. Remove the standalone closing field from roundups. Retain a multi-scene introduction through revision and end with the final item and its evidence. Compare both isolated scans at 400 words without publishing or changing existing drafts."},
   "dec31_whole_sentences":{"scope":"Testing Room only. Preserve discovery coverage. Replace character constraints that clipped sentences with selection of unedited complete writer sentences before editorial assessment."},
   "dec31_word_limit_format":{"scope":"First unstructured 400-word tests omitted two stories or exceeded the limit. Exercise complete short paragraphs in the testing room only, no change to released copy."},
   "dec31_word_limit":{"scope":"Compare two isolated X proof runs with a 400-word ceiling including labels and excluding URLs. Capture each reviewed body unchanged. Live campaigns retain existing settings."},
