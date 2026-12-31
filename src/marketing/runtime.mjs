@@ -7,7 +7,7 @@ import {articleServiceStatus,forwardArticleHandoff,makeArticleHandoff,processArt
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {PostgresAdapter} from '../../vendor/emradar-v3-authoritative/clean/postgres.js';
 import {OwnerAccess} from '../../vendor/emradar-v3-authoritative/clean/access.js';
-import {MarketingWorkspace} from './x-criteria.mjs';
+import {MarketingWorkspace,featureBrief} from './x-criteria.mjs';
 import {fingerprint} from '../../vendor/emradar-v3-authoritative/clean/workspace.js';
 import {createOwnerActions} from '../../vendor/emradar-v3-authoritative/clean/owner.js';
 import {createReviewServer} from '../../vendor/emradar-v3-authoritative/clean/http.js';
@@ -220,6 +220,7 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
         const library=(await adapter.read(libraryKey))?.value;
         const readEditorialEvidence=editorialSourceReader(provided?async()=>{throw Error('FIXTURE_SOURCE_UNAVAILABLE');}:readSource);
         const editorialRecords=publication.document?.records??prior?.preparation_input?.document?.records??[];
+        let priorHeadlines;
         const editorialAsk=async(kind,instructions,data)=>{
           // Read the existing retained lessons at each relevant step, so today's corrections can improve the next proposal.
           let applicable=library?.lessons??[];
@@ -237,13 +238,23 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
           }
           if(kind==='x-editorial'&&Array.isArray(data)){
             const guidance=(applicable??[]).filter(l=>l.channel==='X'&&l.source==='independently-assessed-x-revision'&&l.verified_example?.independently_verified).slice(-3).map(l=>l.guidance);
-            instructions=instructions.replace('Use a short informative lead and a natural closing line.','Open with a concrete tension that matters to a person. Follow the pressure through a decision or constraint to a second consequence. Ask a specific open question about how conditions in the surrounding market, community or physical environment might change the result. Show what observable difference would answer it. Connect related discoveries through timing, costs or behaviour where justified. Vary the rhythm. Never presume an outcome, manufacture connections or turn every card into a question. Let the graphic carry headlines. A list of facts alone misses originality. Use lead for the hook and follow for the final implication or question. Never recap the digest or add marketing language.')+
-              ' Use concise standalone commentary for each location. No location prefix in the headline or commentary. Prefer one primary citation unless distinct claims require more. Use the original excerpts for dates, counts and scope. Treat a summary as a summary. Do not infer a customer identity. Do not treat an annual count as a lifetime total.';
+            if(!priorHeadlines){
+              priorHeadlines=[];
+              if(!provided&&!recovery)try{
+                const {rows}=await client.query(`SELECT payload#>>'{scan,snapshot_date}' AS day,payload#>'{assets,x,asset,visual_brief,cards}' AS cards
+                  FROM public.v3_campaign_state WHERE campaign_id<>$1 AND payload#>>'{deliveries,x,status}'='ACCEPTED'
+                  AND payload#>>'{scan,snapshot_date}'<$2 ORDER BY day DESC LIMIT 10`,[publication.id,date]);
+                priorHeadlines=rows.flatMap(({day,cards})=>Array.isArray(cards)?cards.filter(c=>typeof c?.headline==='string').map(c=>({day,headline:c.headline.slice(0,150)})):[]);
+              }catch{ /* Historical context is optional. */ }
+            }
+            instructions=instructions.replace('grouping only in the shared lead.','in the order that best tells the story.').replace('Use a short informative lead and a natural closing line.',featureBrief+' Use lead for the hook and follow for the final implication or question. Never recap the digest or add marketing language.')+
+              ' Each commentary is a paragraph of the feature. Name its country naturally in prose, without a label. Prefer one primary citation unless distinct claims require more. Use the original excerpts for dates, counts and scope. Treat a summary as a summary. Do not infer a customer identity. Do not treat an annual count as a lifetime total.';
             data=await Promise.all(data.map(async row=>{
               const record=editorialRecords.find(r=>r.id===row.id);
               if(!record||!Array.isArray(row.evidence))return row;
               const sources=await readEditorialEvidence(record);
-              return {...row,x_guidance:guidance,evidence:row.evidence.map(f=>{
+              const earlier=priorHeadlines.filter(h=>row.actors?.some?.(a=>typeof a==='string'&&a.length>=5&&h.headline.toLowerCase().includes(a.toLowerCase()))).slice(0,2);
+                return {...row,...(earlier.length?{earlier_coverage_context_only:earlier}:{}),x_guidance:guidance,evidence:row.evidence.map(f=>{
                 const source=sources.find(s=>s.url===f.url);
                 const original=source?.original_source_passages?.filter(Boolean)??[];
                 return {...f,provenance:original.length?'original_source':'summary',...(original.length?{passages:original.slice(0,12),statement:original.slice(0,12).join(' ').slice(0,5000)}:{})};
