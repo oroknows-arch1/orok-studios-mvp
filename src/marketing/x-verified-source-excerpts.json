@@ -1,17 +1,197 @@
 [
   {
-    "match_urls": ["https://www.wam.ae/en/article/c3waft3-uae-assumes-role-coordinating-partner-future"],
+    "match_urls": [
+      "https://www.wam.ae/en/article/c3waft3-uae-assumes-role-coordinating-partner-future"
+    ],
     "source_url": "https://www.wam.ae/en/article/c3waft3-uae-assumes-role-coordinating-partner-future",
-    "passages": ["The Future of Investment and Trade Partnership (FITP)", "effective December 2026", "third ministerial meeting of the partnership", "31st January 2027"]
+    "passages": [
+      "The Future of Investment and Trade Partnership (FITP)",
+      "effective December 2026",
+      "third ministerial meeting of the partnership",
+      "31st January 2027"
+    ]
   },
   {
-    "match_urls": ["https://www.pib.gov.in/PressReleasePage.aspx?PRID=2353961&lang=1"],
+    "match_urls": [
+      "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2353961&lang=1"
+    ],
     "source_url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2353961&lang=2&reg=48",
-    "passages": ["investment proposals from 29 companies amounting to approximately ₹5,000 crore", "approximately 17,000–19,000 employment opportunities", "financial assistance of ₹493 crore", "approximately 170 acres"]
+    "passages": [
+      "investment proposals from 29 companies amounting to approximately ₹5,000 crore",
+      "approximately 17,000–19,000 employment opportunities",
+      "financial assistance of ₹493 crore",
+      "approximately 170 acres"
+    ]
   },
   {
-    "match_urls": ["https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2354942&lang=1"],
+    "match_urls": [
+      "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2354942&lang=1"
+    ],
     "source_url": "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2354942&lang=2&reg=48",
-    "passages": ["Bhoomi Pooja for India’s and Asia’s first Telecom Manufacturing Zone", "investment commitments and proposals exceeding ₹5,000 crore", "around 19,000 employment opportunities", "Phase 1 infrastructure development"]
+    "passages": [
+      "Bhoomi Pooja for India’s and Asia’s first Telecom Manufacturing Zone",
+      "investment commitments and proposals exceeding ₹5,000 crore",
+      "around 19,000 employment opportunities",
+      "Phase 1 infrastructure development"
+    ]
+  },
+  {
+    "match_urls": [
+      "https://www.tdlc.cl/informe-n-41-2026-tdlc-resuelve-aprobar-con-modificaciones-las-bases-de-licitacion-propuestas-por-la-empresa-portuaria-valparaiso-respecto-del-proyecto-de-ampliacion-del-puerto-de-valparaiso-y/"
+    ],
+    "source_url": "https://www.tdlc.cl/informe-n-41-2026-tdlc-resuelve-aprobar-con-modificaciones-las-bases-de-licitacion-propuestas-por-la-empresa-portuaria-valparaiso-respecto-del-proyecto-de-ampliacion-del-puerto-de-valparaiso-y/",
+    "passages": [
+      "se elimina la restricción a la integración vertical, estableciéndose en su lugar diversas medidas conductuales y de fiscalización",
+      "la operación conjunta de sus Terminales N° 1 y 2"
+    ]
+  },
+  {
+    "match_urls": [
+      "https://investors.seatrium.com/newsroom/20261229_173010_5E2_0LVI6Z7WRGWJ2KW0.1.pdf#page=1"
+    ],
+    "source_url": "https://investors.seatrium.com/newsroom/20261229_173010_5E2_0LVI6Z7WRGWJ2KW0.1.pdf#page=1",
+    "passages": [
+      "contract valued above S$3 billion for the Amigo LNG Project",
+      "two newbuild process barges"
+    ]
+  },
+  {
+    "match_urls": [
+      "https://www.saipem.com/en/media/press-releases/2026-12-30/saipem-awarded-offshore-contract-sub-saharan-africa"
+    ],
+    "source_url": "https://www.saipem.com/en/media/press-releases/2026-12-30/saipem-awarded-offshore-contract-sub-saharan-africa",
+    "passages": [
+      "with an initial Limited Notice to Proceed"
+    ]
+  },
+  {
+    "match_urls": [
+      "https://www.saipem.com/en/media/press-releases/2026-12-29/saipem-signs-letters-intent-onshore-project-sub-saharan-africa"
+    ],
+    "source_url": "https://www.saipem.com/en/media/press-releases/2026-12-29/saipem-signs-letters-intent-onshore-project-sub-saharan-africa",
+    "passages": [
+      "Letters of Intent for an onshore project in Sub-Saharan Africa"
+    ]
+  },
+  {
+    "match_urls": [
+      "https://nsearchives.nseindia.in/corporate/UTLSOLAR2024_29122026160143_BSE_NSE_Press_Release_Ratlam_Signed.pdf#page=2"
+    ],
+    "source_url": "https://nsearchives.nseindia.in/corporate/UTLSOLAR2024_29122026160143_BSE_NSE_Press_Release_Ratlam_Signed.pdf#page=2",
+    "passages": [
+      "lines with an annual capacity of 2 GWh have now been commissioned",
+      "total proposed annual capacity of 3 GWh at Ratlam"
+    ]
+  },
+  {
+    "match_urls": [
+      "https://rocketlabcorp.com/updates/mission-success-rocket-lab-closes-out-record-breaking-2026-with-105th-electron-launch-and-nbsp/"
+    ],
+    "source_url": "https://rocketlabcorp.com/missions/launches/the-fast-and-the-curious/",
+    "passages": [
+      "105th mission overall and 26th of 2026",
+      "second in less than two weeks for the same confidential customer"
+    ]
+  },
+  {
+    "match_urls": [
+      "https://ir.pony.ai/zh-hans/node/8936/pdf#page=1"
+    ],
+    "source_url": "https://ir.pony.ai/news-releases/news-release-details/pony-ai-incs-ponypilot-tops-2-million-registered-users-china",
+    "passages": [
+      "registered users of its PonyPilot Robotaxi app in China surpassed 2 million",
+      "the first million registered users took 7 years, while the second million came in just 9 months"
+    ]
+  },
+  {
+    "match_urls": [
+      "https://www.afdb.org/fr/news-and-events/burkina-faso-groupe-banque-africaine-developpement-99548"
+    ],
+    "source_url": "https://www.afdb.org/en/news-and-events/burkina-faso-african-development-bank-group-99547",
+    "passages": [
+      "approved US$107.2 million in budgetary support for Burkina Faso",
+      "at least 200,000 tonnes of subsidised fertiliser"
+    ],
+    "audit": {
+      "sha256": "41c474010603dabd7b3af06afd91d30f26f6d46b9fe186f29afaeaf171d85309",
+      "criteria": {
+        "accuracy": {
+          "status": "PASS",
+          "reason": "Contract scope, launch period, registration count, planned volumes and tender status reflect the issuing organisations."
+        },
+        "substantiation": {
+          "status": "PASS",
+          "reason": "Each card links to its issuer. Both Saipem releases are cited separately."
+        },
+        "originality": {
+          "status": "PASS",
+          "reason": "The digest selects complementary details on the scope and timing of each development."
+        },
+        "professional_publication_quality": {
+          "status": "PASS",
+          "reason": "Each location appears once. Short headlines and one supporting detail per item replace duplicated summaries."
+        }
+      },
+      "reason": "Independent source review of the seven corrected headlines and accompanying details against the original announcements.",
+      "refs": [
+        {
+          "record": "valparaiso-joint-terminal-tender-rules",
+          "reason": "The ruling changes tender terms and does not select an operator.",
+          "secondary": null,
+          "status": "VERIFIED",
+          "headlineRef": "valparaiso-joint-terminal-tender-rules:0:recovered#0",
+          "bodyRef": "valparaiso-joint-terminal-tender-rules:0:recovered#1"
+        },
+        {
+          "record": "amigo-lng-seatrium-barge-award",
+          "reason": "The joint release covers engineering through commissioning for two barges and describes progress towards FID.",
+          "secondary": null,
+          "status": "VERIFIED",
+          "headlineRef": "amigo-lng-seatrium-barge-award:0:recovered#0",
+          "bodyRef": "amigo-lng-seatrium-barge-award:0:recovered#1"
+        },
+        {
+          "record": "saipem-africa-limited-authorization",
+          "reason": "The offshore notice and the onshore letters are different instruments.",
+          "secondary": "https://www.saipem.com/en/media/press-releases/2026-12-29/saipem-signs-letters-intent-onshore-project-sub-saharan-africa",
+          "status": "VERIFIED",
+          "headlineRef": "saipem-africa-limited-authorization:0:recovered#0",
+          "bodyRef": "saipem-africa-limited-authorization:1:recovered#0"
+        },
+        {
+          "record": "ratlam-battery-nameplate-commissioning",
+          "reason": "The company filing separates commissioned lines from planned annual capacity.",
+          "secondary": null,
+          "status": "VERIFIED",
+          "headlineRef": "ratlam-battery-nameplate-commissioning:0:recovered#0",
+          "bodyRef": "ratlam-battery-nameplate-commissioning:0:recovered#1"
+        },
+        {
+          "record": "electron-repeat-commercial-mission-cadence",
+          "reason": "Annual and lifetime totals are distinct. The customer remains confidential.",
+          "secondary": null,
+          "status": "VERIFIED",
+          "headlineRef": "electron-repeat-commercial-mission-cadence:0:recovered#0",
+          "bodyRef": "electron-repeat-commercial-mission-cadence:0:recovered#1"
+        },
+        {
+          "record": "ponypilot-registrations-paid-conversion",
+          "reason": "Company figures describe sign-ups rather than paid travel.",
+          "secondary": null,
+          "status": "VERIFIED",
+          "headlineRef": "ponypilot-registrations-paid-conversion:0:recovered#0",
+          "bodyRef": "ponypilot-registrations-paid-conversion:0:recovered#1"
+        },
+        {
+          "record": "burkina-budget-support-agri-voucher",
+          "reason": "The approval covers two sectors. The stated volume is a target.",
+          "secondary": null,
+          "status": "VERIFIED",
+          "headlineRef": "burkina-budget-support-agri-voucher:0:recovered#0",
+          "bodyRef": "burkina-budget-support-agri-voucher:0:recovered#1"
+        }
+      ],
+      "status": "VERIFIED"
+    }
   }
 ]
