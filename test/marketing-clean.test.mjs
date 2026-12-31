@@ -143,12 +143,25 @@ test('retired source search and formation verification cannot reserve a provider
 });
 test('a definitively rejected JSON-mode call can recover once using an explicit user-input instruction',async()=>{
  const data={record:1},kind='pitch',instructions='Return JSON';
- const key=fingerprint([kind,instructions,data]),state={research_calls:{[key]:{kind,status:'REJECTED',reason:'RESEARCH_PROVIDER_HTTP_400',at:'2026-11-26T00:00:00Z'}}};
+ const state={research_calls:{}};let calls=0;
  const ask=campaignAsk({adapter:{read:async()=>({value:structuredClone(state)})},workspace:{mutate:async(_,fn)=>fn(state)},
   campaignId:'c',budget:{reserve:async()=>({}),settle:async()=>{}},openai:{responses:{create:async args=>{
-   assert.match(args.input,/JSON/);return {output_text:'{"facts":[]}',id:'mock'};
+   assert.match(args.input,/JSON/);assert.match(args.instructions,/polite greeting/);
+   if(++calls===1)throw Object.assign(Error('rejected'),{status:400});
+   return {output_text:'{"facts":[]}',id:'mock'};
   }}}});
- assert.deepEqual(await ask(kind,instructions,data),{facts:[]});assert.equal(state.research_calls[key].prior_attempts[0].status,'REJECTED');
+ // Derive the real key after pitch instructions have been applied. A current-wire 400 must not retry.
+ await assert.rejects(ask(kind,instructions,data),/RESEARCH_PROVIDER_HTTP_400/);
+ const [key]=Object.keys(state.research_calls);
+ assert.equal(state.research_calls[key].status,'REJECTED');
+ await assert.rejects(ask(kind,instructions,data),/RESEARCH_PROVIDER_HTTP_400/);
+ assert.equal(calls,1);
+ // Model a pre-JSON-wire rejection on that exact request.
+ delete state.research_calls[key].wire_version;
+ assert.deepEqual(await ask(kind,instructions,data),{facts:[]});
+ assert.deepEqual(state.research_calls[key].prior_attempts.map(a=>a.status),['REJECTED']);
+ assert.deepEqual(await ask(kind,instructions,data),{facts:[]});
+ assert.equal(calls,2);assert.deepEqual(Object.keys(state.research_calls),[key]);
 });
 
 test('live contact reconciliation archives only the unapproved exact versions and reopens the affected discovery',async()=>{
