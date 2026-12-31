@@ -12,7 +12,7 @@ test('one failure, one ready, a fabricated quote and a decided item remain indep
  }));
  let value={id:'test',phase:'PUBLICATION_REVIEW',scan:{},assets,destinations:[{id:'b',destination_class:'EDITORIAL_PUBLICATION',publication_verified:true,contact_verified:true,contact:{email:'b@example.org'}}],decisions:{d:{decision:'REJECT'}},
    preparation_input:{document:{records:[{id:'r',evidence:[{url:'https://example.org/',claim:passage}]}]}}};
- const workspace=new Workspace({adapter:{read:async()=>({value}),compareAndSwap:async(k,v,s)=>{value=s;return true;}},checkRecipient(){}});
+ const workspace=new Workspace({adapter:{read:async()=>({value}),compareAndSwap:async(k,v,s)=>{value=s;return true;}},formatEmail:asset=>asset,checkRecipient(){}});
  const events=[];
  const run=()=>reviewProposals({state:value,workspace,correspondence:async()=>[],invite:async()=>{
    assert.equal(value.editorial_review.c.status,'HOLD');events.push('invite');
