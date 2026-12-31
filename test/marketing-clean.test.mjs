@@ -143,7 +143,8 @@ test('retired source search and formation verification cannot reserve a provider
 });
 test('a definitively rejected JSON-mode call can recover once using an explicit user-input instruction',async()=>{
  const data={record:1},kind='pitch',instructions='Return JSON';
- const key=fingerprint([kind,instructions,data]),state={research_calls:{[key]:{kind,status:'REJECTED',reason:'RESEARCH_PROVIDER_HTTP_400',at:'2026-11-26T00:00:00Z'}}};
+ const effectiveInstructions=instructions+" Professional correspondence (fourth editorial rule): open the email with a polite greeting to the actual publication editorial team (use a verified editor name only if supplied), and finish with a polite farewell such as Best regards, in the publisher’s language. Never omit either, and do not invent a contact name. The presentation layer supplies the standard identity and signature.";
+ const key=fingerprint([kind,effectiveInstructions,data]),state={research_calls:{[key]:{kind,status:'REJECTED',reason:'RESEARCH_PROVIDER_HTTP_400',at:'2026-11-26T00:00:00Z'}}};
  const ask=campaignAsk({adapter:{read:async()=>({value:structuredClone(state)})},workspace:{mutate:async(_,fn)=>fn(state)},
   campaignId:'c',budget:{reserve:async()=>({}),settle:async()=>{}},openai:{responses:{create:async args=>{
    assert.match(args.input,/JSON/);return {output_text:'{"facts":[]}',id:'mock'};
