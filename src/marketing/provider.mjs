@@ -67,10 +67,10 @@ function resultFromResponse(response){
 
 // Reserve each call before crossing the provider boundary. A crashed or ambiguous request
 // consumes its slot. An identical completed call reuses its original response.
-export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending(adapter),reviewReplayLimit}) {
+export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending(adapter),reviewReplayLimit,socialInstructions=xInstructions}) {
   return async function ask(kind,instructions,data) {
     if(kind==='pitch')instructions+=' Professional correspondence (fourth editorial rule): open the email with a polite greeting to the actual publication editorial team (use a verified editor name only if supplied), and finish with a polite farewell such as Best regards, in the publisher’s language. Never omit either, and do not invent a contact name. The presentation layer supplies the standard identity and signature.';
-    if(kind==='x-editorial')instructions+=' '+xInstructions+' Apply all four to the image headlines and copy before returning.';
+    if(kind==='x-editorial')instructions+=' '+socialInstructions+' Apply all four to the image headlines and copy before returning.';
     const limits={...(campaignId==='v3-67d987db8c18cf524b519337f851df34'?{'acceptance-sample':9}:{}),pitch:30,'proposal-verification':61,'owner-revision':8,'outlet-assessment':30,'outlet-research':8,'x-editorial':2};
     // Only the two owner-authorized historical replay campaigns receive a bounded extra review allowance. Financial caps remain unchanged.
     if((campaignId==='v3-2a51316985e44d207504a381508185ac'&&reviewReplayLimit===37)||(campaignId==='v3-a9f3c7708e0476a4f0d7dcbe746d1470'&&reviewReplayLimit===38))limits['proposal-verification']=reviewReplayLimit;
