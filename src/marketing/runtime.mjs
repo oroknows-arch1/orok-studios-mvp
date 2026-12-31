@@ -235,6 +235,21 @@ export async function mountMarketing({app,openai,setReviewHandler,env=process.en
             const dest=current?.destinations?.find(d=>d.record_id===data.record?.id&&d.name===data.outlet?.name);
             if(dest){const profile=editorialPublisherProfile(dest.id,dest);data={...data,outlet:{name:profile.name,readership:profile.readership,language:profile.language,coverage_url:profile.coverage_url,coverage_evidence:profile.coverage_evidence}};}
           }
+          if(kind==='x-editorial'&&Array.isArray(data)){
+            const guidance=(applicable??[]).filter(l=>l.channel==='X'&&l.source==='independently-assessed-x-revision'&&l.verified_example?.independently_verified).slice(-3).map(l=>l.guidance);
+            instructions=instructions.replace('Use a short informative lead and a natural closing line.','Use one short opening line, without a list. Reserve one useful sourced detail of the final story for the closing line. Never recap the digest or add marketing language.')+
+              ' Give each story one short sentence about the change and, where supported, one concrete consequence for readers. No location prefix in the headline or commentary. Prefer one primary citation unless distinct claims require more. Use the original excerpts for dates, counts and scope. Treat a summary as a summary. Do not infer a customer identity. Do not treat an annual count as a lifetime total.';
+            data=await Promise.all(data.map(async row=>{
+              const record=editorialRecords.find(r=>r.id===row.id);
+              if(!record||!Array.isArray(row.evidence))return row;
+              const sources=await readEditorialEvidence(record);
+              return {...row,x_guidance:guidance,evidence:row.evidence.map(f=>{
+                const source=sources.find(s=>s.url===f.url);
+                const original=source?.original_source_passages?.filter(Boolean)??[];
+                return {...f,provenance:original.length?'original_source':'summary',...(original.length?{passages:original.slice(0,12),statement:original.slice(0,12).join(' ').slice(0,5000)}:{})};
+              })};
+            }));
+          }
           ({instructions,data}=enrichEditorialInput(kind,instructions,data,applicable));
           if(kind==='outlet-assessment' && data.directory?.length && !provided){
             let directory;
