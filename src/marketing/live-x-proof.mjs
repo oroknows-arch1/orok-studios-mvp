@@ -48,6 +48,20 @@ export async function runLiveXProof({adapter,workspace,openai}){
 }
 
 import {xInstructions} from './x-criteria.mjs';
+function featureFormat(kind,data){
+ const revision=kind==='owner-revision';
+ if(!revision&&kind!=='x-editorial')return null;
+ const rows=revision?data.records:data;
+ const obj=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
+ const phrase=n=>({type:'string',pattern:'^[^\\r\\n]{1,'+n+'}$'});
+ const items=Object.fromEntries(rows.map((r,i)=>{
+  const sources=revision?data.evidence.filter(e=>e.record_id===r.id).map(e=>e.id):r.evidence.map(e=>e.evidence_id);
+  return ['story_'+i,obj({id:{type:'string',enum:[r.id]},headline:phrase(96),
+    [revision?'body':'commentary']:phrase(180),...(revision?{actors:{type:'array',items:phrase(70)}}:{}),
+    sources:{type:'array',items:{type:'string',enum:[...new Set(sources)]},minItems:1,maxItems:2}})];
+ }));
+ return {type:'json_schema',name:'short_x_feature',strict:true,schema:obj({[revision?'intro':'lead']:phrase(115),...items,...(revision?{}:{follow:phrase(115)})})};
+}
 const limitBrief='The entire public X post has a hard maximum of 400 words including all location labels and excluding URLs. Aim for 240–320 words total. Use one opening question of at most 18 words and 120 characters, one or two short sentences per discovery (at most 32 words per story), and at most 18 words for the closing if requested. Give each graphic headline at most 90 characters. Keep exact stages and bounds. Omit speculation, especially guessed identities. Write a flowing feature. Spend the words on what changes for people.';
 const countWords=body=>body.replace(/https?:\/\/\S+/gu,' ').split(/\s+/u).filter(s=>/[\p{L}\p{N}]/u.test(s)).length;
 const cap=prompt=>prompt.replaceAll('For a full scan aim for 150–200 words excluding links, shorter for a single story.',limitBrief).replace('Write concisely where practical; do not sacrifice evidence or clarity to meet a length target.','Cut lower priority detail to stay under 400 words while preserving factual qualifications.');
@@ -57,14 +71,14 @@ import {reviseX} from './x-editorial-revision.mjs';
 export async function runFeatureSamples({adapter,workspace,openai,brief,readEvidence,loadLessonOptions}){
  if(Date.now()>=Date.parse('2027-01-01T00:00:00+11:00'))return;
  await Promise.all([['v3-79f651ed8af7983c721f251c7bf2556e','2026-12-31'],[sourceCampaignId,'2026-12-19']].map(async ([source,day])=>{
-  const id='testing-room:x-feature:'+day+':400-v1';
+  const id='testing-room:x-feature:'+day+':400-v2';
   if(await adapter.read(id))return;
   const original=(await adapter.read(source))?.value;
   const records=original?.preparation_input?.document?.records;
   if(original?.scan?.snapshot_date!==day||!records?.length||!original.scan.source_key)return;
   if(!await adapter.compareAndSwap(id+':once',null,{source,day}))return;
   const publication={id,scan:{...original.scan,source_key:'isolated-live-x-test:'+original.scan.source_key},document:{snapshot_date:day,records}};
-  const raw=campaignAsk({adapter,workspace,openai,campaignId:id,socialInstructions:cap(xInstructions)}), apply=brief(publication);
+  const raw=campaignAsk({adapter,workspace,openai,campaignId:id,socialInstructions:cap(xInstructions),sampleFormat:featureFormat}), apply=brief(publication);
   const lessonOptions=await loadLessonOptions();
   const ask=async(kind,instructions,data)=>{
    if(!['x-editorial','proposal-verification','owner-revision'].includes(kind))throw Error('X_SAMPLE_ONLY');
@@ -80,7 +94,12 @@ export async function runFeatureSamples({adapter,workspace,openai,brief,readEvid
     const before=data.previous?.body;
     instructions+=' '+limitBrief+(before?' Previous draft counted '+countWords(before)+' words. Rewrite tightly.':'');
    }
+   if(kind!=='proposal-verification')instructions+=' Use the supplied response schema, one field per story in source order. Keep the hook specific to one real decision. No broad opening or closing survey. Each paragraph must fit 180 characters. No generic commentary. Keep the customer confidential.';
    const answer=await raw(kind,cap(instructions),data);
+   if(kind!=='proposal-verification'&&answer.story_0){
+    const {lead,follow,intro}=answer;
+    return {...(intro?{intro}:{lead,follow}),stories:Object.entries(answer).filter(([key])=>key.startsWith('story_')).map(([,story])=>story)};
+   }
    if(kind==='proposal-verification'&&countWords(data.body)>400){
     return {...answer,status:'HOLD',reason:'Over 400 words ('+countWords(data.body)+'). Shorten the entire post. '+answer.reason};
    }

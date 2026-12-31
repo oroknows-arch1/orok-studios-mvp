@@ -67,7 +67,7 @@ function resultFromResponse(response){
 
 // Reserve each call before crossing the provider boundary. A crashed or ambiguous request
 // consumes its slot. An identical completed call reuses its original response.
-export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending(adapter),reviewReplayLimit,socialInstructions=xInstructions}) {
+export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending(adapter),reviewReplayLimit,socialInstructions=xInstructions,sampleFormat}) {
   return async function ask(kind,instructions,data) {
     if(kind==='pitch')instructions+=' Professional correspondence (fourth editorial rule): open the email with a polite greeting to the actual publication editorial team (use a verified editor name only if supplied), and finish with a polite farewell such as Best regards, in the publisher’s language. Never omit either, and do not invent a contact name. The presentation layer supplies the standard identity and signature.';
     if(kind==='x-editorial')instructions+=' '+socialInstructions+' Apply all four to the image headlines and copy before returning.';
@@ -115,7 +115,7 @@ export function campaignAsk({adapter,workspace,openai,campaignId,budget=spending
     try {
       const response=await openai.responses.create({model,...(publisherReasoning?{reasoning:{effort:'medium'}}:{}),instructions,input:'Return a JSON object.\n'+JSON.stringify(data),
         ...(search?{tools:[{type:'web_search'}],tool_choice:{type:'web_search'},max_tool_calls:1,
-          include:['web_search_call.action.sources']}:{text:{format:kind==='proposal-verification'?verificationFormat(data):kind==='pitch'&&data.required_editorial_rules?.length?pitchFormat(data):{type:'json_object'}}}),
+          include:['web_search_call.action.sources']}:{text:{format:sampleFormat?.(kind,data)??(kind==='proposal-verification'?verificationFormat(data):kind==='pitch'&&data.required_editorial_rules?.length?pitchFormat(data):{type:'json_object'})}}),
         max_output_tokens:outputLimit,store:false},{maxRetries:0,timeout:90000});
       const searches=(response.output??[]).filter(item=>item.type==='web_search_call');
       await budget.settle(reservation,response.usage,searches.length);
